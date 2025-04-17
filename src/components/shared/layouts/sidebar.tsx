@@ -103,7 +103,7 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
       {/* Sidebar */}
       <aside 
         className={cn(
-          "fixed inset-y-0 left-0 z-30 w-64 bg-[#E0E0E0] border-r transform transition-transform duration-200 ease-in-out",
+          "fixed inset-y-0 left-0 z-30 w-64 bg-[#E0E0E0] transform transition-transform duration-200 ease-in-out",
           "flex flex-col",
           isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         )}
