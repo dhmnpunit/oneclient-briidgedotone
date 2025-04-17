@@ -1,6 +1,7 @@
 "use client";
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { UserRole } from '@/types';
 import { cn } from '@/lib/utils';
@@ -110,13 +111,25 @@ export function Sidebar({ userRole, userName, userAvatar }: SidebarProps) {
       {/* Sidebar */}
       <aside 
         className={cn(
-          "fixed inset-y-0 left-0 z-30 w-64 bg-background border-r transform transition-transform duration-200 ease-in-out",
+          "fixed inset-y-0 left-0 z-30 w-64 bg-[#E0E0E0] border-r transform transition-transform duration-200 ease-in-out",
           "flex flex-col",
           isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         )}
       >
-        <div className="px-4 py-6 border-b">
-          <div className="flex items-center mb-6">
+        {/* Logo */}
+        <div className="flex items-center justify-center px-4 py-6">
+          <Image 
+            src="/one-client-logo-black.png" 
+            alt="OneClient Logo" 
+            width={40}
+            height={40}
+            className="h-auto"
+          />
+          <span className="ml-3 font-semibold text-xl">OneClient</span>
+        </div>
+
+        <div className="px-4 py-4 border-b">
+          <div className="flex items-center">
             <div className="flex-shrink-0">
               {userAvatar ? (
                 <img 
