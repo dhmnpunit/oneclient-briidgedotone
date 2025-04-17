@@ -137,8 +137,8 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
                 className={cn(
                   'flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors',
                   isActive 
-                    ? 'bg-primary text-primary-foreground' 
-                    : 'text-foreground hover:bg-muted/50'
+                    ? 'bg-white text-[#101828]' 
+                    : 'text-[#636c7a] hover:bg-muted/50'
                 )}
                 onClick={() => setIsOpen(false)}
               >
