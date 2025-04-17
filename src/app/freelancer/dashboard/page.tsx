@@ -5,7 +5,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowUpIcon, ChevronDown, DollarSign, FileText, MoveUpRight, Percent, PieChart, Users } from "lucide-react";
+import { 
+  ArrowUpIcon, 
+  ChevronDownIcon, 
+  CurrencyDollarIcon, 
+  DocumentTextIcon, 
+  ArrowTopRightOnSquareIcon, 
+  HashtagIcon, 
+  ChartPieIcon, 
+  UsersIcon 
+} from "@heroicons/react/24/outline";
 import { mockFreelancer, mockProjects } from "@/lib/mock-data";
 import { AreaChart, BarChart } from "@tremor/react";
 
@@ -15,7 +24,7 @@ export default function FreelancerDashboard() {
 
   // Filter projects for this freelancer
   const freelancerProjects = mockProjects.filter(
-    project => project.assignees && project.assignees.some(assignee => assignee.id === freelancerData.id)
+    project => project.assignees && project.assignees.some((assignee: any) => assignee.id === freelancerData.id)
   );
 
   // Calculate statistics
@@ -50,7 +59,7 @@ export default function FreelancerDashboard() {
   const projectStatusData = [
     { status: "Completed", value: completedProjects.length },
     { status: "In Progress", value: activeProjects },
-    { status: "Planning", value: freelancerProjects.filter(p => p.status === "planning").length },
+    { status: "Planning", value: freelancerProjects.filter(p => p.status === "not-started").length },
   ];
 
   return (
@@ -59,12 +68,12 @@ export default function FreelancerDashboard() {
         <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
         <div className="flex items-center gap-2">
           <Button variant="outline" className="gap-1">
-            <FileText className="h-4 w-4" />
+            <DocumentTextIcon className="h-4 w-4" />
             Reports
-            <ChevronDown className="h-3 w-3 opacity-50" />
+            <ChevronDownIcon className="h-3 w-3 opacity-50" />
           </Button>
           <Button>
-            <FileText className="mr-2 h-4 w-4" />
+            <DocumentTextIcon className="mr-2 h-4 w-4" />
             New Project
           </Button>
         </div>
@@ -75,7 +84,7 @@ export default function FreelancerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <CurrencyDollarIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">${totalRevenue.toLocaleString()}</div>
@@ -87,7 +96,7 @@ export default function FreelancerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Active Projects</CardTitle>
-            <PieChart className="h-4 w-4 text-muted-foreground" />
+            <ChartPieIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{activeProjects}</div>
@@ -99,7 +108,7 @@ export default function FreelancerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Client Satisfaction</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <UsersIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{satisfactionRate}/5</div>
@@ -112,7 +121,7 @@ export default function FreelancerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Completion Rate</CardTitle>
-            <Percent className="h-4 w-4 text-muted-foreground" />
+            <HashtagIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{completionRate}%</div>
@@ -198,11 +207,18 @@ export default function FreelancerDashboard() {
                           ? "bg-green-500" 
                           : "bg-amber-500"
                     }`}></span>
-                    <span className="capitalize">{project.status.replace("-", " ")}</span>
+                    <span>
+                      {project.status === "in-progress" 
+                        ? "In Progress" 
+                        : project.status === "completed" 
+                          ? "Completed" 
+                          : "Planning"}
+                    </span>
                   </div>
                 </div>
                 <Button variant="ghost" size="sm" className="gap-1">
-                  View <MoveUpRight className="h-3 w-3" />
+                  <span>View</span>
+                  <ArrowTopRightOnSquareIcon className="h-3 w-3" />
                 </Button>
               </div>
             ))}

@@ -1,25 +1,23 @@
 import { UserRole } from '@/types';
 import { Sidebar } from './sidebar';
 import { cn } from '@/lib/utils';
-import { BellIcon } from 'lucide-react';
+import { BellIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
   userRole: UserRole;
   userName: string;
-  userAvatar?: string;
 }
 
 export function DashboardLayout({
   children,
   userRole,
   userName,
-  userAvatar,
 }: DashboardLayoutProps) {
   return (
     <div className="min-h-screen bg-muted/20">
-      <Sidebar userRole={userRole} userName={userName} userAvatar={userAvatar} />
+      <Sidebar userRole={userRole} userName={userName} />
       
       <div className={cn("flex flex-col", "md:pl-64")}>
         {/* Header */}
