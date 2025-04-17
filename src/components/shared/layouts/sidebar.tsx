@@ -27,7 +27,7 @@ const navigationItems: Record<UserRole, Array<{
   icon: React.ElementType;
 }>> = {
   'agency-owner': [
-    { name: 'Dashboard', href: '/agency-owner/dashboard', icon: HomeIcon },
+    { name: 'Overview', href: '/agency-owner/dashboard', icon: HomeIcon },
     { name: 'Team', href: '/agency-owner/team', icon: UsersIcon },
     { name: 'Clients', href: '/agency-owner/clients', icon: UsersIcon },
     { name: 'Projects', href: '/agency-owner/projects', icon: BriefcaseIcon },
@@ -38,7 +38,7 @@ const navigationItems: Record<UserRole, Array<{
     { name: 'Settings', href: '/agency-owner/settings', icon: Cog6ToothIcon },
   ],
   'agency-member': [
-    { name: 'Dashboard', href: '/agency-member/dashboard', icon: HomeIcon },
+    { name: 'Overview', href: '/agency-member/dashboard', icon: HomeIcon },
     { name: 'Clients', href: '/agency-member/clients', icon: UsersIcon },
     { name: 'Projects', href: '/agency-member/projects', icon: BriefcaseIcon },
     { name: 'Tasks', href: '/agency-member/tasks', icon: ClipboardDocumentCheckIcon },
@@ -47,7 +47,7 @@ const navigationItems: Record<UserRole, Array<{
     { name: 'Settings', href: '/agency-member/settings', icon: Cog6ToothIcon },
   ],
   'freelancer': [
-    { name: 'Dashboard', href: '/freelancer/dashboard', icon: HomeIcon },
+    { name: 'Overview', href: '/freelancer/dashboard', icon: HomeIcon },
     { name: 'Clients', href: '/freelancer/clients', icon: UsersIcon },
     { name: 'Projects', href: '/freelancer/projects', icon: BriefcaseIcon },
     { name: 'Tasks', href: '/freelancer/tasks', icon: ClipboardDocumentCheckIcon },
@@ -56,7 +56,7 @@ const navigationItems: Record<UserRole, Array<{
     { name: 'Settings', href: '/freelancer/settings', icon: Cog6ToothIcon },
   ],
   'client': [
-    { name: 'Dashboard', href: '/client/dashboard', icon: HomeIcon },
+    { name: 'Overview', href: '/client/dashboard', icon: HomeIcon },
     { name: 'Projects', href: '/client/projects', icon: BriefcaseIcon },
     { name: 'Tasks', href: '/client/tasks', icon: ClipboardDocumentCheckIcon },
     { name: 'Invoices', href: '/client/invoices', icon: DocumentTextIcon },
