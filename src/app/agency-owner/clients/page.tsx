@@ -255,7 +255,7 @@ export default function ClientsPage() {
               </div>
             </div>
             <div className="mt-2 flex items-center text-xs text-[#707070]">
-              <span className="bg-[#F5F5F5] px-2 py-1 rounded-full">{maxClients - totalClients} slots left</span>
+              <span className="bg-blue-50 text-blue-700 px-2 py-1 rounded-full border border-blue-100">{maxClients - totalClients} slots left</span>
             </div>
           </div>
           
@@ -272,7 +272,7 @@ export default function ClientsPage() {
               </div>
             </div>
             <div className="mt-2 flex items-center text-xs text-[#707070]">
-              <span className="bg-[#F5F5F5] px-2 py-1 rounded-full">{clientsData.filter(c => c.status === 'Active').length} of {totalClients} clients</span>
+              <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">{clientsData.filter(c => c.status === 'Active').length} of {totalClients} clients</span>
             </div>
           </div>
           
@@ -289,7 +289,7 @@ export default function ClientsPage() {
               </div>
             </div>
             <div className="mt-2 flex items-center text-xs text-[#707070]">
-              <span className="bg-[#F5F5F5] px-2 py-1 rounded-full">{teamMembers} team members</span>
+              <span className="bg-purple-50 text-purple-700 px-2 py-1 rounded-full border border-purple-100">{teamMembers} team members</span>
             </div>
           </div>
           
@@ -306,7 +306,7 @@ export default function ClientsPage() {
               </div>
             </div>
             <div className="mt-2 flex items-center text-xs text-[#707070]">
-              <span className="bg-[#F5F5F5] px-2 py-1 rounded-full">From {totalClients} clients</span>
+              <span className="bg-amber-50 text-amber-700 px-2 py-1 rounded-full border border-amber-100">From {totalClients} clients</span>
             </div>
           </div>
         </div>
@@ -392,7 +392,7 @@ export default function ClientsPage() {
 
       {/* Add Client Slide Panel */}
       <div 
-        className={`fixed top-0 right-0 w-full md:w-96 h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
+        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
           slidePanelOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -540,7 +540,7 @@ export default function ClientsPage() {
       
       {/* Client Details Slide Panel */}
       <div 
-        className={`fixed top-0 right-0 w-full md:w-96 h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
+        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
           clientDetailPanelOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
