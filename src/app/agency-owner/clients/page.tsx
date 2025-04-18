@@ -14,13 +14,13 @@ import {
   PlusCircle,
   Trash2
 } from "lucide-react";
-import Image from "next/image";
 import { 
   UserIcon,
   ShieldCheckIcon,
   UserGroupIcon,
   CurrencyDollarIcon
 } from "@heroicons/react/24/outline";
+import Avatar from "boring-avatars";
 
 // Define client data structure
 interface Client {
@@ -33,6 +33,7 @@ interface Client {
   projects: number;
   joinedDate: string;
   avatar: string;
+  avatarColors: string[];
 }
 
 // Mock data for clients
@@ -46,7 +47,8 @@ const initialClientsData: Client[] = [
     status: "Active",
     projects: 5,
     joinedDate: "Feb 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Ahmet Yilmaz`
+    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Ahmet Yilmaz`,
+    avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"]
   },
   {
     id: "c2",
@@ -57,7 +59,8 @@ const initialClientsData: Client[] = [
     status: "Active",
     projects: 3,
     joinedDate: "Apr 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Zeynep Ozturk`
+    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Zeynep Ozturk`,
+    avatarColors: ["#A0B9C6", "#7A9CA5", "#6C7E8E", "#4B5A72", "#324267"]
   },
   {
     id: "c3",
@@ -68,7 +71,8 @@ const initialClientsData: Client[] = [
     status: "Inactive",
     projects: 2,
     joinedDate: "Jun 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Mehmet Kaya`
+    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Mehmet Kaya`,
+    avatarColors: ["#F5BB9C", "#EE9480", "#EB6877", "#D83F87", "#A91CF0"]
   },
   {
     id: "c4",
@@ -79,7 +83,8 @@ const initialClientsData: Client[] = [
     status: "Pending",
     projects: 1,
     joinedDate: "Aug 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Ayse Demir`
+    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Ayse Demir`,
+    avatarColors: ["#5E7CE2", "#72A1ED", "#7CCAED", "#92F2DA", "#B8F7D4"]
   },
   {
     id: "c5",
@@ -90,7 +95,8 @@ const initialClientsData: Client[] = [
     status: "Active",
     projects: 4,
     joinedDate: "Oct 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Mustafa Celik`
+    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Mustafa Celik`,
+    avatarColors: ["#6FD08C", "#A2E665", "#CAF7CE", "#E2F6D3", "#F9F7D3"]
   },
   {
     id: "c6",
@@ -101,7 +107,8 @@ const initialClientsData: Client[] = [
     status: "Active",
     projects: 2,
     joinedDate: "Dec 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Elif Yildiz`
+    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Elif Yildiz`,
+    avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"]
   }
 ];
 
@@ -118,7 +125,21 @@ export default function ClientsPage() {
     phone: "",
     status: "Pending"
   });
-  const [avatarSeed, setAvatarSeed] = useState(Math.random().toString(36).substring(2, 10));
+  
+  // Define a set of color palettes for avatars
+  const avatarColorPalettes = [
+    ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"],
+    ["#A0B9C6", "#7A9CA5", "#6C7E8E", "#4B5A72", "#324267"],
+    ["#F5BB9C", "#EE9480", "#EB6877", "#D83F87", "#A91CF0"],
+    ["#5E7CE2", "#72A1ED", "#7CCAED", "#92F2DA", "#B8F7D4"],
+    ["#6FD08C", "#A2E665", "#CAF7CE", "#E2F6D3", "#F9F7D3"]
+  ];
+
+  // Select a random palette for the new client
+  const [avatarPalette, setAvatarPalette] = useState(
+    avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]
+  );
+
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
   // Calculate stats
@@ -148,8 +169,8 @@ export default function ClientsPage() {
 
   const handleAddClientClick = () => {
     setSlidePanelOpen(true);
-    // Generate a new random seed for the avatar
-    setAvatarSeed(Math.random().toString(36).substring(2, 10));
+    // Generate a new random color palette for the avatar
+    setAvatarPalette(avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]);
   };
 
   const handleClosePanel = () => {
@@ -177,7 +198,8 @@ export default function ClientsPage() {
       status: newClient.status as "Active" | "Inactive" | "Pending" || "Pending",
       projects: 0,
       joinedDate: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
-      avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=${avatarSeed}`
+      avatar: "",  // We'll render the avatar directly using the component
+      avatarColors: [...avatarPalette] // Store the color palette
     };
     
     // Add the new client to the clients array
@@ -193,8 +215,8 @@ export default function ClientsPage() {
     });
     setSlidePanelOpen(false);
     
-    // Reset avatar seed for next client
-    setAvatarSeed(Math.random().toString(36).substring(2, 10));
+    // Generate a new palette for the next client
+    setAvatarPalette(avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]);
   };
 
   const handleDeleteClient = (client: Client) => {
@@ -355,20 +377,16 @@ export default function ClientsPage() {
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredClients.map(client => {
-                // Generate DiceBear avatar URL
-                const avatarUrl = `https://api.dicebear.com/6.x/lorelei/svg?seed=${encodeURIComponent(client.name)}`;
-                
                 return (
                   <tr key={client.id} className="hover:bg-[#F9F9F9] cursor-pointer" onClick={() => handleViewClientDetail(client)}>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
                         <div className="h-10 w-10 rounded-full overflow-hidden mr-3">
-                          <Image 
-                            src={client.avatar || avatarUrl} 
-                            alt={client.name} 
-                            width={40} 
-                            height={40} 
-                            className="h-full w-full object-cover"
+                          <Avatar 
+                            name={client.name}
+                            variant="beam"
+                            colors={client.avatarColors}
+                            size={40}
                           />
                         </div>
                         <div>
@@ -497,19 +515,18 @@ export default function ClientsPage() {
             {/* Avatar Preview */}
             <div className="flex flex-col items-center mb-6">
               <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
-                <Image
-                  src={`https://api.dicebear.com/6.x/lorelei/svg?seed=${avatarSeed}`}
-                  alt="Client avatar preview"
-                  width={96}
-                  height={96}
-                  className="h-full w-full object-cover"
+                <Avatar 
+                  name={newClient.name || ""}
+                  variant="beam"
+                  colors={avatarPalette}
+                  size={96}
                 />
               </div>
               <div className="flex items-center space-x-2">
                 <p className="text-xs text-gray-500">Random avatar</p>
                 <button 
                   type="button" 
-                  onClick={() => setAvatarSeed(Math.random().toString(36).substring(2, 10))}
+                  onClick={() => setAvatarPalette(avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)])}
                   className="text-xs text-blue-600 hover:text-blue-800"
                 >
                   Generate new
@@ -646,12 +663,11 @@ export default function ClientsPage() {
               {/* Client profile header */}
               <div className="flex flex-col items-center mb-6">
                 <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
-                  <Image 
-                    src={selectedClient.avatar} 
-                    alt={selectedClient.name} 
-                    width={96} 
-                    height={96}
-                    className="h-full w-full object-cover" 
+                  <Avatar 
+                    name={selectedClient.name}
+                    variant="beam"
+                    colors={selectedClient.avatarColors}
+                    size={96}
                   />
                 </div>
                 <h3 className="text-xl font-bold text-gray-900">{selectedClient.name}</h3>
