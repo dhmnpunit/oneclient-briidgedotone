@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { Button } from "@/components/ui/button";
 import { 
   Download, 
@@ -148,6 +148,20 @@ const invoicesData: Invoice[] = [
   }
 ];
 
+// Calculate invoice total - Move this function up before useMemo hooks
+const calculateTotal = (items: InvoiceItem[]) => {
+  return items.reduce((sum, item) => sum + item.total, 0);
+};
+
+// Format currency - Move this function up before useMemo hooks
+const formatCurrency = (amount: number) => {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2
+  }).format(amount);
+};
+
 export default function InvoicesPage() {
   const [filter, setFilter] = useState<Status>("All");
   const [localInvoicesData] = useState(invoicesData);
@@ -157,6 +171,45 @@ export default function InvoicesPage() {
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const pdfPreviewRef = useRef<HTMLDivElement>(null);
+
+  // Calculate totals for stat cards
+  const totalInvoiced = useMemo(() => {
+    return formatCurrency(
+      localInvoicesData.reduce((sum, invoice) => {
+        return sum + calculateTotal(invoice.items);
+      }, 0)
+    );
+  }, [localInvoicesData]);
+
+  const totalPaid = useMemo(() => {
+    return formatCurrency(
+      localInvoicesData
+        .filter(invoice => invoice.status === 'paid')
+        .reduce((sum, invoice) => {
+          return sum + calculateTotal(invoice.items);
+        }, 0)
+    );
+  }, [localInvoicesData]);
+
+  const totalPending = useMemo(() => {
+    return formatCurrency(
+      localInvoicesData
+        .filter(invoice => invoice.status === 'pending')
+        .reduce((sum, invoice) => {
+          return sum + calculateTotal(invoice.items);
+        }, 0)
+    );
+  }, [localInvoicesData]);
+
+  const totalOverdue = useMemo(() => {
+    return formatCurrency(
+      localInvoicesData
+        .filter(invoice => invoice.status === 'overdue')
+        .reduce((sum, invoice) => {
+          return sum + calculateTotal(invoice.items);
+        }, 0)
+    );
+  }, [localInvoicesData]);
 
   // Function to render status badge
   const StatusBadge = ({ status }: { status: string }) => {
@@ -180,20 +233,6 @@ export default function InvoicesPage() {
   const handleOpenInvoiceDetail = (invoice: Invoice) => {
     setSelectedInvoice(invoice);
     setInvoiceDetailPanelOpen(true);
-  };
-
-  // Calculate invoice total
-  const calculateTotal = (items: InvoiceItem[]) => {
-    return items.reduce((sum, item) => sum + item.total, 0);
-  };
-
-  // Format currency
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 2
-    }).format(amount);
   };
 
   // Show invoice preview
@@ -385,6 +424,26 @@ export default function InvoicesPage() {
           <Button onClick={downloadInvoicesCSV} variant="outline" className="flex items-center gap-1.5">
             <Download className="h-4 w-4" /> Download
           </Button>
+        </div>
+      </div>
+
+      {/* Stats cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white rounded-lg border border-[#DDDDDD] p-4">
+          <p className="text-sm text-[#707070] mb-1">Total Invoiced</p>
+          <p className="text-2xl font-semibold text-[#333333]">{totalInvoiced}</p>
+        </div>
+        <div className="bg-white rounded-lg border border-[#DDDDDD] p-4">
+          <p className="text-sm text-[#707070] mb-1">Total Paid</p>
+          <p className="text-2xl font-semibold text-[#333333]">{totalPaid}</p>
+        </div>
+        <div className="bg-white rounded-lg border border-[#DDDDDD] p-4">
+          <p className="text-sm text-[#707070] mb-1">Total Pending</p>
+          <p className="text-2xl font-semibold text-[#333333]">{totalPending}</p>
+        </div>
+        <div className="bg-white rounded-lg border border-[#DDDDDD] p-4">
+          <p className="text-sm text-[#707070] mb-1">Total Overdue</p>
+          <p className="text-2xl font-semibold text-[#333333]">{totalOverdue}</p>
         </div>
       </div>
 
