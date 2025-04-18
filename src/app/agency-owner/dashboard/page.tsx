@@ -1,12 +1,16 @@
 "use client"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { mockAgencyMembers, mockClients, mockProjects, mockInvoices } from "@/lib/mock-data";
+import { mockClients, mockProjects } from "@/lib/mock-data";
 import { calculateProgress, formatCurrency } from "@/lib/utils";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ArrowDown, ArrowUp, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Progress } from "@/components/ui/progress";
+import { useState, useEffect } from "react";
+import { Project } from "@/types/project";
 
 export default function AgencyOwnerDashboard() {
   // Revenue data
@@ -48,17 +52,99 @@ export default function AgencyOwnerDashboard() {
     { name: "Planning", value: 8, color: "#F4CE6A" }
   ];
   
-  // Recent projects data
-  const recentProjects = [
-    {
-      name: "Website Redesign",
-      client: "Acme Corporation",
-      deadline: "Dec 15, 2023",
-      team: ["/avatars/avatar-1.jpg", "/avatars/avatar-2.jpg", "/avatars/avatar-3.jpg"],
-      progress: 65,
-      status: "In Progress"
-    }
+  // Revenue by service data
+  const serviceRevenueData = [
+    { name: "Website Development", value: 45, color: "#E67E63" },
+    { name: "Mobile Apps", value: 25, color: "#F4CE6A" },
+    { name: "UI/UX Design", value: 18, color: "#F97B7B" },
+    { name: "Branding", value: 12, color: "#A9B0BC" }
   ];
+  
+  // Projects with calculated progress and client names
+  const [projectsWithProgress, setProjectsWithProgress] = useState<Array<Project & { progress: number; clientName: string; teamMembers: any[] }>>([]);
+  
+  useEffect(() => {
+    // Calculate progress for each project (mocked for this example)
+    // In a real app, this would be based on completed tasks vs total tasks
+    const enhancedProjects = mockProjects.slice(0, 5).map(project => {
+      // Get client name
+      const client = mockClients.find(c => c.id === project.clientId);
+      
+      // Create mock team members
+      const teamMembers = Array(3).fill(0).map((_, i) => ({
+        id: `member-${i}`,
+        name: `Team Member ${i + 1}`,
+        avatar: `/avatars/placeholder.svg`
+      }));
+      
+      // Create a complete Project object with additional properties
+      return {
+        ...project,
+        createdBy: project.assignedToId, // Use assigned ID as creator for demo
+        createdAt: new Date(), // Use current date for demo
+        updatedAt: new Date(), // Use current date for demo
+        progress: Math.floor(Math.random() * 100), // Random progress for demo
+        clientName: client?.company || 'Unknown Client',
+        teamMembers
+      };
+    });
+    
+    setProjectsWithProgress(enhancedProjects);
+  }, []);
+  
+  // Handle opening project details
+  const handleOpenDrawer = (project: any) => {
+    console.log("Opening project details:", project);
+    // Implementation for opening project details drawer would go here
+  };
+  
+  // Status badge component
+  const StatusBadge = ({ status }: { status: string }) => {
+    switch (status.toLowerCase()) {
+      case 'completed':
+        return <Badge className="bg-green-100 text-green-800 hover:bg-green-200">Completed</Badge>;
+      case 'in-progress':
+        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">In Progress</Badge>;
+      case 'not-started':
+        return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-200">Not Started</Badge>;
+      case 'on-hold':
+        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-200">On Hold</Badge>;
+      default:
+        return <Badge>{status}</Badge>;
+    }
+  };
+  
+  // Team avatars component
+  const TeamAvatars = ({ members }: { members: any[] }) => {
+    return (
+      <div className="flex -space-x-2 overflow-hidden">
+        {members.map((member, index) => (
+          <Avatar key={index} className="inline-block h-6 w-6 rounded-full border-2 border-white">
+            {typeof member === 'string' ? (
+              <AvatarImage src={member} alt="Team member" />
+            ) : (
+              <>
+                <AvatarImage src={member.avatar} alt={member.name} />
+                <AvatarFallback>{member.name?.charAt(0) || 'U'}</AvatarFallback>
+              </>
+            )}
+          </Avatar>
+        ))}
+      </div>
+    );
+  };
+  
+  // Progress bar component
+  const ProgressBar = ({ percentage }: { percentage: number }) => {
+    return (
+      <div className="w-full">
+        <div className="flex justify-between text-xs mb-1">
+          <span className="text-gray-600">{percentage}%</span>
+        </div>
+        <Progress value={percentage} className="h-2" />
+      </div>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-4 p-6">
@@ -72,7 +158,7 @@ export default function AgencyOwnerDashboard() {
 
       {/* Stats cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)]">
+        <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)] rounded-md">
           <CardContent>
             <div className="flex flex-col gap-3">
               <p className="text-xs font-bold text-[#565656] uppercase">Total Revenue</p>
@@ -90,7 +176,7 @@ export default function AgencyOwnerDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)]">
+        <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)] rounded-md">
           <CardContent>
             <div className="flex flex-col gap-3">
               <p className="text-xs font-bold text-[#565656] uppercase">Active Projects</p>
@@ -108,7 +194,7 @@ export default function AgencyOwnerDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)]">
+        <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)] rounded-md">
           <CardContent>
             <div className="flex flex-col gap-3">
               <p className="text-xs font-bold text-[#565656] uppercase">Team Utilization</p>
@@ -126,7 +212,7 @@ export default function AgencyOwnerDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)]">
+        <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)] rounded-md">
           <CardContent>
             <div className="flex flex-col gap-3">
               <p className="text-xs font-bold text-[#565656] uppercase">Client Satisfaction</p>
@@ -148,13 +234,13 @@ export default function AgencyOwnerDashboard() {
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
         {/* Revenue Overview */}
-        <Card className="lg:col-span-3 shadow-[0px_2px_4px_rgba(0,0,0,0.03)]">
-          <CardHeader>
-            <CardTitle>Revenue Overview</CardTitle>
-            <CardDescription>Monthly revenue for the current year</CardDescription>
-          </CardHeader>
+        <Card className="lg:col-span-3 shadow-[0px_2px_4px_rgba(0,0,0,0.03)] rounded-md">
           <CardContent>
-            <div className="h-[300px]">
+            <div className="flex flex-col gap-3">
+              <p className="text-xs font-bold text-[#565656] uppercase">Revenue Overview</p>
+              <div className="text-sm text-muted-foreground">Monthly revenue for the current year</div>
+            </div>
+            <div className="h-[300px] mt-6">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={revenueData}
@@ -174,7 +260,12 @@ export default function AgencyOwnerDashboard() {
                     tick={{ fontSize: 12 }}
                   />
                   <YAxis 
-                    hide={true}
+                    axisLine={false}
+                    tickLine={false}
+                    width={80}
+                    tickFormatter={(value) => `$${value.toLocaleString()}`}
+                    tick={{ fontSize: 12 }}
+                    domain={[0, 'dataMax + 50000']}
                   />
                   <Tooltip 
                     formatter={(value: number) => [`$${value.toLocaleString()}`, 'Revenue']}
@@ -199,102 +290,131 @@ export default function AgencyOwnerDashboard() {
         </Card>
 
         {/* Project Status */}
-        <Card className="lg:col-span-2 shadow-[0px_2px_4px_rgba(0,0,0,0.03)]">
-          <CardHeader>
-            <CardTitle>Project Status</CardTitle>
-            <CardDescription>Distribution of projects by status</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center">
-            <div className="h-[200px] w-[200px] mb-4">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={projectStatusData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={80}
-                    paddingAngle={4}
-                    dataKey="value"
-                  >
-                    {projectStatusData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
+        <Card className="lg:col-span-2 shadow-[0px_2px_4px_rgba(0,0,0,0.03)] rounded-md">
+          <CardContent >
+            <div className="flex flex-col gap-3">
+              <p className="text-xs font-bold text-[#565656] uppercase">Revenue by Service</p>
+              <div className="text-sm text-muted-foreground">Distribution of revenue by service type</div>
             </div>
-            <div className="grid grid-cols-2 gap-2 w-full mt-4">
-              {projectStatusData.map((status, index) => (
-                <div key={index} className="flex items-center gap-2">
-                  <div
-                    className="w-3 h-3 rounded-full"
-                    style={{ backgroundColor: status.color }}
-                  />
-                  <div className="text-sm">
-                    <div className="font-medium">{status.name}</div>
-                    <div className="text-muted-foreground text-xs">{status.value} projects</div>
+            <div className="flex flex-col items-center mt-6">
+              <div className="h-[200px] w-[200px] mb-6">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={serviceRevenueData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={4}
+                      dataKey="value"
+                    >
+                      {serviceRevenueData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="w-full space-y-3 mt-2">
+                {serviceRevenueData.map((service, index) => (
+                  <div key={index} className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div
+                        className="w-3 h-3 rounded-full"
+                        style={{ backgroundColor: service.color }}
+                      />
+                      <div className="text-sm font-medium text-[#1b1a1a]">{service.name}</div>
+                    </div>
+                    <div className="text-sm font-semibold text-[#1b1a1a]">{service.value}%</div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Recent Projects */}
-      <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)]">
-        <CardHeader>
-          <CardTitle>Recent Projects</CardTitle>
-          <CardDescription>Overview of your latest projects</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {recentProjects.map((project, index) => (
-            <div key={index} className="flex items-center justify-between py-4 border-b last:border-0">
-              <div className="flex flex-col">
-                <div className="font-medium">{project.name}</div>
-                <div className="text-sm text-muted-foreground">{project.client}</div>
-                <div className="flex items-center mt-1">
-                  <span className="text-xs text-muted-foreground mr-4">
-                    Deadline: {project.deadline}
-                  </span>
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${
-                    project.status === "In Progress" 
-                      ? "bg-blue-50 text-blue-700" 
-                      : "bg-green-50 text-green-700"
-                  }`}>
-                    {project.status}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center gap-4">
-                <div className="flex -space-x-2">
-                  {project.team.map((avatar, i) => (
-                    <div 
-                      key={i} 
-                      className="h-8 w-8 rounded-full border-2 border-background bg-muted flex items-center justify-center text-xs overflow-hidden"
-                    >
-                      {avatar}
+      <div className="bg-white overflow-hidden border border-gray-200 rounded-lg">
+        <table className="min-w-full divide-y divide-gray-200">
+          <thead className="bg-gray-50">
+            <tr>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Project Name
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Client
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Status
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Deadline
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Team
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Progress
+              </th>
+              <th scope="col" className="relative px-6 py-3">
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-200">
+            {projectsWithProgress.map((project) => (
+              <tr 
+                key={project.id} 
+                className="hover:bg-gray-50 cursor-pointer"
+                onClick={() => handleOpenDrawer(project)}
+              >
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <div className="flex items-center">
+                    <div>
+                      <div className="text-sm font-medium text-gray-900">{project.name}</div>
                     </div>
-                  ))}
-                </div>
-                <div className="w-32">
-                  <div className="flex justify-between text-xs mb-1">
-                    <span>Progress</span>
-                    <span>{project.progress}%</span>
                   </div>
-                  <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                    <div 
-                      className="h-full bg-blue-600 rounded-full" 
-                      style={{ width: `${project.progress}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  {project.clientName}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <StatusBadge status={project.status} />
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  {project.dueDate ? new Date(project.dueDate).toLocaleDateString('en-US', { 
+                    month: 'short', 
+                    day: 'numeric', 
+                    year: 'numeric' 
+                  }) : 'No deadline'}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <TeamAvatars members={project.teamMembers} />
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <ProgressBar percentage={project.progress} />
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                  <button 
+                    onClick={(e) => {
+                      e.stopPropagation(); // Prevent triggering the row's onClick
+                      handleOpenDrawer(project);
+                    }}
+                    className="text-gray-400 hover:text-gray-500"
+                  >
+                    <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      
+      {/* Add more bottom padding for the page */}
+      <div className="h-6"></div>
     </div>
   );
 } 
