@@ -334,8 +334,13 @@ export default function MessagesPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-start">
-                        <div className="font-medium truncate">
+                        <div className="font-medium truncate flex items-center gap-1.5">
                           {conversation.contactName}
+                          {conversation.contactType === 'team' ? (
+                            <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200 font-normal py-0 h-5">Team</Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200 font-normal py-0 h-5">Client</Badge>
+                          )}
                         </div>
                         <div className="text-xs text-gray-500 whitespace-nowrap">
                           {formatTimestamp(conversation.timestamp)}
@@ -352,7 +357,10 @@ export default function MessagesPage() {
                         )}
                       </div>
                       <div className="text-xs text-gray-400">
-                        {conversation.contactType === 'team' ? 'Team Member' : 'Client'}
+                        {conversation.contactType === 'team' 
+                          ? `Team • ${mockAgencyMembers.find(m => m.id === conversation.contactId)?.role || 'Member'}`
+                          : `Client • ${mockClients.find(c => c.id === conversation.contactId)?.company || 'Company'}`
+                        }
                       </div>
                     </div>
                   </div>
@@ -369,14 +377,14 @@ export default function MessagesPage() {
             <div className="border-b p-4 flex justify-between items-center">
               <div className="flex items-center gap-3">
                 {activeConversation.contactType === 'team' ? (
-                  <Avatar>
+                  <Avatar className="ring-2 ring-blue-200">
                     <AvatarImage src={activeConversation.avatarSrc} />
                     <AvatarFallback>
                       {activeConversation.contactName.charAt(0)}
                     </AvatarFallback>
                   </Avatar>
                 ) : (
-                  <div className="h-10 w-10 rounded-full overflow-hidden">
+                  <div className="h-10 w-10 rounded-full overflow-hidden ring-2 ring-purple-200">
                     <BoringAvatar
                       size={40}
                       name={activeConversation.contactName}
@@ -386,9 +394,19 @@ export default function MessagesPage() {
                   </div>
                 )}
                 <div>
-                  <div className="font-medium">{activeConversation.contactName}</div>
+                  <div className="font-medium flex items-center gap-2">
+                    {activeConversation.contactName}
+                    {activeConversation.contactType === 'team' ? (
+                      <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200 font-normal">Team</Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200 font-normal">Client</Badge>
+                    )}
+                  </div>
                   <div className="text-xs text-gray-500">
-                    {activeConversation.contactType === 'team' ? 'Team Member' : 'Client'}
+                    {activeConversation.contactType === 'team' 
+                      ? `${mockAgencyMembers.find(m => m.id === activeConversation.contactId)?.role || 'Team Member'}`
+                      : `${mockClients.find(c => c.id === activeConversation.contactId)?.company || 'Company'}`
+                    }
                   </div>
                 </div>
               </div>
