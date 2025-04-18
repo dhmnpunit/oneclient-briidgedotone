@@ -20,6 +20,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { mockAgencyMembers, mockClients } from '@/lib/mock-data';
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import BoringAvatar from "boring-avatars";
 
 // Define message interface
 interface Message {
@@ -44,6 +45,7 @@ interface Contact {
   type: 'team' | 'client';
   role?: string;
   company?: string;
+  avatarColors?: string[];
 }
 
 // Define conversation interface
@@ -53,12 +55,36 @@ interface Conversation {
   contactName: string;
   contactType: 'team' | 'client';
   avatarSrc: string;
+  avatarColors?: string[];
   lastMessage: string;
   timestamp: string;
   unreadCount: number;
   isActive: boolean;
   messages: Message[];
 }
+
+// Generate avatar URL for team members using DiceBear with micah style
+const getTeamMemberAvatar = (name: string) => {
+  const seed = name.toLowerCase().replace(/\s+/g, '-');
+  return `https://api.dicebear.com/7.x/micah/svg?seed=${seed}`;
+};
+
+// Define color palettes for client avatars
+const avatarColorPalettes = [
+  ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"],
+  ["#A0B9C6", "#7A9CA5", "#6C7E8E", "#4B5A72", "#324267"],
+  ["#F5BB9C", "#EE9480", "#EB6877", "#D83F87", "#A91CF0"],
+  ["#5E7CE2", "#72A1ED", "#7CCAED", "#92F2DA", "#B8F7D4"],
+  ["#6FD08C", "#A2E665", "#CAF7CE", "#E2F6D3", "#F9F7D3"]
+];
+
+// Generate a consistent color palette for each client
+const getClientAvatarColors = (name: string) => {
+  // Create a simple hash of the name to get a consistent palette index
+  const hash = name.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  const paletteIndex = hash % avatarColorPalettes.length;
+  return avatarColorPalettes[paletteIndex];
+};
 
 export default function MessagesPage() {
   // Create contacts list from team members and clients
@@ -75,7 +101,7 @@ export default function MessagesPage() {
       id: member.id,
       name: member.name,
       email: member.email,
-      avatar: member.avatar || '/avatars/placeholder.svg',
+      avatar: getTeamMemberAvatar(member.name),
       type: 'team',
       role: member.role
     }));
@@ -85,9 +111,10 @@ export default function MessagesPage() {
       id: client.id,
       name: client.name,
       email: client.email,
-      avatar: client.avatar || '/avatars/placeholder.svg',
+      avatar: '', // We'll render Boring Avatars directly in the component
       type: 'client',
-      company: client.company
+      company: client.company,
+      avatarColors: getClientAvatarColors(client.name) // Add colors for Boring Avatar
     }));
 
     // Combine all contacts
@@ -100,6 +127,7 @@ export default function MessagesPage() {
       contactName: contact.name,
       contactType: contact.type,
       avatarSrc: contact.avatar,
+      avatarColors: contact.avatarColors, // Add color palette for rendering Boring Avatars
       lastMessage: contact.type === 'team' 
         ? "Latest project update looks great!" 
         : "Thanks for the quick response.",
@@ -283,12 +311,23 @@ export default function MessagesPage() {
                     onClick={() => selectConversation(conversation)}
                   >
                     <div className="relative">
-                      <Avatar>
-                        <AvatarImage src={conversation.avatarSrc} />
-                        <AvatarFallback>
-                          {conversation.contactName.charAt(0)}
-                        </AvatarFallback>
-                      </Avatar>
+                      {conversation.contactType === 'team' ? (
+                        <Avatar>
+                          <AvatarImage src={conversation.avatarSrc} />
+                          <AvatarFallback>
+                            {conversation.contactName.charAt(0)}
+                          </AvatarFallback>
+                        </Avatar>
+                      ) : (
+                        <div className="h-10 w-10 rounded-full overflow-hidden">
+                          <BoringAvatar
+                            size={40}
+                            name={conversation.contactName}
+                            variant="marble"
+                            colors={conversation.avatarColors || avatarColorPalettes[0]}
+                          />
+                        </div>
+                      )}
                       {conversation.contactType === 'team' && (
                         <div className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-green-500 border-2 border-white"></div>
                       )}
@@ -329,12 +368,23 @@ export default function MessagesPage() {
             {/* Chat header */}
             <div className="border-b p-4 flex justify-between items-center">
               <div className="flex items-center gap-3">
-                <Avatar>
-                  <AvatarImage src={activeConversation.avatarSrc} />
-                  <AvatarFallback>
-                    {activeConversation.contactName.charAt(0)}
-                  </AvatarFallback>
-                </Avatar>
+                {activeConversation.contactType === 'team' ? (
+                  <Avatar>
+                    <AvatarImage src={activeConversation.avatarSrc} />
+                    <AvatarFallback>
+                      {activeConversation.contactName.charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
+                ) : (
+                  <div className="h-10 w-10 rounded-full overflow-hidden">
+                    <BoringAvatar
+                      size={40}
+                      name={activeConversation.contactName}
+                      variant="marble"
+                      colors={activeConversation.avatarColors || avatarColorPalettes[0]}
+                    />
+                  </div>
+                )}
                 <div>
                   <div className="font-medium">{activeConversation.contactName}</div>
                   <div className="text-xs text-gray-500">
