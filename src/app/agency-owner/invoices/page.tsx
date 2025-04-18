@@ -1,172 +1,99 @@
 "use client";
 
 import React, { useState } from 'react';
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Download, ChevronRight, Search, Plus, FileText, Check, Clock, X, AlertCircle } from "lucide-react";
-import { cn } from '@/lib/utils';
+import { Download, Plus, Search, ChevronDownIcon } from "lucide-react";
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
-} from "@/components/ui/table";
-
-// Define invoice interface
-interface Invoice {
-  id: string;
-  invoiceNumber: string;
-  client: string;
-  amount: number;
-  issueDate: string;
-  dueDate: string;
-  status: 'paid' | 'pending' | 'overdue';
-}
-
-// Sample invoice data
-const invoicesData: Invoice[] = [
-  {
-    id: "1",
-    invoiceNumber: "INV-2023-001",
-    client: "Acme Corporation",
-    amount: 2500.00,
-    issueDate: "2023-10-01",
-    dueDate: "2023-10-15",
-    status: "paid"
-  },
-  {
-    id: "2",
-    invoiceNumber: "INV-2023-002",
-    client: "TechStart Inc",
-    amount: 1750.50,
-    issueDate: "2023-10-05",
-    dueDate: "2023-10-20",
-    status: "paid"
-  },
-  {
-    id: "3",
-    invoiceNumber: "INV-2023-003",
-    client: "Global Solutions",
-    amount: 3200.00,
-    issueDate: "2023-10-10",
-    dueDate: "2023-10-25",
-    status: "pending"
-  },
-  {
-    id: "4",
-    invoiceNumber: "INV-2023-004",
-    client: "InnovateTech",
-    amount: 4500.00,
-    issueDate: "2023-09-15",
-    dueDate: "2023-09-30",
-    status: "overdue"
-  },
-  {
-    id: "5",
-    invoiceNumber: "INV-2023-005",
-    client: "Digital Dynamics",
-    amount: 2800.75,
-    issueDate: "2023-10-15",
-    dueDate: "2023-10-30",
-    status: "pending"
-  },
-  {
-    id: "6",
-    invoiceNumber: "INV-2023-006",
-    client: "Creative Solutions",
-    amount: 1950.25,
-    issueDate: "2023-10-20",
-    dueDate: "2023-11-05",
-    status: "pending"
-  }
-];
+import Avatar from "boring-avatars";
 
 // Invoice status types for filtering
 type Status = "All" | "Paid" | "Pending" | "Overdue";
 
+// Sample invoice data
+const invoicesData = [
+  {
+    id: "INV-2023-001",
+    client: "Acme Corporation",
+    clientName: "Ahmet Yilmaz",
+    clientEmail: "ahmet@techsolutions.com",
+    project: "Website Redesign",
+    amount: "$2,500.00",
+    issueDate: "Oct 1, 2023",
+    dueDate: "Oct 15, 2023",
+    status: "paid",
+    avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"]
+  },
+  {
+    id: "INV-2023-002",
+    client: "TechStart Inc",
+    clientName: "Zeynep Ozturk",
+    clientEmail: "zeynep@digitalmarketing.com",
+    project: "Mobile App Development",
+    amount: "$1,750.50",
+    issueDate: "Oct 5, 2023",
+    dueDate: "Oct 20, 2023",
+    status: "paid",
+    avatarColors: ["#A0B9C6", "#7A9CA5", "#6C7E8E", "#4B5A72", "#324267"]
+  },
+  {
+    id: "INV-2023-003",
+    client: "Global Solutions",
+    clientName: "Mehmet Kaya",
+    clientEmail: "mehmet@innovate.com",
+    project: "SEO Optimization",
+    amount: "$3,200.00",
+    issueDate: "Oct 10, 2023",
+    dueDate: "Oct 25, 2023",
+    status: "pending",
+    avatarColors: ["#F5BB9C", "#EE9480", "#EB6877", "#D83F87", "#A91CF0"]
+  },
+  {
+    id: "INV-2023-004",
+    client: "InnovateTech",
+    clientName: "Ayse Demir",
+    clientEmail: "ayse@creativedesigns.com",
+    project: "Backend Development",
+    amount: "$4,500.00",
+    issueDate: "Sep 15, 2023",
+    dueDate: "Sep 30, 2023",
+    status: "overdue",
+    avatarColors: ["#5E7CE2", "#72A1ED", "#7CCAED", "#92F2DA", "#B8F7D4"]
+  },
+  {
+    id: "INV-2023-005",
+    client: "Digital Dynamics",
+    clientName: "Mustafa Celik",
+    clientEmail: "mustafa@global.com",
+    project: "Content Marketing",
+    amount: "$2,800.75",
+    issueDate: "Oct 15, 2023",
+    dueDate: "Oct 30, 2023",
+    status: "pending",
+    avatarColors: ["#6FD08C", "#A2E665", "#CAF7CE", "#E2F6D3", "#F9F7D3"]
+  }
+];
+
 export default function InvoicesPage() {
   const [filter, setFilter] = useState<Status>("All");
   const [searchTerm, setSearchTerm] = useState("");
-  const [showActionMenu, setShowActionMenu] = useState<string | null>(null);
-  const [invoices, setInvoices] = useState<Invoice[]>(invoicesData);
+  const [localInvoicesData] = useState(invoicesData);
 
-  // Format date
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return new Intl.DateTimeFormat('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    }).format(date);
+  // Function to render status badge
+  const StatusBadge = ({ status }: { status: string }) => {
+    if (status === "paid") {
+      return <span className="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">Paid</span>;
+    } else if (status === "pending") {
+      return <span className="px-2 py-1 text-xs font-medium rounded-full bg-yellow-100 text-yellow-800">Pending</span>;
+    } else if (status === "overdue") {
+      return <span className="px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-800">Overdue</span>;
+    }
+    return null;
   };
-
-  // Format currency
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD'
-    }).format(amount);
-  };
-
-  // Filter invoices by status and search term
-  const filteredInvoices = invoices.filter(invoice => {
-    const matchesStatus = filter === "All" || 
-      (filter === "Paid" && invoice.status === "paid") ||
-      (filter === "Pending" && invoice.status === "pending") ||
-      (filter === "Overdue" && invoice.status === "overdue");
-    
-    const matchesSearch = invoice.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      invoice.client.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    return matchesStatus && matchesSearch;
-  });
 
   // Download CSV of invoices
   const downloadInvoicesCSV = () => {
-    const header = "ID,Invoice Number,Client,Amount,Issue Date,Due Date,Status\n";
-    const csv = filteredInvoices.reduce((acc, invoice) => {
-      return acc + `${invoice.id},"${invoice.invoiceNumber}","${invoice.client}",${invoice.amount},"${invoice.issueDate}","${invoice.dueDate}","${invoice.status}"\n`;
-    }, header);
-    
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', 'invoices.csv');
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  const getStatusBadge = (status: Invoice['status']) => {
-    switch (status) {
-      case 'paid':
-        return (
-          <Badge className="bg-green-100 text-green-800 hover:bg-green-200">
-            <Check className="mr-1 h-3 w-3" /> Paid
-          </Badge>
-        );
-      case 'pending':
-        return (
-          <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-200">
-            <Clock className="mr-1 h-3 w-3" /> Pending
-          </Badge>
-        );
-      case 'overdue':
-        return (
-          <Badge className="bg-red-100 text-red-800 hover:bg-red-200">
-            <AlertCircle className="mr-1 h-3 w-3" /> Overdue
-          </Badge>
-        );
-      default:
-        return null;
-    }
+    // This function is kept for future functionality, but currently does nothing
+    alert("Download functionality not available");
   };
 
   return (
@@ -228,75 +155,84 @@ export default function InvoicesPage() {
         </div>
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Invoice No.</TableHead>
-                <TableHead>Client</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Issue Date</TableHead>
-                <TableHead>Due Date</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredInvoices.length > 0 ? (
-                filteredInvoices.map((invoice) => (
-                  <TableRow key={invoice.id}>
-                    <TableCell className="font-medium">
-                      <div className="flex items-center gap-2">
-                        <FileText className="h-4 w-4 text-muted-foreground" />
-                        {invoice.invoiceNumber}
-                      </div>
-                    </TableCell>
-                    <TableCell>{invoice.client}</TableCell>
-                    <TableCell>{formatCurrency(invoice.amount)}</TableCell>
-                    <TableCell>{formatDate(invoice.issueDate)}</TableCell>
-                    <TableCell>{formatDate(invoice.dueDate)}</TableCell>
-                    <TableCell>{getStatusBadge(invoice.status)}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="relative">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0"
-                          onClick={() => setShowActionMenu(showActionMenu === invoice.id ? null : invoice.id)}
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                        {showActionMenu === invoice.id && (
-                          <div className="absolute right-0 mt-1 w-40 z-10 bg-white rounded-md shadow-lg overflow-hidden">
-                            <div className="py-1">
-                              <button className="w-full px-4 py-2 text-sm text-left text-gray-700 hover:bg-gray-100 flex items-center gap-2">
-                                <Download className="h-4 w-4" /> Download PDF
-                              </button>
-                              <button className="w-full px-4 py-2 text-sm text-left text-gray-700 hover:bg-gray-100 flex items-center gap-2">
-                                <Check className="h-4 w-4" /> Mark as Paid
-                              </button>
-                              <button className="w-full px-4 py-2 text-sm text-left text-gray-700 hover:bg-gray-100 flex items-center gap-2">
-                                <X className="h-4 w-4" /> Delete
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-24 text-center">
-                    No invoices found.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <div className="bg-white border border-[#DDDDDD] rounded-lg overflow-x-auto">
+        <table className="min-w-full divide-y divide-gray-200">
+          <thead>
+            <tr className="bg-[#F9F9F9]">
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                Invoice ID
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                Client
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                Project
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                Amount
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                Issue Date
+                <ChevronDownIcon className="h-4 w-4 inline-block ml-1" />
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                Due Date
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                Status
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-200">
+            {localInvoicesData.map((invoice) => (
+              <tr key={invoice.id} className="hover:bg-gray-50">
+                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-[#333333]">
+                  {invoice.id}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <div className="flex items-center">
+                    <div className="h-10 w-10 rounded-full overflow-hidden mr-3">
+                      <Avatar 
+                        name={invoice.clientName}
+                        variant="beam"
+                        colors={invoice.avatarColors}
+                        size={40}
+                      />
+                    </div>
+                    <div>
+                      <div className="text-sm font-medium text-[#333333]">{invoice.client}</div>
+                      <div className="text-xs text-[#707070]">{invoice.clientEmail}</div>
+                    </div>
+                  </div>
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-[#333333]">
+                  {invoice.project}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-[#333333]">
+                  {invoice.amount}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">
+                  {invoice.issueDate}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">
+                  {invoice.dueDate}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <StatusBadge status={invoice.status} />
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                  <button className="text-gray-400 hover:text-gray-600">
+                    <span className="text-xl leading-none">⋯</span>
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 } 
