@@ -1,15 +1,26 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { 
   Plus, 
   Download, 
   Filter, 
   ChevronDown,
-  X
+  X,
+  MoreHorizontal,
+  Eye,
+  Edit,
+  PlusCircle,
+  Trash2
 } from "lucide-react";
 import Image from "next/image";
+import { 
+  UserIcon,
+  ShieldCheckIcon,
+  UserGroupIcon,
+  CurrencyDollarIcon
+} from "@heroicons/react/24/outline";
 
 // Define client data structure
 interface Client {
@@ -108,6 +119,7 @@ export default function ClientsPage() {
     status: "Pending"
   });
   const [avatarSeed, setAvatarSeed] = useState(Math.random().toString(36).substring(2, 10));
+  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
   // Calculate stats
   const totalClients = clientsData.length;
@@ -185,6 +197,29 @@ export default function ClientsPage() {
     setAvatarSeed(Math.random().toString(36).substring(2, 10));
   };
 
+  const handleDeleteClient = (client: Client) => {
+    if (confirm(`Are you sure you want to delete ${client.name}?`)) {
+      setClientsData(prev => prev.filter(c => c.id !== client.id));
+    }
+  };
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      // Only close if we clicked outside any dropdown button or menu
+      if (activeDropdown && 
+          !(event.target as Element).closest('.dropdown-menu') && 
+          !(event.target as Element).closest('.dropdown-trigger')) {
+        setActiveDropdown(null);
+      }
+    };
+    
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [activeDropdown]);
+
   return (
     <div className="p-6 bg-[#EFEFEF] min-h-screen">
       {/* Header section */}
@@ -249,9 +284,7 @@ export default function ClientsPage() {
                 <p className="text-2xl font-medium text-[#333333]">{totalClients}</p>
               </div>
               <div className="bg-[#F5F5F5] p-3 rounded-full">
-                <svg className="w-6 h-6 text-[#333333]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
+                <UserIcon className="w-6 h-6 text-[#333333]" />
               </div>
             </div>
             <div className="mt-2 flex items-center text-xs text-[#707070]">
@@ -266,9 +299,7 @@ export default function ClientsPage() {
                 <p className="text-2xl font-medium text-[#333333]">{clientsData.filter(c => c.status === 'Active').length}</p>
               </div>
               <div className="bg-[#F5F5F5] p-3 rounded-full">
-                <svg className="w-6 h-6 text-[#333333]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
+                <ShieldCheckIcon className="w-6 h-6 text-[#333333]" />
               </div>
             </div>
             <div className="mt-2 flex items-center text-xs text-[#707070]">
@@ -283,9 +314,7 @@ export default function ClientsPage() {
                 <p className="text-2xl font-medium text-[#333333]">{clientsPerMember}</p>
               </div>
               <div className="bg-[#F5F5F5] p-3 rounded-full">
-                <svg className="w-6 h-6 text-[#333333]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
+                <UserGroupIcon className="w-6 h-6 text-[#333333]" />
               </div>
             </div>
             <div className="mt-2 flex items-center text-xs text-[#707070]">
@@ -300,9 +329,7 @@ export default function ClientsPage() {
                 <p className="text-2xl font-medium text-[#333333]">${totalRevenue.toLocaleString()}</p>
               </div>
               <div className="bg-[#F5F5F5] p-3 rounded-full">
-                <svg className="w-6 h-6 text-[#333333]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
+                <CurrencyDollarIcon className="w-6 h-6 text-[#333333]" />
               </div>
             </div>
             <div className="mt-2 flex items-center text-xs text-[#707070]">
@@ -365,15 +392,77 @@ export default function ClientsPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <button 
-                        className="text-blue-600 hover:text-blue-800"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleEditClient(client);
-                        }}
-                      >
-                        Edit
-                      </button>
+                      <div className="relative">
+                        <button 
+                          className="text-gray-500 hover:text-gray-700 dropdown-trigger"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveDropdown(activeDropdown === client.id ? null : client.id);
+                          }}
+                        >
+                          <MoreHorizontal className="h-5 w-5" />
+                        </button>
+                        
+                        {activeDropdown === client.id && (
+                          <div 
+                            className="absolute right-0 mt-1 bg-white border border-[#E0E0E0] rounded-md shadow-lg py-1 z-10 w-48 dropdown-menu"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <button
+                              className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left flex items-center"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleViewClientDetail(client);
+                                setActiveDropdown(null);
+                              }}
+                            >
+                              <Eye className="h-4 w-4 mr-2 text-gray-500" />
+                              <span>View Details</span>
+                            </button>
+                            
+                            <button
+                              className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left flex items-center"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleEditClient(client);
+                                setActiveDropdown(null);
+                              }}
+                            >
+                              <Edit className="h-4 w-4 mr-2 text-gray-500" />
+                              <span>Edit Client</span>
+                            </button>
+                            
+                            <div className="border-t border-gray-100 my-1"></div>
+                            
+                            <button
+                              className="px-4 py-2 text-sm text-green-600 hover:bg-gray-50 w-full text-left flex items-center"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                // Add project functionality would go here
+                                console.log('Add project for', client.id);
+                                setActiveDropdown(null);
+                              }}
+                            >
+                              <PlusCircle className="h-4 w-4 mr-2 text-green-500" />
+                              <span>Add Project</span>
+                            </button>
+                            
+                            <div className="border-t border-gray-100 my-1"></div>
+                            
+                            <button
+                              className="px-4 py-2 text-sm text-red-600 hover:bg-gray-50 w-full text-left flex items-center"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteClient(client);
+                                setActiveDropdown(null);
+                              }}
+                            >
+                              <Trash2 className="h-4 w-4 mr-2 text-red-500" />
+                              <span>Delete Client</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
