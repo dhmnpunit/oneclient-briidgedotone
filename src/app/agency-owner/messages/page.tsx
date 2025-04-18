@@ -122,7 +122,7 @@ export default function MessagesPage() {
     
     // Create sample conversations for demo purposes
     const sampleConversations: Conversation[] = allContacts.map((contact, index) => ({
-      id: `conv-${contact.id}`,
+      id: `conv-${contact.type}-${contact.id}`,
       contactId: contact.id,
       contactName: contact.name,
       contactType: contact.type,

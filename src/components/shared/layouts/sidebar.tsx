@@ -15,7 +15,8 @@ import {
   Cog6ToothIcon,
   CreditCardIcon,
   Bars3Icon,
-  XMarkIcon
+  XMarkIcon,
+  DocumentIcon
 } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
@@ -32,6 +33,7 @@ const navigationItems: Record<UserRole, Array<{
     { name: 'Clients', href: '/agency-owner/clients', icon: UsersIcon },
     { name: 'Projects', href: '/agency-owner/projects', icon: BriefcaseIcon },
     { name: 'Tasks', href: '/agency-owner/tasks', icon: ClipboardDocumentCheckIcon },
+    { name: 'Documents', href: '/agency-owner/documents', icon: DocumentIcon },
     { name: 'Invoices', href: '/agency-owner/invoices', icon: DocumentTextIcon },
     { name: 'Messages', href: '/agency-owner/messages', icon: ChatBubbleLeftRightIcon },
     { name: 'Settings', href: '/agency-owner/settings', icon: Cog6ToothIcon },
@@ -41,6 +43,7 @@ const navigationItems: Record<UserRole, Array<{
     { name: 'Clients', href: '/agency-member/clients', icon: UsersIcon },
     { name: 'Projects', href: '/agency-member/projects', icon: BriefcaseIcon },
     { name: 'Tasks', href: '/agency-member/tasks', icon: ClipboardDocumentCheckIcon },
+    { name: 'Documents', href: '/agency-member/documents', icon: DocumentIcon },
     { name: 'Invoices', href: '/agency-member/invoices', icon: DocumentTextIcon },
     { name: 'Messages', href: '/agency-member/messages', icon: ChatBubbleLeftRightIcon },
     { name: 'Settings', href: '/agency-member/settings', icon: Cog6ToothIcon },
@@ -50,6 +53,7 @@ const navigationItems: Record<UserRole, Array<{
     { name: 'Clients', href: '/freelancer/clients', icon: UsersIcon },
     { name: 'Projects', href: '/freelancer/projects', icon: BriefcaseIcon },
     { name: 'Tasks', href: '/freelancer/tasks', icon: ClipboardDocumentCheckIcon },
+    { name: 'Documents', href: '/freelancer/documents', icon: DocumentIcon },
     { name: 'Invoices', href: '/freelancer/invoices', icon: DocumentTextIcon },
     { name: 'Messages', href: '/freelancer/messages', icon: ChatBubbleLeftRightIcon },
     { name: 'Settings', href: '/freelancer/settings', icon: Cog6ToothIcon },
