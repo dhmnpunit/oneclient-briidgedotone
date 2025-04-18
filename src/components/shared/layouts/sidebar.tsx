@@ -33,7 +33,6 @@ const navigationItems: Record<UserRole, Array<{
     { name: 'Projects', href: '/agency-owner/projects', icon: BriefcaseIcon },
     { name: 'Tasks', href: '/agency-owner/tasks', icon: ClipboardDocumentCheckIcon },
     { name: 'Invoices', href: '/agency-owner/invoices', icon: DocumentTextIcon },
-    { name: 'Billing', href: '/agency-owner/billing', icon: CreditCardIcon },
     { name: 'Messages', href: '/agency-owner/messages', icon: ChatBubbleLeftRightIcon },
     { name: 'Settings', href: '/agency-owner/settings', icon: Cog6ToothIcon },
   ],
