@@ -61,10 +61,10 @@ export default function AgencyOwnerDashboard() {
   ];
 
   return (
-    <div className="flex flex-col gap-6 p-6">
+    <div className="flex flex-col gap-4 p-6">
       <div className="flex justify-between items-center mb-2">
         <div>
-          <h1 className="text-3xl font-bold">Dashboard</h1>
+          <h1 className="text-2xl font-bold">Overview</h1>
           <p className="text-muted-foreground">Welcome back! Here's an overview of your agency.</p>
         </div>
         <Button variant="default">New Project</Button>
@@ -72,13 +72,13 @@ export default function AgencyOwnerDashboard() {
 
       {/* Stats cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex flex-col gap-4">
-              <p className="text-sm text-muted-foreground">Total Revenue</p>
+        <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)]">
+          <CardContent>
+            <div className="flex flex-col gap-3">
+              <p className="text-xs font-bold text-[#565656] uppercase">Total Revenue</p>
               <div>
-                <p className="text-3xl font-bold">${totalRevenue.toLocaleString()}</p>
-                <div className="flex items-center gap-1 text-xs">
+                <p className="text-3xl font-bold text-[#1b1a1a]">${totalRevenue.toLocaleString()}</p>
+                <div className="flex items-center gap-1 text-xs mt-2">
                   <div className="flex items-center text-green-500">
                     <ArrowUp className="h-3 w-3" />
                     <span>{revenueChangePercent}%</span>
@@ -90,13 +90,13 @@ export default function AgencyOwnerDashboard() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex flex-col gap-4">
-              <p className="text-sm text-muted-foreground">Active Projects</p>
+        <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)]">
+          <CardContent>
+            <div className="flex flex-col gap-3">
+              <p className="text-xs font-bold text-[#565656] uppercase">Active Projects</p>
               <div>
-                <p className="text-3xl font-bold">{activeProjects}</p>
-                <div className="flex items-center gap-1 text-xs">
+                <p className="text-3xl font-bold text-[#1b1a1a]">{activeProjects}</p>
+                <div className="flex items-center gap-1 text-xs mt-2">
                   <div className="flex items-center text-green-500">
                     <ArrowUp className="h-3 w-3" />
                     <span>{projectChangePercent}%</span>
@@ -108,13 +108,13 @@ export default function AgencyOwnerDashboard() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex flex-col gap-4">
-              <p className="text-sm text-muted-foreground">Team Utilization</p>
+        <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)]">
+          <CardContent>
+            <div className="flex flex-col gap-3">
+              <p className="text-xs font-bold text-[#565656] uppercase">Team Utilization</p>
               <div>
-                <p className="text-3xl font-bold">{teamUtilization}%</p>
-                <div className="flex items-center gap-1 text-xs">
+                <p className="text-3xl font-bold text-[#1b1a1a]">{teamUtilization}%</p>
+                <div className="flex items-center gap-1 text-xs mt-2">
                   <div className="flex items-center text-green-500">
                     <ArrowUp className="h-3 w-3" />
                     <span>{utilizationChangePercent}%</span>
@@ -126,13 +126,13 @@ export default function AgencyOwnerDashboard() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex flex-col gap-4">
-              <p className="text-sm text-muted-foreground">Client Satisfaction</p>
+        <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)]">
+          <CardContent>
+            <div className="flex flex-col gap-3">
+              <p className="text-xs font-bold text-[#565656] uppercase">Client Satisfaction</p>
               <div>
-                <p className="text-3xl font-bold">{clientSatisfaction}%</p>
-                <div className="flex items-center gap-1 text-xs">
+                <p className="text-3xl font-bold text-[#1b1a1a]">{clientSatisfaction}%</p>
+                <div className="flex items-center gap-1 text-xs mt-2">
                   <div className="flex items-center text-red-500">
                     <ArrowDown className="h-3 w-3" />
                     <span>{Math.abs(satisfactionChangePercent)}%</span>
@@ -146,9 +146,9 @@ export default function AgencyOwnerDashboard() {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
         {/* Revenue Overview */}
-        <Card className="lg:col-span-3">
+        <Card className="lg:col-span-3 shadow-[0px_2px_4px_rgba(0,0,0,0.03)]">
           <CardHeader>
             <CardTitle>Revenue Overview</CardTitle>
             <CardDescription>Monthly revenue for the current year</CardDescription>
@@ -199,7 +199,7 @@ export default function AgencyOwnerDashboard() {
         </Card>
 
         {/* Project Status */}
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-2 shadow-[0px_2px_4px_rgba(0,0,0,0.03)]">
           <CardHeader>
             <CardTitle>Project Status</CardTitle>
             <CardDescription>Distribution of projects by status</CardDescription>
@@ -243,7 +243,7 @@ export default function AgencyOwnerDashboard() {
       </div>
 
       {/* Recent Projects */}
-      <Card>
+      <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)]">
         <CardHeader>
           <CardTitle>Recent Projects</CardTitle>
           <CardDescription>Overview of your latest projects</CardDescription>
