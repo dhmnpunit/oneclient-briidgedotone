@@ -1,26 +1,25 @@
 "use client";
 
-import React, { useState } from 'react';
-import { Card, CardContent } from "@/components/ui/card";
+import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { 
   Search, 
   PlusCircle, 
-  MoreHorizontal,
   Send,
   Paperclip,
   Phone,
   Video,
   Info,
-  Image as ImageIcon,
+  ImageIcon,
   File,
-  X,
   MessageSquare
 } from "lucide-react";
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { mockAgencyMembers, mockClients } from '@/lib/mock-data';
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // Define message interface
 interface Message {
@@ -36,10 +35,23 @@ interface Message {
   }[];
 }
 
+// Define contact interface that can be either team member or client
+interface Contact {
+  id: string;
+  name: string;
+  email: string;
+  avatar: string;
+  type: 'team' | 'client';
+  role?: string;
+  company?: string;
+}
+
 // Define conversation interface
 interface Conversation {
   id: string;
+  contactId: string;
   contactName: string;
+  contactType: 'team' | 'client';
   avatarSrc: string;
   lastMessage: string;
   timestamp: string;
@@ -48,135 +60,86 @@ interface Conversation {
   messages: Message[];
 }
 
-// Sample conversations data
-const conversationsData: Conversation[] = [
-  {
-    id: "1",
-    contactName: "Ali Demir",
-    avatarSrc: "/avatars/placeholder.svg",
-    lastMessage: "Can you send me the project files?",
-    timestamp: "2023-10-21T09:15:00Z",
-    unreadCount: 3,
-    isActive: true,
-    messages: [
-      {
-        id: "a1",
-        content: "Hey, good morning!",
-        timestamp: "2023-10-21T09:10:00Z",
-        isOwn: false,
-      },
-      {
-        id: "a2",
-        content: "I need the design files for the new landing page",
-        timestamp: "2023-10-21T09:12:00Z",
-        isOwn: false,
-      },
-      {
-        id: "a3",
-        content: "Can you send me the project files?",
-        timestamp: "2023-10-21T09:15:00Z",
-        isOwn: false,
-      }
-    ]
-  },
-  {
-    id: "2",
-    contactName: "Zeynep Öztürk",
-    avatarSrc: "/avatars/placeholder.svg",
-    lastMessage: "The design looks great! I've added some comments.",
-    timestamp: "2023-10-20T16:30:00Z",
-    unreadCount: 0,
-    isActive: false,
-    messages: [
-      {
-        id: "b1",
-        content: "Hi, I've finished reviewing the designs",
-        timestamp: "2023-10-20T16:25:00Z",
-        isOwn: false,
-      },
-      {
-        id: "b2",
-        content: "The design looks great! I've added some comments.",
-        timestamp: "2023-10-20T16:30:00Z",
-        isOwn: false,
-      },
-      {
-        id: "b3",
-        content: "Thanks! I'll take a look at those comments.",
-        timestamp: "2023-10-20T16:35:00Z",
-        isOwn: true,
-        readStatus: 'read',
-      }
-    ]
-  },
-  {
-    id: "3",
-    contactName: "Ahmet Yılmaz",
-    avatarSrc: "/avatars/placeholder.svg",
-    lastMessage: "I've pushed the changes to the repository",
-    timestamp: "2023-10-19T14:20:00Z",
-    unreadCount: 0,
-    isActive: false,
-    messages: [
-      {
-        id: "c1",
-        content: "Just finished the frontend implementation",
-        timestamp: "2023-10-19T14:15:00Z",
-        isOwn: false,
-      },
-      {
-        id: "c2",
-        content: "I've pushed the changes to the repository",
-        timestamp: "2023-10-19T14:20:00Z",
-        isOwn: false,
-      },
-      {
-        id: "c3",
-        content: "Great job, I'll review it today",
-        timestamp: "2023-10-19T14:25:00Z",
-        isOwn: true,
-        readStatus: 'read',
-      }
-    ]
-  },
-  {
-    id: "4",
-    contactName: "Sercan Yayla",
-    avatarSrc: "/avatars/placeholder.svg",
-    lastMessage: "The API documentation is ready for review",
-    timestamp: "2023-10-18T11:45:00Z",
-    unreadCount: 0,
-    isActive: false,
-    messages: [
-      {
-        id: "d1",
-        content: "I've completed the API endpoints",
-        timestamp: "2023-10-18T11:40:00Z",
-        isOwn: false,
-      },
-      {
-        id: "d2",
-        content: "The API documentation is ready for review",
-        timestamp: "2023-10-18T11:45:00Z",
-        isOwn: false,
-      },
-      {
-        id: "d3",
-        content: "Perfect timing! I'll check it out",
-        timestamp: "2023-10-18T11:50:00Z",
-        isOwn: true,
-        readStatus: 'read',
-      }
-    ]
-  },
-];
-
 export default function MessagesPage() {
-  const [conversations, setConversations] = useState<Conversation[]>(conversationsData);
-  const [activeConversation, setActiveConversation] = useState<Conversation | null>(conversationsData[0]);
+  // Create contacts list from team members and clients
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [newMessage, setNewMessage] = useState("");
-  const [showNewMessage, setShowNewMessage] = useState(false);
+  const [activeTab, setActiveTab] = useState("all");
+
+  // Initialize contacts and conversations from mock data
+  useEffect(() => {
+    // Create contacts from team members
+    const teamContacts: Contact[] = mockAgencyMembers.map(member => ({
+      id: member.id,
+      name: member.name,
+      email: member.email,
+      avatar: member.avatar || '/avatars/placeholder.svg',
+      type: 'team',
+      role: member.role
+    }));
+
+    // Create contacts from clients
+    const clientContacts: Contact[] = mockClients.map(client => ({
+      id: client.id,
+      name: client.name,
+      email: client.email,
+      avatar: client.avatar || '/avatars/placeholder.svg',
+      type: 'client',
+      company: client.company
+    }));
+
+    // Combine all contacts
+    const allContacts = [...teamContacts, ...clientContacts];
+    
+    // Create sample conversations for demo purposes
+    const sampleConversations: Conversation[] = allContacts.map((contact, index) => ({
+      id: `conv-${contact.id}`,
+      contactId: contact.id,
+      contactName: contact.name,
+      contactType: contact.type,
+      avatarSrc: contact.avatar,
+      lastMessage: contact.type === 'team' 
+        ? "Latest project update looks great!" 
+        : "Thanks for the quick response.",
+      timestamp: new Date(Date.now() - index * 3600000).toISOString(),
+      unreadCount: index % 3 === 0 ? 1 : 0,
+      isActive: index === 0,
+      messages: [
+        {
+          id: `msg-${index}-1`,
+          content: contact.type === 'team' 
+            ? `Hi, let's discuss the latest updates for ${contact.role === 'designer' ? 'the design' : 'development'}.` 
+            : `Hello, I wanted to check in about your project with ${contact.company}.`,
+          timestamp: new Date(Date.now() - index * 3600000 - 3600000).toISOString(),
+          isOwn: true,
+          readStatus: 'read'
+        },
+        {
+          id: `msg-${index}-2`,
+          content: contact.type === 'team' 
+            ? "Sure thing! I have some progress to share." 
+            : "Thanks for checking in. We're really happy with the progress.",
+          timestamp: new Date(Date.now() - index * 3600000 - 1800000).toISOString(),
+          isOwn: false
+        },
+        {
+          id: `msg-${index}-3`,
+          content: contact.type === 'team' 
+            ? "Latest project update looks great!" 
+            : "Thanks for the quick response.",
+          timestamp: new Date(Date.now() - index * 3600000).toISOString(),
+          isOwn: index % 2 === 0
+        }
+      ]
+    }));
+
+    setConversations(sampleConversations);
+    if (sampleConversations.length > 0) {
+      setActiveConversation(sampleConversations[0]);
+    }
+  }, []);
 
   // Format timestamp
   const formatTimestamp = (timestamp: string) => {
@@ -200,312 +163,289 @@ export default function MessagesPage() {
   };
 
   // Filter conversations by search term
-  const filteredConversations = conversations.filter(conversation => 
-    conversation.contactName.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredConversations = conversations.filter(conversation => {
+    if (searchTerm.trim() === "") return true;
+    return conversation.contactName.toLowerCase().includes(searchTerm.toLowerCase());
+  });
 
-  // Select active conversation
+  // Filter conversations by tab
+  const displayedConversations = filteredConversations.filter(conversation => {
+    if (activeTab === "all") return true;
+    if (activeTab === "team") return conversation.contactType === 'team';
+    if (activeTab === "clients") return conversation.contactType === 'client';
+    return true;
+  });
+
+  // Select a conversation
   const selectConversation = (conversation: Conversation) => {
-    // Mark messages as read
-    const updatedConversations = conversations.map(c => 
-      c.id === conversation.id
-        ? { ...c, unreadCount: 0 }
-        : c
-    );
-    
-    setConversations(updatedConversations);
     setActiveConversation(conversation);
+    
+    // Mark messages as read
+    setConversations(prev => 
+      prev.map(conv => 
+        conv.id === conversation.id 
+          ? { ...conv, unreadCount: 0 } 
+          : conv
+      )
+    );
   };
 
-  // Send a new message
+  // Send a message
   const sendMessage = () => {
-    if (!newMessage.trim() || !activeConversation) return;
-    
-    const message: Message = {
-      id: Date.now().toString(),
+    if (!activeConversation || newMessage.trim() === "") return;
+
+    const newMsg: Message = {
+      id: `msg-${Date.now()}`,
       content: newMessage,
       timestamp: new Date().toISOString(),
       isOwn: true,
-      readStatus: 'sent'
+      readStatus: 'sent',
     };
-    
-    const updatedConversations = conversations.map(conversation => 
-      conversation.id === activeConversation.id
-        ? { 
-            ...conversation, 
-            messages: [...conversation.messages, message],
-            lastMessage: newMessage,
-            timestamp: new Date().toISOString()
-          }
-        : conversation
+
+    // Update active conversation
+    const updatedConversation = {
+      ...activeConversation,
+      lastMessage: newMessage,
+      timestamp: new Date().toISOString(),
+      messages: [...activeConversation.messages, newMsg]
+    };
+
+    // Update conversations list
+    setConversations(prev => 
+      prev.map(conv => 
+        conv.id === activeConversation.id ? updatedConversation : conv
+      )
     );
-    
-    setConversations(updatedConversations);
-    setActiveConversation(updatedConversations.find(c => c.id === activeConversation.id) || null);
+
+    setActiveConversation(updatedConversation);
     setNewMessage("");
   };
 
-  // Get the read status icon
+  // Get read status icon
   const getReadStatusIcon = (status?: 'read' | 'delivered' | 'sent') => {
-    switch (status) {
-      case 'read':
-        return <span className="text-blue-500 text-xs">✓✓</span>;
-      case 'delivered':
-        return <span className="text-gray-500 text-xs">✓✓</span>;
-      case 'sent':
-        return <span className="text-gray-500 text-xs">✓</span>;
-      default:
-        return null;
-    }
+    if (!status) return null;
+    return (
+      <div className="text-xs text-gray-500">
+        {status === 'read' && <div className="text-blue-500">✓✓</div>}
+        {status === 'delivered' && <div>✓✓</div>}
+        {status === 'sent' && <div>✓</div>}
+      </div>
+    );
   };
 
   return (
-    <div className="h-[calc(100vh-64px)] flex flex-col">
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left sidebar - conversations list */}
-        <div className="w-full md:w-80 lg:w-96 border-r overflow-y-auto">
-          <div className="p-4 border-b">
-            <div className="flex justify-between items-center mb-4">
-              <h1 className="text-2xl font-bold">Messages</h1>
-              <Button 
-                onClick={() => setShowNewMessage(true)} 
-                variant="ghost" 
-                size="sm" 
-                className="h-8 w-8 p-0"
-              >
+    <div className="h-full flex flex-col">
+      <div className="flex flex-1 overflow-hidden">
+        {/* Sidebar */}
+        <div className="w-80 border-r flex flex-col bg-white">
+          <div className="p-4 flex flex-col gap-3">
+            <div className="flex justify-between items-center">
+              <h2 className="text-xl font-bold">Messages</h2>
+              <Button size="icon" variant="ghost">
                 <PlusCircle className="h-5 w-5" />
               </Button>
             </div>
+            
             <div className="relative">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                type="search"
-                placeholder="Search conversations..."
-                className="pl-8"
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input 
+                type="text" 
+                placeholder="Search" 
+                className="pl-9"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
+
+            <Tabs defaultValue="all" onValueChange={setActiveTab}>
+              <TabsList className="w-full">
+                <TabsTrigger value="all" className="flex-1">All</TabsTrigger>
+                <TabsTrigger value="team" className="flex-1">Team</TabsTrigger>
+                <TabsTrigger value="clients" className="flex-1">Clients</TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
-          
-          <div className="divide-y">
-            {filteredConversations.map((conversation) => (
-              <div 
-                key={conversation.id}
-                className={cn(
-                  "p-3 hover:bg-muted/50 cursor-pointer",
-                  activeConversation?.id === conversation.id && "bg-muted/50"
-                )}
-                onClick={() => selectConversation(conversation)}
-              >
-                <div className="flex items-start gap-3">
-                  <div className="relative flex-shrink-0">
-                    <Avatar className="h-10 w-10">
-                      <img src={conversation.avatarSrc} alt={conversation.contactName} />
-                    </Avatar>
-                    {conversation.isActive && (
-                      <span className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-green-500 ring-2 ring-white" />
+
+          <div className="flex-1 overflow-y-auto">
+            {displayedConversations.length === 0 ? (
+              <div className="p-4 text-center text-gray-500">
+                No conversations found
+              </div>
+            ) : (
+              <div className="space-y-0.5">
+                {displayedConversations.map((conversation) => (
+                  <div
+                    key={conversation.id}
+                    className={cn(
+                      "flex items-center gap-3 p-3 cursor-pointer hover:bg-gray-50",
+                      activeConversation?.id === conversation.id && "bg-gray-100 hover:bg-gray-100"
                     )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex justify-between mb-0.5">
-                      <span className="font-medium truncate">{conversation.contactName}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {formatTimestamp(conversation.timestamp)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <p className="text-sm text-muted-foreground truncate">
-                        {conversation.lastMessage}
-                      </p>
-                      {conversation.unreadCount > 0 && (
-                        <Badge className="ml-1 rounded-full h-5 min-w-5 flex items-center justify-center">
-                          {conversation.unreadCount}
-                        </Badge>
+                    onClick={() => selectConversation(conversation)}
+                  >
+                    <div className="relative">
+                      <Avatar>
+                        <AvatarImage src={conversation.avatarSrc} />
+                        <AvatarFallback>
+                          {conversation.contactName.charAt(0)}
+                        </AvatarFallback>
+                      </Avatar>
+                      {conversation.contactType === 'team' && (
+                        <div className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-green-500 border-2 border-white"></div>
                       )}
                     </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-        
-        {/* Main content - conversation */}
-        <div className="hidden md:flex flex-1 flex-col">
-          {activeConversation ? (
-            <>
-              {/* Conversation header */}
-              <div className="p-4 border-b flex justify-between items-center">
-                <div className="flex items-center gap-3">
-                  <Avatar className="h-10 w-10">
-                    <img src={activeConversation.avatarSrc} alt={activeConversation.contactName} />
-                  </Avatar>
-                  <div>
-                    <h2 className="font-medium">{activeConversation.contactName}</h2>
-                    <p className="text-xs text-muted-foreground">
-                      {activeConversation.isActive ? 'Active now' : 'Inactive'}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                    <Phone className="h-4 w-4" />
-                  </Button>
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                    <Video className="h-4 w-4" />
-                  </Button>
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                    <Info className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-              
-              {/* Messages */}
-              <div className="flex-1 p-4 overflow-y-auto flex flex-col-reverse">
-                <div className="space-y-4">
-                  {activeConversation.messages.map((message) => (
-                    <div 
-                      key={message.id} 
-                      className={cn(
-                        "flex",
-                        message.isOwn ? "justify-end" : "justify-start"
-                      )}
-                    >
-                      <div className="flex flex-col max-w-[70%]">
-                        <div 
-                          className={cn(
-                            "px-4 py-2 rounded-lg",
-                            message.isOwn 
-                              ? "bg-primary text-primary-foreground rounded-br-none" 
-                              : "bg-muted rounded-bl-none"
-                          )}
-                        >
-                          {message.content}
-                          {message.attachments?.map((attachment, index) => (
-                            <div key={index} className="mt-2">
-                              {attachment.type === 'image' ? (
-                                <div className="relative rounded-md overflow-hidden">
-                                  <img 
-                                    src={attachment.url} 
-                                    alt="attachment" 
-                                    className="w-full h-auto max-h-[200px] object-cover"
-                                  />
-                                </div>
-                              ) : (
-                                <div className="flex items-center gap-2 bg-background/50 p-2 rounded-md">
-                                  <File className="h-4 w-4" />
-                                  <span className="text-sm truncate">{attachment.name}</span>
-                                </div>
-                              )}
-                            </div>
-                          ))}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex justify-between items-start">
+                        <div className="font-medium truncate">
+                          {conversation.contactName}
                         </div>
-                        <div className="flex items-center mt-1 space-x-2">
-                          <span className="text-xs text-muted-foreground">
-                            {formatTimestamp(message.timestamp)}
-                          </span>
-                          {message.isOwn && getReadStatusIcon(message.readStatus)}
+                        <div className="text-xs text-gray-500 whitespace-nowrap">
+                          {formatTimestamp(conversation.timestamp)}
                         </div>
                       </div>
+                      <div className="flex items-center justify-between">
+                        <div className="text-sm text-gray-500 truncate">
+                          {conversation.lastMessage}
+                        </div>
+                        {conversation.unreadCount > 0 && (
+                          <Badge variant="default" className="ml-2 h-5 w-5 p-0 flex items-center justify-center rounded-full">
+                            {conversation.unreadCount}
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="text-xs text-gray-400">
+                        {conversation.contactType === 'team' ? 'Team Member' : 'Client'}
+                      </div>
                     </div>
-                  ))}
-                </div>
+                  </div>
+                ))}
               </div>
-              
-              {/* Message input */}
-              <div className="p-4 border-t">
-                <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                    <Paperclip className="h-4 w-4" />
-                  </Button>
-                  <Input
-                    placeholder="Type a message..."
-                    value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
-                    className="flex-1"
-                  />
-                  <Button 
-                    onClick={sendMessage}
-                    disabled={!newMessage.trim()} 
-                    variant="default" 
-                    size="sm" 
-                    className="h-8 w-8 p-0"
-                  >
-                    <Send className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-4">
-              <div className="mb-4 p-4 bg-muted/50 rounded-full">
-                <MessageSquare className="h-8 w-8 text-muted-foreground" />
-              </div>
-              <h2 className="text-xl font-semibold mb-2">No conversation selected</h2>
-              <p className="text-muted-foreground max-w-md">
-                Select a conversation from the sidebar or start a new conversation.
-              </p>
-              <Button 
-                onClick={() => setShowNewMessage(true)}
-                variant="default" 
-                className="mt-4"
-              >
-                New Message
-              </Button>
-            </div>
-          )}
-        </div>
-        
-        {/* Mobile view - just show conversations list with ability to navigate to a specific conversation */}
-        <div className="md:hidden flex-1 flex items-center justify-center text-center p-4">
-          <div className="max-w-md">
-            <h2 className="text-xl font-semibold mb-2">Select a conversation</h2>
-            <p className="text-muted-foreground">
-              Click on a conversation from the list to view messages.
-            </p>
+            )}
           </div>
         </div>
-      </div>
 
-      {/* New message modal */}
-      {showNewMessage && (
-        <div className="fixed inset-0 bg-background/80 z-40 flex items-center justify-center p-4">
-          <Card className="w-full max-w-md">
-            <CardContent className="p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-semibold">New Message</h2>
-                <Button 
-                  onClick={() => setShowNewMessage(false)} 
-                  variant="ghost" 
-                  size="sm" 
-                  className="h-8 w-8 p-0"
-                >
-                  <X className="h-4 w-4" />
+        {/* Chat area */}
+        {activeConversation ? (
+          <div className="flex-1 flex flex-col bg-white">
+            {/* Chat header */}
+            <div className="border-b p-4 flex justify-between items-center">
+              <div className="flex items-center gap-3">
+                <Avatar>
+                  <AvatarImage src={activeConversation.avatarSrc} />
+                  <AvatarFallback>
+                    {activeConversation.contactName.charAt(0)}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <div className="font-medium">{activeConversation.contactName}</div>
+                  <div className="text-xs text-gray-500">
+                    {activeConversation.contactType === 'team' ? 'Team Member' : 'Client'}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button variant="ghost" size="icon">
+                  <Phone className="h-5 w-5" />
+                </Button>
+                <Button variant="ghost" size="icon">
+                  <Video className="h-5 w-5" />
+                </Button>
+                <Button variant="ghost" size="icon">
+                  <Info className="h-5 w-5" />
                 </Button>
               </div>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">To:</label>
-                  <Input placeholder="Search for a person..." />
+            </div>
+
+            {/* Messages */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {activeConversation.messages.map((message) => (
+                <div
+                  key={message.id}
+                  className={cn(
+                    "flex flex-col",
+                    message.isOwn ? "items-end" : "items-start"
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "max-w-[70%] rounded-lg p-3",
+                      message.isOwn
+                        ? "bg-primary text-white rounded-br-none"
+                        : "bg-gray-100 rounded-bl-none"
+                    )}
+                  >
+                    {message.content}
+
+                    {message.attachments && message.attachments.length > 0 && (
+                      <div className="mt-2 space-y-2">
+                        {message.attachments.map((attachment, index) => (
+                          <div 
+                            key={index}
+                            className={cn(
+                              "flex items-center gap-2 p-2 rounded",
+                              message.isOwn ? "bg-primary-dark" : "bg-gray-200"
+                            )}
+                          >
+                            {attachment.type === 'image' ? (
+                              <ImageIcon className="h-4 w-4" />
+                            ) : (
+                              <File className="h-4 w-4" />
+                            )}
+                            <span className="text-sm truncate">{attachment.name || 'Attachment'}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1 mt-1">
+                    <span className="text-xs text-gray-500">
+                      {formatTimestamp(message.timestamp)}
+                    </span>
+                    {message.isOwn && getReadStatusIcon(message.readStatus)}
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Message:</label>
-                  <textarea 
-                    className="w-full min-h-[120px] p-2 border rounded-md" 
-                    placeholder="Type your message..."
-                  />
-                </div>
-                <div className="flex justify-end gap-2">
-                  <Button onClick={() => setShowNewMessage(false)} variant="outline">Cancel</Button>
-                  <Button>Send</Button>
-                </div>
+              ))}
+            </div>
+
+            {/* Message input */}
+            <div className="border-t p-4">
+              <div className="flex items-center gap-2">
+                <Button variant="ghost" size="icon">
+                  <Paperclip className="h-5 w-5" />
+                </Button>
+                <Input
+                  placeholder="Type a message..."
+                  className="flex-1"
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      sendMessage();
+                    }
+                  }}
+                />
+                <Button 
+                  size="icon" 
+                  onClick={sendMessage}
+                  disabled={newMessage.trim() === ""}
+                >
+                  <Send className="h-5 w-5" />
+                </Button>
               </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+            </div>
+          </div>
+        ) : (
+          <div className="flex-1 flex items-center justify-center bg-gray-50">
+            <div className="text-center">
+              <MessageSquare className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+              <h3 className="text-lg font-medium text-gray-900">No conversation selected</h3>
+              <p className="mt-1 text-sm text-gray-500">
+                Select a conversation from the sidebar to start chatting
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 } 
