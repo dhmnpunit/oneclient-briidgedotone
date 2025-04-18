@@ -639,7 +639,7 @@ export default function ProjectsPage() {
 
       {/* Project Details Slide Panel */}
       <div 
-        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
+        className={`fixed top-0 right-0 w-full md:w-[550px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
           projectDetailPanelOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -712,6 +712,10 @@ export default function ProjectsPage() {
                   <TabsTrigger value="tasks" className="flex items-center flex-1">
                     <ListTodo className="h-4 w-4 mr-2" />
                     Tasks
+                  </TabsTrigger>
+                  <TabsTrigger value="documents" className="flex items-center flex-1">
+                    <FileText className="h-4 w-4 mr-2" />
+                    Documents
                   </TabsTrigger>
                 </TabsList>
                 
@@ -843,6 +847,49 @@ export default function ProjectsPage() {
                     <Plus className="h-4 w-4 mr-2" />
                     Add New Task
                         </Button>
+                </TabsContent>
+                
+                {/* Documents tab content */}
+                <TabsContent value="documents" className="space-y-4">
+                  <div className="bg-white rounded-lg p-4 border border-gray-200">
+                    <div className="flex justify-between items-center mb-3">
+                      <h4 className="text-sm font-medium text-gray-700">Project Documents</h4>
+                      <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
+                        3 files
+                      </span>
+                    </div>
+                    
+                    <div className="space-y-2 mt-2">
+                      <div className="flex items-center justify-between p-2 hover:bg-gray-50 rounded-md">
+                        <div className="flex items-center">
+                          <FileText className="h-4 w-4 text-blue-500 mr-2 flex-shrink-0" />
+                          <span className="text-sm text-gray-700">Project Brief.pdf</span>
+                        </div>
+                        <span className="text-xs text-gray-500">2.4 MB</span>
+                      </div>
+                      
+                      <div className="flex items-center justify-between p-2 hover:bg-gray-50 rounded-md">
+                        <div className="flex items-center">
+                          <FileText className="h-4 w-4 text-green-500 mr-2 flex-shrink-0" />
+                          <span className="text-sm text-gray-700">Client Requirements.xlsx</span>
+                        </div>
+                        <span className="text-xs text-gray-500">1.8 MB</span>
+                      </div>
+                      
+                      <div className="flex items-center justify-between p-2 hover:bg-gray-50 rounded-md">
+                        <div className="flex items-center">
+                          <FileText className="h-4 w-4 text-purple-500 mr-2 flex-shrink-0" />
+                          <span className="text-sm text-gray-700">Contract.docx</span>
+                        </div>
+                        <span className="text-xs text-gray-500">782 KB</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <Button className="w-full bg-primary hover:bg-primary/90 text-white h-10">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Upload Document
+                  </Button>
                 </TabsContent>
               </Tabs>
             </div>
