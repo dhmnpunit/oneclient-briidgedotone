@@ -192,10 +192,8 @@ interface TeamAvatarsProps {
 
 const TeamAvatars = ({ members }: TeamAvatarsProps) => {
   const getAvatarUrl = (member: string) => {
-    if (!member || member.includes('/avatars/')) {
-      return `https://api.dicebear.com/7.x/micah/svg?seed=${member.toLowerCase().replace(/\s+/g, '-')}`;
-    }
-    return member;
+    // Use micah style from DiceBear for all team members
+    return `https://api.dicebear.com/7.x/micah/svg?seed=${member.toLowerCase().replace(/\s+/g, '-')}`;
   };
 
   return (
@@ -782,24 +780,21 @@ export default function ProjectsPage() {
                     
                     {selectedProject.teamMembers.length > 0 ? (
                       <div className="space-y-3">
-                        {selectedProject.teamMembers.map((member) => {
-                          const avatarUrl = member && !member.includes('/avatars/') 
-                            ? member 
-                            : `https://api.dicebear.com/7.x/micah/svg?seed=${member.toLowerCase().replace(/\s+/g, '-')}`;
-                          
-                          return (
-                            <div key={member} className="flex items-center p-2 hover:bg-gray-50 rounded-md">
-                              <Avatar className="h-10 w-10 mr-3 border border-gray-200">
-                                <AvatarImage src={avatarUrl} alt={member} />
-                                <AvatarFallback>{member.charAt(0)}</AvatarFallback>
-                              </Avatar>
-                              <div>
-                                <p className="text-sm font-medium text-gray-900">{member}</p>
-                                <p className="text-xs text-gray-500">Team Member</p>
-                              </div>
+                        {selectedProject.teamMembers.map((member) => (
+                          <div key={member} className="flex items-center p-2 hover:bg-gray-50 rounded-md">
+                            <Avatar className="h-10 w-10 mr-3 border border-gray-200">
+                              <AvatarImage 
+                                src={`https://api.dicebear.com/7.x/micah/svg?seed=${member.toLowerCase().replace(/\s+/g, '-')}`} 
+                                alt={member} 
+                              />
+                              <AvatarFallback>{member.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <p className="text-sm font-medium text-gray-900">{member}</p>
+                              <p className="text-xs text-gray-500">Team Member</p>
                             </div>
-                          );
-                        })}
+                          </div>
+                        ))}
                       </div>
                     ) : (
                       <p className="text-sm text-gray-500 py-2">No team members assigned to this project yet.</p>
