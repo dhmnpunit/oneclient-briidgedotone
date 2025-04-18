@@ -3,13 +3,12 @@
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { 
-  Search, 
   Plus, 
   Download, 
   Filter, 
-  ChevronDown
+  ChevronDown,
+  X
 } from "lucide-react";
-import { Input } from "@/components/ui/input";
 import Image from "next/image";
 
 // Define client data structure
@@ -26,7 +25,7 @@ interface Client {
 }
 
 // Mock data for clients
-const clientsData: Client[] = [
+const initialClientsData: Client[] = [
   {
     id: "c1",
     name: "Ahmet Yilmaz",
@@ -36,7 +35,7 @@ const clientsData: Client[] = [
     status: "Active",
     projects: 5,
     joinedDate: "Feb 2023",
-    avatar: "/avatars/placeholder.svg"
+    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Ahmet Yilmaz`
   },
   {
     id: "c2",
@@ -47,7 +46,7 @@ const clientsData: Client[] = [
     status: "Active",
     projects: 3,
     joinedDate: "Apr 2023",
-    avatar: "/avatars/placeholder.svg"
+    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Zeynep Ozturk`
   },
   {
     id: "c3",
@@ -58,7 +57,7 @@ const clientsData: Client[] = [
     status: "Inactive",
     projects: 2,
     joinedDate: "Jun 2023",
-    avatar: "/avatars/placeholder.svg"
+    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Mehmet Kaya`
   },
   {
     id: "c4",
@@ -69,7 +68,7 @@ const clientsData: Client[] = [
     status: "Pending",
     projects: 1,
     joinedDate: "Aug 2023",
-    avatar: "/avatars/placeholder.svg"
+    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Ayse Demir`
   },
   {
     id: "c5",
@@ -80,7 +79,7 @@ const clientsData: Client[] = [
     status: "Active",
     projects: 4,
     joinedDate: "Oct 2023",
-    avatar: "/avatars/placeholder.svg"
+    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Mustafa Celik`
   },
   {
     id: "c6",
@@ -91,13 +90,21 @@ const clientsData: Client[] = [
     status: "Active",
     projects: 2,
     joinedDate: "Dec 2023",
-    avatar: "/avatars/placeholder.svg"
+    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Elif Yildiz`
   }
 ];
 
 export default function ClientsPage() {
-  const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [slidePanelOpen, setSlidePanelOpen] = useState(false);
+  const [clientsData, setClientsData] = useState<Client[]>(initialClientsData);
+  const [newClient, setNewClient] = useState<Partial<Client>>({
+    name: "",
+    company: "",
+    email: "",
+    phone: "",
+    status: "Pending"
+  });
 
   // Calculate stats
   const totalClients = clientsData.length;
@@ -108,13 +115,9 @@ export default function ClientsPage() {
 
   // Filter clients based on search term and status
   const filteredClients = clientsData.filter(client => {
-    const matchesSearch = client.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                        client.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                        client.email.toLowerCase().includes(searchTerm.toLowerCase());
-    
     const matchesStatus = statusFilter === "All" || client.status === statusFilter;
     
-    return matchesSearch && matchesStatus;
+    return matchesStatus;
   });
 
   // Handler functions for client interactions
@@ -128,6 +131,52 @@ export default function ClientsPage() {
     console.log("Edit client:", client.id);
   };
 
+  const handleAddClientClick = () => {
+    setSlidePanelOpen(true);
+  };
+
+  const handleClosePanel = () => {
+    setSlidePanelOpen(false);
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setNewClient(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Create a new client with a generated ID
+    const newClientComplete: Client = {
+      id: `c${clientsData.length + 1}`,
+      name: newClient.name || "",
+      company: newClient.company || "",
+      email: newClient.email || "",
+      phone: newClient.phone || "",
+      status: newClient.status as "Active" | "Inactive" | "Pending" || "Pending",
+      projects: 0,
+      joinedDate: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+      avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=${encodeURIComponent(newClient.name || "")}`
+    };
+    
+    // Add the new client to the clients array
+    setClientsData(prev => [...prev, newClientComplete]);
+    
+    // Reset form and close panel
+    setNewClient({
+      name: "",
+      company: "",
+      email: "",
+      phone: "",
+      status: "Pending"
+    });
+    setSlidePanelOpen(false);
+  };
+
   return (
     <div className="p-6 bg-[#EFEFEF] min-h-screen">
       {/* Header section */}
@@ -136,48 +185,53 @@ export default function ClientsPage() {
           <h1 className="text-2xl font-bold text-gray-900">Clients</h1>
           <p className="text-gray-500 mt-1">Manage your clients and their projects</p>
         </div>
-        <div className="flex space-x-2">
-          <Button variant="outline" className="border-gray-300 text-gray-700">
+        <div className="flex space-x-2 items-center">
+          <div className="relative">
+            <Button 
+              variant="outline" 
+              className="border border-gray-300 bg-white text-gray-700 flex items-center h-10 px-4"
+              onClick={(e) => {
+                const dropdown = e.currentTarget.nextElementSibling;
+                if (dropdown) {
+                  dropdown.classList.toggle('hidden');
+                }
+              }}
+            >
+              <Filter className="h-4 w-4 mr-2" />
+              Status: {statusFilter}
+              <ChevronDown className="h-4 w-4 ml-2" />
+            </Button>
+            <div className="absolute top-full mt-1 z-10 bg-white border border-gray-200 rounded-md shadow-lg py-1 hidden">
+              {["All", "Active", "Inactive", "Pending"].map((status) => (
+                <div
+                  key={status}
+                  className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer"
+                  onClick={() => {
+                    setStatusFilter(status);
+                    // Hide dropdown after selection
+                    const dropdown = document.querySelector('.absolute.top-full');
+                    if (dropdown) dropdown.classList.add('hidden');
+                  }}
+                >
+                  {status}
+                </div>
+              ))}
+            </div>
+          </div>
+          <Button variant="outline" className="border border-gray-300 bg-white text-gray-700 h-10 px-4">
             <Download className="h-4 w-4 mr-2" /> Export
           </Button>
-          <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+          <Button 
+            className="bg-black hover:bg-gray-800 text-white h-10 px-4"
+            onClick={handleAddClientClick}
+          >
             <Plus className="h-4 w-4 mr-2" /> Add Client
           </Button>
         </div>
       </div>
 
-      {/* Search and filter section */}
+      {/* Stats and table container */}
       <div className="mb-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="relative w-full max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-            <Input
-              type="text"
-              placeholder="Search clients..."
-              className="pl-10 py-2 border rounded-md w-full"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button variant="outline" className="border-gray-300 text-gray-700 flex items-center">
-              <Filter className="h-4 w-4 mr-2" />
-              Status: {statusFilter}
-              <ChevronDown className="h-4 w-4 ml-2" />
-              <select
-                className="absolute top-0 left-0 w-full h-full opacity-0 cursor-pointer"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-              >
-                <option>All</option>
-                <option>Active</option>
-                <option>Inactive</option>
-                <option>Pending</option>
-              </select>
-            </Button>
-          </div>
-        </div>
-
         {/* Quick Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
@@ -266,44 +320,22 @@ export default function ClientsPage() {
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredClients.map(client => {
-                // Generate a deterministic background color based on client name
-                const stringToColor = (str: string) => {
-                  let hash = 0;
-                  for (let i = 0; i < str.length; i++) {
-                    hash = str.charCodeAt(i) + ((hash << 5) - hash);
-                  }
-                  let color = '#';
-                  for (let i = 0; i < 3; i++) {
-                    const value = (hash >> (i * 8)) & 0xFF;
-                    color += ('00' + value.toString(16)).substr(-2);
-                  }
-                  return color;
-                };
-                
-                const bgColor = stringToColor(client.name);
+                // Generate DiceBear avatar URL
+                const avatarUrl = `https://api.dicebear.com/6.x/lorelei/svg?seed=${encodeURIComponent(client.name)}`;
                 
                 return (
                   <tr key={client.id} className="hover:bg-[#F9F9F9] cursor-pointer" onClick={() => handleViewClientDetail(client)}>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
-                        {client.avatar ? (
-                          <div className="h-8 w-8 rounded-full overflow-hidden mr-3">
-                            <Image 
-                              src={client.avatar} 
-                              alt={client.name} 
-                              width={32} 
-                              height={32} 
-                              className="h-full w-full object-cover"
-                            />
-                          </div>
-                        ) : (
-                          <div 
-                            className="flex items-center justify-center w-8 h-8 rounded-full text-white mr-3"
-                            style={{ backgroundColor: bgColor }}
-                          >
-                            {client.name.charAt(0)}
-                          </div>
-                        )}
+                        <div className="h-10 w-10 rounded-full overflow-hidden mr-3">
+                          <Image 
+                            src={client.avatar || avatarUrl} 
+                            alt={client.name} 
+                            width={40} 
+                            height={40} 
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
                         <div>
                           <div className="text-sm font-medium text-[#333333]">{client.name}</div>
                           <div className="text-xs text-[#707070]">{client.email}</div>
@@ -349,6 +381,117 @@ export default function ClientsPage() {
           </div>
         )}
       </div>
+
+      {/* Add Client Slide Panel */}
+      <div 
+        className={`fixed top-0 right-0 w-full md:w-96 h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
+          slidePanelOpen ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      >
+        <div className="p-6 h-full flex flex-col">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-xl font-bold">Add New Client</h2>
+            <button onClick={handleClosePanel} className="text-gray-500 hover:text-gray-700">
+              <X className="h-6 w-6" />
+            </button>
+          </div>
+          
+          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+                  Client Name
+                </label>
+                <input
+                  type="text"
+                  id="name"
+                  name="name"
+                  value={newClient.name}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                  required
+                />
+              </div>
+              
+              <div>
+                <label htmlFor="company" className="block text-sm font-medium text-gray-700 mb-1">
+                  Company
+                </label>
+                <input
+                  type="text"
+                  id="company"
+                  name="company"
+                  value={newClient.company}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                  required
+                />
+              </div>
+              
+              <div>
+                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  value={newClient.email}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                  required
+                />
+              </div>
+              
+              <div>
+                <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1">
+                  Phone Number
+                </label>
+                <input
+                  type="tel"
+                  id="phone"
+                  name="phone"
+                  value={newClient.phone}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                  required
+                />
+              </div>
+              
+              <div>
+                <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">
+                  Status
+                </label>
+                <select
+                  id="status"
+                  name="status"
+                  value={newClient.status}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                >
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                  <option value="Pending">Pending</option>
+                </select>
+              </div>
+            </div>
+            
+            <div className="mt-8">
+              <Button type="submit" className="w-full bg-black hover:bg-gray-800 text-white h-10">
+                Add Client
+              </Button>
+            </div>
+          </form>
+        </div>
+      </div>
+      
+      {/* Overlay for slide panel */}
+      {slidePanelOpen && (
+        <div 
+          className="fixed inset-0 bg-black/10 z-40"
+          onClick={handleClosePanel}
+        />
+      )}
     </div>
   );
 } 
