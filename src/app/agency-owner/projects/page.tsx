@@ -15,7 +15,8 @@ import {
   Info,
   ListTodo,
   Building,
-  FileText
+  FileText,
+  Briefcase
 } from "lucide-react";
 import { PencilSquareIcon, ShareIcon, EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -23,30 +24,27 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 
 // Define types
-interface TeamMember {
-  id: string;
-  name: string;
-  image: string;
-}
-
 interface Project {
   id: string;
   title: string;
   client: string;
-  status: string;
+  status: 'Planned' | 'In Progress' | 'Completed' | 'On Hold';
   dueDate: string;
-  teamMembers: TeamMember[];
+  teamMembers: string[];
   progress: number;
-  description?: string;
-  startDate?: string;
-  tasks?: {
-    title: string;
-    completed: boolean;
-  }[];
-  budget?: number;
-  totalHours?: number;
+  description: string;
+  startDate: string;
+  tasks: Task[];
+}
+
+interface Task {
+  id: string;
+  title: string;
+  completed: boolean;
 }
 
 // Mock projects data
@@ -57,23 +55,16 @@ const projects: Project[] = [
     client: "Acme Corp",
     status: "In Progress",
     dueDate: "2023-12-15",
-    teamMembers: [
-      { id: "1", name: "Ali Demir", image: "/avatars/ali-demir.jpg" },
-      { id: "2", name: "Zeynep Ozturk", image: "/avatars/zeynep-ozturk.jpg" },
-      { id: "3", name: "Ahmet Yilmaz", image: "/avatars/ahmet-yilmaz.jpg" },
-    ],
+    teamMembers: ["1", "2", "3"],
     progress: 75,
     description: "Complete redesign of the corporate website with new branding guidelines and improved user experience.",
     startDate: "2023-09-01",
     tasks: [
-      { title: "Design Homepage", completed: true },
-      { title: "Create Component Library", completed: true },
-      { title: "Implement Responsive Layout", completed: true },
-      { title: "Content Migration", completed: false },
-      { title: "Launch Preparation", completed: false },
-    ],
-    budget: 12000,
-    totalHours: 160
+      { id: "t1", title: "Wireframing", completed: true },
+      { id: "t2", title: "Design System", completed: true },
+      { id: "t3", title: "Homepage Development", completed: false },
+      { id: "t4", title: "Responsive Testing", completed: false }
+    ]
   },
   {
     id: "2",
@@ -81,23 +72,17 @@ const projects: Project[] = [
     client: "TechStart",
     status: "In Progress",
     dueDate: "2024-01-30",
-    teamMembers: [
-      { id: "4", name: "Sercan Yayla", image: "/avatars/sercan-yayla.jpg" },
-      { id: "5", name: "Yusuf Hilmi", image: "/avatars/yusuf-hilmi.jpg" },
-      { id: "6", name: "Emre Kara", image: "/avatars/emre-kara.jpg" },
-    ],
+    teamMembers: ["4", "5", "6"],
     progress: 40,
     description: "Cross-platform mobile application for customer engagement and retention.",
     startDate: "2023-10-15",
     tasks: [
-      { title: "UI/UX Design", completed: true },
-      { title: "Frontend Development", completed: true },
-      { title: "Backend Integration", completed: false },
-      { title: "Authentication System", completed: false },
-      { title: "Testing & Deployment", completed: false },
-    ],
-    budget: 25000,
-    totalHours: 350
+      { id: "t5", title: "UI/UX Design", completed: true },
+      { id: "t6", title: "Frontend Development", completed: true },
+      { id: "t7", title: "Backend Integration", completed: false },
+      { id: "t8", title: "Authentication System", completed: false },
+      { id: "t9", title: "Testing & Deployment", completed: false }
+    ]
   },
   {
     id: "3",
@@ -105,21 +90,16 @@ const projects: Project[] = [
     client: "GreenLife",
     status: "Completed",
     dueDate: "2023-11-10",
-    teamMembers: [
-      { id: "1", name: "Ali Demir", image: "/avatars/ali-demir.jpg" },
-      { id: "2", name: "Zeynep Ozturk", image: "/avatars/zeynep-ozturk.jpg" },
-    ],
+    teamMembers: ["1", "2"],
     progress: 100,
     description: "Complete branding package including logo design, style guides, and brand assets.",
     startDate: "2023-08-15",
     tasks: [
-      { title: "Logo Design", completed: true },
-      { title: "Brand Guidelines", completed: true },
-      { title: "Visual Assets", completed: true },
-      { title: "Brand Implementation", completed: true },
-    ],
-    budget: 7500,
-    totalHours: 90
+      { id: "t10", title: "Logo Design", completed: true },
+      { id: "t11", title: "Brand Guidelines", completed: true },
+      { id: "t12", title: "Visual Assets", completed: true },
+      { id: "t13", title: "Brand Implementation", completed: true }
+    ]
   },
   {
     id: "4",
@@ -127,21 +107,16 @@ const projects: Project[] = [
     client: "InnovateTech",
     status: "Planned",
     dueDate: "2024-02-28",
-    teamMembers: [
-      { id: "5", name: "Yusuf Hilmi", image: "/avatars/yusuf-hilmi.jpg" },
-      { id: "6", name: "Emre Kara", image: "/avatars/emre-kara.jpg" },
-    ],
+    teamMembers: ["5", "6"],
     progress: 0,
     description: "Q4 marketing campaign for product launch across all channels.",
     startDate: "2024-01-15",
     tasks: [
-      { title: "Campaign Strategy", completed: false },
-      { title: "Content Creation", completed: false },
-      { title: "Media Planning", completed: false },
-      { title: "Performance Analytics", completed: false },
-    ],
-    budget: 15000,
-    totalHours: 120
+      { id: "t14", title: "Campaign Strategy", completed: false },
+      { id: "t15", title: "Content Creation", completed: false },
+      { id: "t16", title: "Media Planning", completed: false },
+      { id: "t17", title: "Performance Analytics", completed: false }
+    ]
   },
   {
     id: "5",
@@ -149,24 +124,18 @@ const projects: Project[] = [
     client: "FashionForward",
     status: "In Progress",
     dueDate: "2024-03-15",
-    teamMembers: [
-      { id: "3", name: "Ahmet Yilmaz", image: "/avatars/ahmet-yilmaz.jpg" },
-      { id: "4", name: "Sercan Yayla", image: "/avatars/sercan-yayla.jpg" },
-      { id: "1", name: "Ali Demir", image: "/avatars/ali-demir.jpg" },
-    ],
+    teamMembers: ["3", "4", "1"],
     progress: 60,
     description: "Custom e-commerce solution with inventory management system.",
     startDate: "2023-11-01",
     tasks: [
-      { title: "Platform Architecture", completed: true },
-      { title: "Frontend Development", completed: true },
-      { title: "Payment Integration", completed: true },
-      { title: "Inventory System", completed: false },
-      { title: "User Testing", completed: false },
-      { title: "Launch Preparation", completed: false },
-    ],
-    budget: 30000,
-    totalHours: 400
+      { id: "t18", title: "Platform Architecture", completed: true },
+      { id: "t19", title: "Frontend Development", completed: true },
+      { id: "t20", title: "Payment Integration", completed: true },
+      { id: "t21", title: "Inventory System", completed: false },
+      { id: "t22", title: "User Testing", completed: false },
+      { id: "t23", title: "Launch Preparation", completed: false }
+    ]
   },
   {
     id: "6",
@@ -174,21 +143,17 @@ const projects: Project[] = [
     client: "Global Finance",
     status: "On Hold",
     dueDate: "2024-01-20",
-    teamMembers: [
-      { id: "2", name: "Zeynep Ozturk", image: "/avatars/zeynep-ozturk.jpg" },
-    ],
+    teamMembers: ["2"],
     progress: 20,
     description: "Design and layout of annual report for investors and stakeholders.",
     startDate: "2023-12-01",
     tasks: [
-      { title: "Content Analysis", completed: true },
-      { title: "Design Concept", completed: false },
-      { title: "Layout Development", completed: false },
-      { title: "Data Visualization", completed: false },
-      { title: "Final Delivery", completed: false },
-    ],
-    budget: 5000,
-    totalHours: 60
+      { id: "t24", title: "Content Analysis", completed: true },
+      { id: "t25", title: "Design Concept", completed: false },
+      { id: "t26", title: "Layout Development", completed: false },
+      { id: "t27", title: "Data Visualization", completed: false },
+      { id: "t28", title: "Final Delivery", completed: false }
+    ]
   }
 ];
 
@@ -222,23 +187,23 @@ const StatusBadge = ({ status }: StatusBadgeProps) => {
 
 // Team Avatars Component
 interface TeamAvatarsProps {
-  members: TeamMember[];
+  members: string[];
 }
 
 const TeamAvatars = ({ members }: TeamAvatarsProps) => {
-  const getAvatarUrl = (member: TeamMember) => {
-    if (!member.image || member.image.includes('/avatars/')) {
-      return `https://api.dicebear.com/7.x/micah/svg?seed=${member.name.toLowerCase().replace(/\s+/g, '-')}`;
+  const getAvatarUrl = (member: string) => {
+    if (!member || member.includes('/avatars/')) {
+      return `https://api.dicebear.com/7.x/micah/svg?seed=${member.toLowerCase().replace(/\s+/g, '-')}`;
     }
-    return member.image;
+    return member;
   };
 
   return (
     <div className="flex -space-x-3">
       {members.slice(0, 3).map((member) => (
-        <Avatar key={member.id} className="h-10 w-10">
-          <AvatarImage src={getAvatarUrl(member)} alt={member.name} />
-          <AvatarFallback>{member.name.charAt(0)}</AvatarFallback>
+        <Avatar key={member} className="h-10 w-10">
+          <AvatarImage src={getAvatarUrl(member)} alt={member} />
+          <AvatarFallback>{member.charAt(0)}</AvatarFallback>
         </Avatar>
       ))}
       {members.length > 3 && (
@@ -314,6 +279,10 @@ export default function ProjectsPage() {
     }));
   };
 
+  const handleStatusChange = (status: 'Planned' | 'In Progress' | 'Completed' | 'On Hold') => {
+    setNewProject(prev => ({ ...prev, status }));
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -328,9 +297,7 @@ export default function ProjectsPage() {
       progress: 0,
       description: newProject.description || "",
       startDate: newProject.startDate || new Date().toISOString().split('T')[0],
-      tasks: [],
-      budget: 0,
-      totalHours: 0
+      tasks: []
     };
     
     // In a real app, you would add the new project to the projects array
@@ -376,11 +343,11 @@ export default function ProjectsPage() {
               <SelectItem value="Planned">Planned</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm">
+          <Button variant="outline">
             <Download className="h-4 w-4 mr-2" />
             Export
           </Button>
-          <Button size="sm" onClick={handleAddNewProject}>
+          <Button onClick={handleAddNewProject}>
             <Plus className="h-4 w-4 mr-2" />
             New Project
           </Button>
@@ -492,35 +459,70 @@ export default function ProjectsPage() {
 
       {/* Add Project Slide Panel */}
       <div 
-        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
+        className={`fixed top-0 right-0 w-full md:w-[550px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
           slidePanelOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         <div className="h-full flex flex-col">
           {/* Fixed Header */}
-          <div className="px-6 py-5 border-b border-gray-200 bg-gradient-to-r from-indigo-50 via-blue-50 to-indigo-100">
-            <div className="flex justify-between items-center">
-              <h2 className="text-xl font-bold text-gray-900">Add New Project</h2>
-              <button onClick={handleClosePanel} className="text-gray-500 hover:text-gray-700">
-                <X className="h-6 w-6" />
-              </button>
+          <div className="px-6 py-6 border-b border-gray-200 bg-gradient-to-r from-indigo-50 via-blue-50 to-indigo-100">
+            {/* Close overlay when clicking outside on mobile */}
+            <button 
+              onClick={handleClosePanel} 
+              className="absolute top-4 left-4 md:hidden text-gray-500 hover:text-gray-700"
+            >
+              <X className="h-6 w-6" />
+            </button>
+            
+            <div className="flex flex-col gap-4">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h3 className="text-xl font-bold text-gray-900">Create New Project</h3>
+                  <p className="text-sm text-gray-500 mt-1">Add details about your new project</p>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                    onClick={handleClosePanel}>
+                    <X className="h-5 w-5" />
+                  </Button>
+                </div>
+              </div>
+              
+              {newProject.client && (
+                <div className="flex items-center mt-1 mb-2">
+                  <div className="flex items-center">
+                    <Avatar className="h-9 w-9 mr-2 border border-gray-200 bg-white">
+                      <AvatarImage src={getClientAvatar(newProject.client)} alt={newProject.client} />
+                      <AvatarFallback className="bg-blue-100 text-blue-600">
+                        <Building className="h-4 w-4" />
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="text-sm font-medium text-gray-700">{newProject.client}</span>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
           
-          {/* Scrollable Form */}
-          <div className="flex-1 overflow-y-auto p-6">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Basic Information */}
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <h4 className="text-sm font-medium text-gray-700 mb-3">Basic Information</h4>
+          {/* Scrollable Content */}
+          <div className="flex-1 overflow-y-auto p-6 pb-24">
+            <form id="newProjectForm" onSubmit={handleSubmit} className="space-y-8">
+              {/* Project Information */}
+              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
+                  <h4 className="text-sm font-semibold text-gray-700 flex items-center">
+                    <Briefcase className="h-4 w-4 mr-2 text-gray-500" />
+                    Project Information
+                  </h4>
+                </div>
                 
-                <div className="divide-y divide-gray-100">
-                  <div className="py-2 flex items-center">
-                    <label htmlFor="title" className="w-1/3 text-sm text-gray-500">
+                <div className="p-4 divide-y divide-gray-100">
+                  <div className="py-3 flex items-center">
+                    <Label htmlFor="title" className="w-1/3 text-sm text-gray-500">
                       Project Name
-                    </label>
+                    </Label>
                     <div className="w-2/3">
-                      <input
+                      <Input
                         type="text"
                         id="title"
                         name="title"
@@ -532,12 +534,12 @@ export default function ProjectsPage() {
                     </div>
                   </div>
                   
-                  <div className="py-2 flex items-center">
-                    <label htmlFor="client" className="w-1/3 text-sm text-gray-500">
+                  <div className="py-3 flex items-center">
+                    <Label htmlFor="client" className="w-1/3 text-sm text-gray-500">
                       Client
-                    </label>
+                    </Label>
                     <div className="w-2/3">
-                      <input
+                      <Input
                         type="text"
                         id="client"
                         name="client"
@@ -548,31 +550,30 @@ export default function ProjectsPage() {
                       />
                     </div>
                   </div>
-                  
-                  <div className="py-2 flex items-center">
-                    <label htmlFor="status" className="w-1/3 text-sm text-gray-500">
+
+                  <div className="py-3 flex items-center">
+                    <Label htmlFor="status" className="w-1/3 text-sm text-gray-500">
                       Status
-                    </label>
+                    </Label>
                     <div className="w-2/3">
-                      <select
-                        id="status"
-                        name="status"
-                        value={newProject.status}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      >
-                        <option value="Planned">Planned</option>
-                        <option value="In Progress">In Progress</option>
-                        <option value="On Hold">On Hold</option>
-                        <option value="Completed">Completed</option>
-                      </select>
+                      <Select value={newProject.status} onValueChange={handleStatusChange}>
+                        <SelectTrigger className="w-full border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium">
+                          <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Planned">Planned</SelectItem>
+                          <SelectItem value="In Progress">In Progress</SelectItem>
+                          <SelectItem value="On Hold">On Hold</SelectItem>
+                          <SelectItem value="Completed">Completed</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
 
-                  <div className="py-2 flex items-center">
-                    <label htmlFor="description" className="w-1/3 text-sm text-gray-500">
+                  <div className="py-3 flex items-start">
+                    <Label htmlFor="description" className="w-1/3 text-sm text-gray-500 pt-2">
                       Description
-                    </label>
+                    </Label>
                     <div className="w-2/3">
                       <textarea
                         id="description"
@@ -587,17 +588,22 @@ export default function ProjectsPage() {
                 </div>
               </div>
               
-              {/* Timeframe */}
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <h4 className="text-sm font-medium text-gray-700 mb-3">Timeframe</h4>
+              {/* Project Timeline */}
+              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
+                  <h4 className="text-sm font-semibold text-gray-700 flex items-center">
+                    <Calendar className="h-4 w-4 mr-2 text-gray-500" />
+                    Project Timeline
+                  </h4>
+                </div>
                 
-                <div className="divide-y divide-gray-100">
-                  <div className="py-2 flex items-center">
-                    <label htmlFor="startDate" className="w-1/3 text-sm text-gray-500">
+                <div className="p-4 divide-y divide-gray-100">
+                  <div className="py-3 flex items-center">
+                    <Label htmlFor="startDate" className="w-1/3 text-sm text-gray-500">
                       Start Date
-                    </label>
+                    </Label>
                     <div className="w-2/3">
-                      <input
+                      <Input
                         type="date"
                         id="startDate"
                         name="startDate"
@@ -608,12 +614,12 @@ export default function ProjectsPage() {
                     </div>
                   </div>
 
-                  <div className="py-2 flex items-center">
-                    <label htmlFor="dueDate" className="w-1/3 text-sm text-gray-500">
+                  <div className="py-3 flex items-center">
+                    <Label htmlFor="dueDate" className="w-1/3 text-sm text-gray-500">
                       Due Date
-                    </label>
+                    </Label>
                     <div className="w-2/3">
-                      <input
+                      <Input
                         type="date"
                         id="dueDate"
                         name="dueDate"
@@ -626,13 +632,27 @@ export default function ProjectsPage() {
                   </div>
                 </div>
               </div>
-
-              <div className="mt-6">
-                <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-white h-10">
-                  Add Project
-                </Button>
-              </div>
             </form>
+          </div>
+          
+          {/* Fixed Footer */}
+          <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-4 flex gap-4">
+            <Button 
+              variant="outline" 
+              className="flex-1 h-10 space-x-2"
+              onClick={handleClosePanel}
+            >
+              <X className="h-4 w-4" />
+              <span>Cancel</span>
+            </Button>
+            <Button 
+              type="submit"
+              form="newProjectForm"
+              className="flex-1 bg-primary hover:bg-primary/90 text-white h-10 space-x-2"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Create Project</span>
+            </Button>
           </div>
         </div>
       </div>
@@ -677,8 +697,8 @@ export default function ProjectsPage() {
                       <AvatarImage src={getClientAvatar(selectedProject.client)} alt={selectedProject.client} />
                       <AvatarFallback className="bg-blue-100 text-blue-600">
                         <Building className="h-4 w-4" />
-                      </AvatarFallback>
-                    </Avatar>
+                              </AvatarFallback>
+                            </Avatar>
                     <span className="text-sm font-medium text-gray-700">{selectedProject.client}</span>
                   </div>
                 </div>
@@ -751,20 +771,6 @@ export default function ProjectsPage() {
                           })}
                         </div>
                       </div>
-
-                      {selectedProject.budget && (
-                        <div className="py-2 flex">
-                          <span className="w-1/3 text-sm text-gray-500">Budget</span>
-                          <span className="w-2/3 text-sm font-medium text-gray-700">${selectedProject.budget.toLocaleString()}</span>
-                        </div>
-                      )}
-                      
-                      {selectedProject.totalHours && (
-                        <div className="py-2 flex">
-                          <span className="w-1/3 text-sm text-gray-500">Estimated Hours</span>
-                          <span className="w-2/3 text-sm font-medium text-gray-700">{selectedProject.totalHours} hours</span>
-                        </div>
-                      )}
                     </div>
                   </div>
                 </TabsContent>
@@ -777,18 +783,18 @@ export default function ProjectsPage() {
                     {selectedProject.teamMembers.length > 0 ? (
                       <div className="space-y-3">
                         {selectedProject.teamMembers.map((member) => {
-                          const avatarUrl = member.image && !member.image.includes('/avatars/') 
-                            ? member.image 
-                            : `https://api.dicebear.com/7.x/micah/svg?seed=${member.name.toLowerCase().replace(/\s+/g, '-')}`;
+                          const avatarUrl = member && !member.includes('/avatars/') 
+                            ? member 
+                            : `https://api.dicebear.com/7.x/micah/svg?seed=${member.toLowerCase().replace(/\s+/g, '-')}`;
                           
                           return (
-                            <div key={member.id} className="flex items-center p-2 hover:bg-gray-50 rounded-md">
+                            <div key={member} className="flex items-center p-2 hover:bg-gray-50 rounded-md">
                               <Avatar className="h-10 w-10 mr-3 border border-gray-200">
-                                <AvatarImage src={avatarUrl} alt={member.name} />
-                                <AvatarFallback>{member.name.charAt(0)}</AvatarFallback>
+                                <AvatarImage src={avatarUrl} alt={member} />
+                                <AvatarFallback>{member.charAt(0)}</AvatarFallback>
                               </Avatar>
                               <div>
-                                <p className="text-sm font-medium text-gray-900">{member.name}</p>
+                                <p className="text-sm font-medium text-gray-900">{member}</p>
                                 <p className="text-xs text-gray-500">Team Member</p>
                               </div>
                             </div>
@@ -884,16 +890,16 @@ export default function ProjectsPage() {
                         <span className="text-xs text-gray-500">782 KB</span>
                       </div>
                     </div>
-                  </div>
-                  
+                      </div>
+
                   <Button className="w-full bg-primary hover:bg-primary/90 text-white h-10">
                     <Plus className="h-4 w-4 mr-2" />
                     Upload Document
                   </Button>
                 </TabsContent>
               </Tabs>
-            </div>
-            
+                      </div>
+
             {/* Fixed Footer */}
             <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-4 flex gap-4">
               <Button variant="outline" className="flex-1 h-10 space-x-2">
@@ -903,11 +909,11 @@ export default function ProjectsPage() {
               <Button className="flex-1 bg-primary hover:bg-primary/90 text-white h-10 space-x-2">
                 <PencilSquareIcon className="h-4 w-4" />
                 <span>Edit Project</span>
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
       
       {/* Overlay for slide panels */}
       {(slidePanelOpen || projectDetailPanelOpen) && (
