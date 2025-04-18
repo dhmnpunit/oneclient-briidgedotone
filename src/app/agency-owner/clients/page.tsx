@@ -107,6 +107,7 @@ export default function ClientsPage() {
     phone: "",
     status: "Pending"
   });
+  const [avatarSeed, setAvatarSeed] = useState(Math.random().toString(36).substring(2, 10));
 
   // Calculate stats
   const totalClients = clientsData.length;
@@ -135,6 +136,8 @@ export default function ClientsPage() {
 
   const handleAddClientClick = () => {
     setSlidePanelOpen(true);
+    // Generate a new random seed for the avatar
+    setAvatarSeed(Math.random().toString(36).substring(2, 10));
   };
 
   const handleClosePanel = () => {
@@ -162,7 +165,7 @@ export default function ClientsPage() {
       status: newClient.status as "Active" | "Inactive" | "Pending" || "Pending",
       projects: 0,
       joinedDate: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
-      avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=${encodeURIComponent(newClient.name || "")}`
+      avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=${avatarSeed}`
     };
     
     // Add the new client to the clients array
@@ -177,6 +180,9 @@ export default function ClientsPage() {
       status: "Pending"
     });
     setSlidePanelOpen(false);
+    
+    // Reset avatar seed for next client
+    setAvatarSeed(Math.random().toString(36).substring(2, 10));
   };
 
   return (
@@ -399,86 +405,131 @@ export default function ClientsPage() {
           </div>
           
           <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
-                  Client Name
-                </label>
-                <input
-                  type="text"
-                  id="name"
-                  name="name"
-                  value={newClient.name}
-                  onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                  required
+            {/* Avatar Preview */}
+            <div className="flex flex-col items-center mb-6">
+              <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
+                <Image
+                  src={`https://api.dicebear.com/6.x/lorelei/svg?seed=${avatarSeed}`}
+                  alt="Client avatar preview"
+                  width={96}
+                  height={96}
+                  className="h-full w-full object-cover"
                 />
               </div>
-              
-              <div>
-                <label htmlFor="company" className="block text-sm font-medium text-gray-700 mb-1">
-                  Company
-                </label>
-                <input
-                  type="text"
-                  id="company"
-                  name="company"
-                  value={newClient.company}
-                  onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                  required
-                />
-              </div>
-              
-              <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={newClient.email}
-                  onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                  required
-                />
-              </div>
-              
-              <div>
-                <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1">
-                  Phone Number
-                </label>
-                <input
-                  type="tel"
-                  id="phone"
-                  name="phone"
-                  value={newClient.phone}
-                  onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                  required
-                />
-              </div>
-              
-              <div>
-                <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">
-                  Status
-                </label>
-                <select
-                  id="status"
-                  name="status"
-                  value={newClient.status}
-                  onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+              <div className="flex items-center space-x-2">
+                <p className="text-xs text-gray-500">Random avatar</p>
+                <button 
+                  type="button" 
+                  onClick={() => setAvatarSeed(Math.random().toString(36).substring(2, 10))}
+                  className="text-xs text-blue-600 hover:text-blue-800"
                 >
-                  <option value="Active">Active</option>
-                  <option value="Inactive">Inactive</option>
-                  <option value="Pending">Pending</option>
-                </select>
+                  Generate new
+                </button>
+              </div>
+            </div>
+
+            {/* Basic Information */}
+            <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
+              <h4 className="text-sm font-medium text-gray-700 mb-3">Basic Information</h4>
+              
+              <div className="divide-y divide-gray-100">
+                <div className="py-2 flex items-center">
+                  <label htmlFor="name" className="w-1/3 text-sm text-gray-500">
+                    Client Name
+                  </label>
+                  <div className="w-2/3">
+                    <input
+                      type="text"
+                      id="name"
+                      name="name"
+                      value={newClient.name}
+                      onChange={handleInputChange}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
+                      required
+                    />
+                  </div>
+                </div>
+                
+                <div className="py-2 flex items-center">
+                  <label htmlFor="company" className="w-1/3 text-sm text-gray-500">
+                    Company
+                  </label>
+                  <div className="w-2/3">
+                    <input
+                      type="text"
+                      id="company"
+                      name="company"
+                      value={newClient.company}
+                      onChange={handleInputChange}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
+                      required
+                    />
+                  </div>
+                </div>
+                
+                <div className="py-2 flex items-center">
+                  <label htmlFor="status" className="w-1/3 text-sm text-gray-500">
+                    Status
+                  </label>
+                  <div className="w-2/3">
+                    <select
+                      id="status"
+                      name="status"
+                      value={newClient.status}
+                      onChange={handleInputChange}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
+                    >
+                      <option value="Active">Active</option>
+                      <option value="Inactive">Inactive</option>
+                      <option value="Pending">Pending</option>
+                    </select>
+                  </div>
+                </div>
               </div>
             </div>
             
-            <div className="mt-8">
+            {/* Contact Information */}
+            <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
+              <h4 className="text-sm font-medium text-gray-700 mb-3">Contact Information</h4>
+              
+              <div className="divide-y divide-gray-100">
+                <div className="py-2 flex items-center">
+                  <label htmlFor="email" className="w-1/3 text-sm text-gray-500">
+                    Email
+                  </label>
+                  <div className="w-2/3">
+                    <input
+                      type="email"
+                      id="email"
+                      name="email"
+                      value={newClient.email}
+                      onChange={handleInputChange}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
+                      required
+                    />
+                  </div>
+                </div>
+                
+                <div className="py-2 flex items-center">
+                  <label htmlFor="phone" className="w-1/3 text-sm text-gray-500">
+                    Phone
+                  </label>
+                  <div className="w-2/3">
+                    <input
+                      type="tel"
+                      id="phone"
+                      name="phone"
+                      value={newClient.phone}
+                      onChange={handleInputChange}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div className="mt-6">
               <Button type="submit" className="w-full bg-black hover:bg-gray-800 text-white h-10">
                 Add Client
               </Button>
@@ -505,7 +556,7 @@ export default function ClientsPage() {
             <div className="flex-1 overflow-y-auto">
               {/* Client profile header */}
               <div className="flex flex-col items-center mb-6">
-                <div className="h-24 w-24 rounded-full overflow-hidden mb-4">
+                <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
                   <Image 
                     src={selectedClient.avatar} 
                     alt={selectedClient.name} 
@@ -531,7 +582,7 @@ export default function ClientsPage() {
               </div>
               
               {/* Client details */}
-              <div className="bg-white rounded-lg p-4 mb-4">
+              <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
                 <h4 className="text-sm font-medium text-gray-700 mb-3">Contact Information</h4>
                 
                 <div className="divide-y divide-gray-100">
@@ -546,7 +597,7 @@ export default function ClientsPage() {
                 </div>
               </div>
               
-              <div className="bg-white rounded-lg p-4 mb-4">
+              <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
                 <h4 className="text-sm font-medium text-gray-700 mb-3">Client Information</h4>
                 
                 <div className="divide-y divide-gray-100">
@@ -567,7 +618,7 @@ export default function ClientsPage() {
               
               {/* Action buttons */}
               <div className="mt-6 space-y-3">
-                <Button className="w-full bg-white border border-gray-300 text-gray-700 h-10">
+                <Button className="w-full bg-white border border-gray-300 text-gray-700 h-10 hover:bg-gray-50">
                   View Projects
                 </Button>
                 
