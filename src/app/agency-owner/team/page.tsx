@@ -106,7 +106,7 @@ export default function TeamPage() {
   const [filter, setFilter] = useState<Role>("All");
   const [searchTerm, setSearchTerm] = useState("");
   const [showActionMenu, setShowActionMenu] = useState<string | null>(null);
-  const [showAddMemberModal, setShowAddMemberModal] = useState(false);
+  const [showAddMemberSlider, setShowAddMemberSlider] = useState(false);
   const [teamMembersList, setTeamMembersList] = useState<TeamMember[]>(teamMembers);
   const [newMember, setNewMember] = useState({
     name: "",
@@ -214,7 +214,7 @@ export default function TeamPage() {
     };
     
     setTeamMembersList([...teamMembersList, newTeamMember]);
-    setShowAddMemberModal(false);
+    setShowAddMemberSlider(false);
     setNewMember({ name: "", email: "", role: "" });
   };
 
@@ -252,91 +252,8 @@ export default function TeamPage() {
 
   return (
     <div className="p-6">
-      {/* Add Team Member Modal */}
-      {showAddMemberModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold">Add New Team Member</h2>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                onClick={() => setShowAddMemberModal(false)}
-              >
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
-            
-            <form onSubmit={handleAddMember}>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Full Name</Label>
-                  <Input
-                    id="name"
-                    name="name"
-                    placeholder="Enter full name"
-                    value={newMember.name}
-                    onChange={handleInputChange}
-                  />
-                  {formErrors.name && (
-                    <p className="text-sm text-red-500">{formErrors.name}</p>
-                  )}
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    placeholder="Enter email address"
-                    value={newMember.email}
-                    onChange={handleInputChange}
-                  />
-                  {formErrors.email && (
-                    <p className="text-sm text-red-500">{formErrors.email}</p>
-                  )}
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="role">Role</Label>
-                  <select
-                    id="role"
-                    name="role"
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                    value={newMember.role}
-                    onChange={handleRoleChange}
-                  >
-                    <option value="" disabled>Select a role</option>
-                    {availableRoles.map(role => (
-                      <option key={role} value={role}>
-                        {role}
-                      </option>
-                    ))}
-                  </select>
-                  {formErrors.role && (
-                    <p className="text-sm text-red-500">{formErrors.role}</p>
-                  )}
-                </div>
-                
-                <div className="pt-4 flex justify-end space-x-2">
-                  <Button 
-                    type="button" 
-                    variant="outline" 
-                    onClick={() => setShowAddMemberModal(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit">
-                    Add Member
-                  </Button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
+      {/* Add Team Member Modal - Replace with Slider */}
+      
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Team Members</h1>
@@ -365,7 +282,7 @@ export default function TeamPage() {
           </div>
           <Button 
             variant="default"
-            onClick={() => setShowAddMemberModal(true)}
+            onClick={() => setShowAddMemberSlider(true)}
           >
             <Plus className="h-4 w-4 mr-2" /> Add Team Member
           </Button>
@@ -531,6 +448,193 @@ export default function TeamPage() {
         </div>
       )}
 
+      {/* Add Team Member Slider */}
+      <div 
+        className={`fixed top-0 right-0 w-full md:w-[500px] h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
+          showAddMemberSlider ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      >
+        <div className="p-6 h-full flex flex-col">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-xl font-bold">Add New Team Member</h2>
+            <button onClick={() => setShowAddMemberSlider(false)} className="text-gray-500 hover:text-gray-700">
+              <X className="h-6 w-6" />
+            </button>
+          </div>
+          
+          <form onSubmit={handleAddMember} className="flex-1 overflow-y-auto">
+            {/* Avatar Preview */}
+            <div className="flex flex-col items-center mb-6">
+              <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
+                {newMember.name ? (
+                  <Image 
+                    src={getAvatarUrl(newMember.name.replace(/\s+/g, '-'))}
+                    alt="Avatar preview"
+                    width={96}
+                    height={96}
+                    style={{ width: '100%', height: 'auto' }}
+                    className="object-cover"
+                  />
+                ) : (
+                  <div className="flex items-center justify-center h-full w-full bg-gray-100 text-gray-400 text-2xl">
+                    ?
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-gray-500">Avatar will be generated based on name</p>
+            </div>
+
+            {/* Basic Information */}
+            <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
+              <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
+                <Briefcase className="h-4 w-4 mr-2 text-gray-500" />
+                Basic Information
+              </h4>
+              
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="name" className="text-sm text-gray-500 mb-1.5 block">
+                    Full Name <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="name"
+                    name="name"
+                    placeholder="Enter full name"
+                    value={newMember.name}
+                    onChange={handleInputChange}
+                    className="w-full"
+                  />
+                  {formErrors.name && (
+                    <p className="text-xs text-red-500 mt-1">{formErrors.name}</p>
+                  )}
+                </div>
+                
+                <div>
+                  <Label htmlFor="role" className="text-sm text-gray-500 mb-1.5 block">
+                    Role <span className="text-red-500">*</span>
+                  </Label>
+                  <select
+                    id="role"
+                    name="role"
+                    className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    value={newMember.role}
+                    onChange={handleRoleChange}
+                  >
+                    <option value="" disabled>Select a role</option>
+                    {availableRoles.map(role => (
+                      <option key={role} value={role}>
+                        {role}
+                      </option>
+                    ))}
+                  </select>
+                  {formErrors.role && (
+                    <p className="text-xs text-red-500 mt-1">{formErrors.role}</p>
+                  )}
+                </div>
+                
+                <div>
+                  <Label htmlFor="status" className="text-sm text-gray-500 mb-1.5 block">
+                    Status
+                  </Label>
+                  <select
+                    id="status"
+                    name="status"
+                    className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    defaultValue="Full-time"
+                  >
+                    <option value="Full-time">Full-time</option>
+                    <option value="Part-time">Part-time</option>
+                    <option value="Contractor">Contractor</option>
+                    <option value="Intern">Intern</option>
+                  </select>
+                </div>
+                
+                <div>
+                  <Label htmlFor="joinDate" className="text-sm text-gray-500 mb-1.5 block">
+                    Join Date
+                  </Label>
+                  <Input
+                    id="joinDate"
+                    name="joinDate"
+                    type="date"
+                    defaultValue={new Date().toISOString().slice(0, 10)}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+            </div>
+            
+            {/* Contact Information */}
+            <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
+              <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
+                <Mail className="h-4 w-4 mr-2 text-gray-500" />
+                Contact Information
+              </h4>
+              
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="email" className="text-sm text-gray-500 mb-1.5 block">
+                    Email <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    placeholder="Enter email address"
+                    value={newMember.email}
+                    onChange={handleInputChange}
+                    className="w-full"
+                  />
+                  {formErrors.email && (
+                    <p className="text-xs text-red-500 mt-1">{formErrors.email}</p>
+                  )}
+                </div>
+                
+                <div>
+                  <Label htmlFor="phone" className="text-sm text-gray-500 mb-1.5 block">
+                    Phone Number
+                  </Label>
+                  <Input
+                    id="phone"
+                    name="phone"
+                    type="tel"
+                    placeholder="Enter phone number"
+                    className="w-full"
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="location" className="text-sm text-gray-500 mb-1.5 block">
+                    Location
+                  </Label>
+                  <Input
+                    id="location"
+                    name="location"
+                    placeholder="City, Country"
+                    defaultValue="Istanbul, Turkey"
+                    className="w-full"
+                  />
+                </div>
+              </div>
+            </div>
+            
+            <div className="mt-6 space-y-3">
+              <Button type="submit" className="w-full bg-black hover:bg-gray-800 text-white h-10">
+                Add Team Member
+              </Button>
+              <Button 
+                type="button" 
+                variant="outline" 
+                className="w-full h-10"
+                onClick={() => setShowAddMemberSlider(false)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </div>
+      </div>
+      
       {/* Team Member Profile Details Slider */}
       <div 
         className={`fixed top-0 right-0 w-full md:w-[500px] h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
@@ -894,11 +998,11 @@ export default function TeamPage() {
       </div>
       
       {/* Overlay for sliders */}
-      {(showAddMemberModal || showProfileDetailSlider) && (
+      {(showAddMemberSlider || showProfileDetailSlider) && (
         <div 
           className="fixed inset-0 bg-black/10 z-40"
           onClick={() => {
-            if (showAddMemberModal) setShowAddMemberModal(false);
+            if (showAddMemberSlider) setShowAddMemberSlider(false);
             if (showProfileDetailSlider) setShowProfileDetailSlider(false);
           }}
         />
