@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Download, ChevronRight, Search, Plus, X, Mail, Calendar, Briefcase, Award, Clock } from "lucide-react";
+import { MoreHorizontal, Plus, X, Mail, Calendar, Briefcase, Award, Clock, Download } from "lucide-react";
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
@@ -104,7 +104,6 @@ type Role = "All" | "Designers" | "Developers" | "Managers";
 
 export default function TeamPage() {
   const [filter, setFilter] = useState<Role>("All");
-  const [searchTerm, setSearchTerm] = useState("");
   const [showActionMenu, setShowActionMenu] = useState<string | null>(null);
   const [showAddMemberSlider, setShowAddMemberSlider] = useState(false);
   const [teamMembersList, setTeamMembersList] = useState<TeamMember[]>(teamMembers);
@@ -125,24 +124,6 @@ export default function TeamPage() {
   // Generate Dicebear avatar URL
   const getAvatarUrl = (seed: string) => {
     return `https://api.dicebear.com/7.x/micah/svg?seed=${encodeURIComponent(seed)}`;
-  };
-
-  // Download CSV of team members
-  const downloadTeamCSV = () => {
-    const header = "ID,Name,Role,Email,Projects,Rating,Completion Rate\n";
-    const csv = filteredAndSearchedMembers.reduce((acc, member) => {
-      return acc + `${member.id},"${member.name}","${member.role}","${member.email}",${member.projects},${member.rating},${member.completionRate}%\n`;
-    }, header);
-    
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', 'team-members.csv');
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
   };
 
   // Form validation
@@ -218,8 +199,8 @@ export default function TeamPage() {
     setNewMember({ name: "", email: "", role: "" });
   };
 
-  // Filter and search team members
-  const filteredAndSearchedMembers = teamMembersList
+  // Filter team members
+  const filteredTeamMembers = teamMembersList
     .filter(member => {
       // Apply role filter
       if (filter === "All") return true;
@@ -227,16 +208,6 @@ export default function TeamPage() {
       if (filter === "Developers") return member.role.includes("Developer") || member.role.includes("Engineer");
       if (filter === "Managers") return member.role.includes("Manager");
       return true;
-    })
-    .filter(member => {
-      // Apply search filter
-      if (!searchTerm) return true;
-      const searchLower = searchTerm.toLowerCase();
-      return (
-        member.name.toLowerCase().includes(searchLower) ||
-        member.role.toLowerCase().includes(searchLower) ||
-        member.email.toLowerCase().includes(searchLower)
-      );
     });
 
   // Add a new function to handle opening the team member profile details slider
@@ -260,26 +231,6 @@ export default function TeamPage() {
           <p className="text-muted-foreground text-sm">Manage your team members and their access</p>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex items-center">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="h-9 w-9"
-              onClick={downloadTeamCSV}
-              title="Download as CSV"
-            >
-              <Download className="h-5 w-5" />
-            </Button>
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="h-9 w-9 mr-2"
-              onClick={() => window.location.reload()}
-              title="Refresh list"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </Button>
-          </div>
           <Button 
             variant="default"
             onClick={() => setShowAddMemberSlider(true)}
@@ -289,20 +240,8 @@ export default function TeamPage() {
         </div>
       </div>
 
-      {/* Search and filter row */}
+      {/* Filter tabs */}
       <div className="mb-6 flex flex-col md:flex-row justify-between gap-4">
-        <div className="relative w-full md:w-64">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Search team members..."
-            className="pl-9 w-full"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-        
-        {/* Filter tabs */}
         <div className="border-b w-full md:w-auto">
           <div className="flex -mb-px">
             {(["All", "Designers", "Developers", "Managers"] as Role[]).map((role) => (
@@ -324,13 +263,13 @@ export default function TeamPage() {
       </div>
 
       {/* Team members grid */}
-      {filteredAndSearchedMembers.length === 0 ? (
+      {filteredTeamMembers.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground">
-          No team members found matching your criteria. Try adjusting your search or filters.
+          No team members found matching your criteria. Try adjusting your filters.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredAndSearchedMembers.map((member) => (
+          {filteredTeamMembers.map((member) => (
             <Card key={member.id} className="overflow-hidden">
               <CardContent>
                 <div className="flex items-start justify-between mb-6">
