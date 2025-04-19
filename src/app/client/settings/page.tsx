@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Tabs,
   TabsContent,
@@ -27,6 +27,7 @@ import {
 import {
   Switch
 } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 
 // Get the first client for demonstration
 const clientData = mockClients[0];
@@ -98,78 +99,75 @@ export default function ClientSettingsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                <div className="flex flex-col md:flex-row gap-8">
-                  <div className="flex flex-col items-center gap-4">
-                    <Avatar className="h-32 w-32">
-                      <img src={avatar} alt={name} />
-                    </Avatar>
-                    <Button variant="outline" size="sm" type="button">
-                      Change Picture
-                    </Button>
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-16 w-16">
+                    <AvatarImage src={avatar} alt={name} />
+                    <AvatarFallback>{name.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <Button variant="outline" size="sm" type="button">
+                    Change Avatar
+                  </Button>
+                </div>
+                
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Name</Label>
+                    <Input
+                      id="name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
                   </div>
-                  
-                  <div className="flex-1 space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="name">Full Name</Label>
-                        <Input
-                          id="name"
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input
-                          id="email"
-                          type="email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                        />
-                      </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="phone">Phone Number</Label>
-                        <Input
-                          id="phone"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="position">Position</Label>
-                        <Input
-                          id="position"
-                          value={position}
-                          onChange={(e) => setPosition(e.target.value)}
-                        />
-                      </div>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="company">Company</Label>
-                      <Input
-                        id="company"
-                        value={company}
-                        onChange={(e) => setCompany(e.target.value)}
-                      />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="bio">Company Description</Label>
-                      <Textarea
-                        id="bio"
-                        value={bio}
-                        onChange={(e) => setBio(e.target.value)}
-                        rows={4}
-                      />
-                      <p className="text-sm text-muted-foreground">
-                        Brief description about your company that will be visible to the agency team.
-                      </p>
-                    </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
                   </div>
+                </div>
+                
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone Number</Label>
+                    <Input
+                      id="phone"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="position">Position</Label>
+                    <Input
+                      id="position"
+                      value={position}
+                      onChange={(e) => setPosition(e.target.value)}
+                    />
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="company">Company</Label>
+                  <Input
+                    id="company"
+                    value={company}
+                    onChange={(e) => setCompany(e.target.value)}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="bio">Company Description</Label>
+                  <Textarea
+                    id="bio"
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    rows={4}
+                  />
+                  <p className="text-sm text-muted-foreground">
+                    Brief description about your company that will be visible to the agency team.
+                  </p>
                 </div>
               </CardContent>
               <CardFooter className="flex justify-end">
@@ -243,69 +241,40 @@ export default function ClientSettingsPage() {
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-medium">Email Notifications</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Receive notifications via email
-                    </p>
-                  </div>
-                  <Switch
-                    checked={emailNotifications}
-                    onCheckedChange={setEmailNotifications}
-                  />
-                </div>
-                
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-medium">Project Updates</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Get notified when your projects are updated
-                    </p>
-                  </div>
-                  <Switch
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="projectUpdates"
                     checked={projectUpdates}
                     onCheckedChange={setProjectUpdates}
                   />
+                  <Label htmlFor="projectUpdates" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                    Project Updates
+                  </Label>
+                  <p className="text-xs text-muted-foreground ml-auto">Receive email notifications about major project milestones and status changes.</p>
                 </div>
                 
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-medium">Invoice Notifications</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Get notified about new invoices and payment reminders
-                    </p>
-                  </div>
-                  <Switch
-                    checked={invoiceNotifications}
-                    onCheckedChange={setInvoiceNotifications}
-                  />
-                </div>
-                
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-medium">New Messages</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Get notified when you receive a new message
-                    </p>
-                  </div>
-                  <Switch
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="messageNotifications"
                     checked={messageNotifications}
                     onCheckedChange={setMessageNotifications}
                   />
+                  <Label htmlFor="messageNotifications" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                    New Message Alerts
+                  </Label>
+                  <p className="text-xs text-muted-foreground ml-auto">Get notified when you receive new messages from the agency.</p>
                 </div>
                 
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-medium">Task Updates</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Get notified about tasks related to your projects
-                    </p>
-                  </div>
-                  <Switch
-                    checked={taskUpdates}
-                    onCheckedChange={setTaskUpdates}
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="invoiceNotifications"
+                    checked={invoiceNotifications}
+                    onCheckedChange={setInvoiceNotifications}
                   />
+                  <Label htmlFor="invoiceNotifications" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                    Billing & Invoices
+                  </Label>
+                  <p className="text-xs text-muted-foreground ml-auto">Receive notifications for new invoices and payment reminders.</p>
                 </div>
               </div>
             </CardContent>

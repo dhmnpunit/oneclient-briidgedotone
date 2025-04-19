@@ -1,323 +1,160 @@
 "use client";
 
-import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { 
-  Search, 
-  Filter,
-  ArrowUpDown,
-  Clock,
-  MoreHorizontal,
-  MessageSquare,
-  PenSquare,
-  Send,
-  User,
-  Users,
-  Plus
-} from "lucide-react";
-import Link from 'next/link';
-import { mockClients, mockProjects, mockMessages, mockAgencyMembers } from '@/lib/mock-data';
-import { cn } from '@/lib/utils';
+import { useState } from 'react'
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import Image from "next/image";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+// import { ScrollArea } from "@/components/ui/scroll-area"; // Commented out - Component needs to be added
+import { SendHorizontal } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-// Get the first client for demonstration
-const clientData = mockClients[0];
+// Mock Data (Replace with actual data fetching)
+const conversations = [
+  { id: "c1", contactName: "John Doe (Project Manager)", lastMessage: "Sure, I'll upload the revised brief shortly.", timestamp: "2h ago", unread: 1, avatar: "/avatars/john.png", projectId: "p1", projectName: "E-commerce Platform" },
+  { id: "c2", contactName: "Jane Smith (Designer)", lastMessage: "Here are the latest mockups for the mobile app.", timestamp: "1d ago", unread: 0, avatar: "/avatars/jane.png", projectId: "p2", projectName: "Mobile App Design" },
+  { id: "c3", contactName: "Agency Support", lastMessage: "Your invoice #INV-003 is attached.", timestamp: "3d ago", unread: 0, avatar: "/avatars/support.png", projectId: null, projectName: "General Inquiry" },
+];
 
-// Filter messages for this client
-const clientMessages = mockMessages.filter(message => 
-  message.clientId === clientData.id
-);
-
-// Get project name from id
-const getProjectName = (projectId: string) => {
-  const project = mockProjects.find(project => project.id === projectId);
-  return project ? project.name : 'General';
-};
-
-// Get sender name and avatar
-const getSenderInfo = (senderId: string, senderType: 'client' | 'agency') => {
-  if (senderType === 'client') {
-    const client = mockClients.find(client => client.id === senderId);
-    return {
-      name: client ? client.name : 'Unknown Client',
-      avatar: client ? client.avatar : '/avatars/placeholder.svg'
-    };
-  } else {
-    const member = mockAgencyMembers.find(member => member.id === senderId);
-    return {
-      name: member ? member.name : 'Agency Team',
-      avatar: member ? member.avatar : '/avatars/placeholder.svg'
-    };
-  }
-};
+const messages = {
+  c1: [
+    { id: "m1", sender: "John Doe", text: "Hi Client, checking in on the project requirements.", timestamp: "3h ago", incoming: true },
+    { id: "m2", sender: "You", text: "Hi John, almost done compiling the feedback.", timestamp: "3h ago", incoming: false },
+    { id: "m3", sender: "John Doe", text: "Sure, I'll upload the revised brief shortly.", timestamp: "2h ago", incoming: true },
+  ],
+  c2: [
+    { id: "m4", sender: "Jane Smith", text: "Here are the latest mockups for the mobile app.", timestamp: "1d ago", incoming: true },
+  ],
+  c3: [
+    { id: "m5", sender: "Agency Support", text: "Your invoice #INV-003 is attached.", timestamp: "3d ago", incoming: true },
+  ],
+}
 
 export default function ClientMessagesPage() {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [projectFilter, setProjectFilter] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<string>('date');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
-  
-  // Get unique projects with messages
-  const projectsWithMessages = Array.from(
-    new Set(clientMessages.map(message => message.projectId))
-  ).map(projectId => ({
-    id: projectId,
-    name: getProjectName(projectId)
-  }));
-  
-  // Filter and sort messages
-  const filteredMessages = clientMessages
-    .filter(message => 
-      (projectFilter ? message.projectId === projectFilter : true) &&
-      (
-        message.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        message.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        getProjectName(message.projectId).toLowerCase().includes(searchTerm.toLowerCase()) ||
-        getSenderInfo(message.senderId, message.senderType).name.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-    )
-    .sort((a, b) => {
-      if (sortBy === 'date') {
-        return sortDirection === 'asc' 
-          ? new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-          : new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
-      } else if (sortBy === 'subject') {
-        return sortDirection === 'asc'
-          ? a.subject.localeCompare(b.subject)
-          : b.subject.localeCompare(a.subject);
-      } else if (sortBy === 'project') {
-        return sortDirection === 'asc'
-          ? getProjectName(a.projectId).localeCompare(getProjectName(b.projectId))
-          : getProjectName(b.projectId).localeCompare(getProjectName(a.projectId));
-      } else if (sortBy === 'sender') {
-        return sortDirection === 'asc'
-          ? getSenderInfo(a.senderId, a.senderType).name.localeCompare(getSenderInfo(b.senderId, b.senderType).name)
-          : getSenderInfo(b.senderId, b.senderType).name.localeCompare(getSenderInfo(a.senderId, a.senderType).name);
-      }
-      return 0;
-    });
-  
-  // Group messages by conversation (thread)
-  const groupedMessages = filteredMessages.reduce((acc, message) => {
-    if (!acc[message.threadId]) {
-      acc[message.threadId] = [];
-    }
-    acc[message.threadId].push(message);
-    return acc;
-  }, {} as Record<string, typeof clientMessages>);
-  
-  // Get the latest message for each thread
-  const threadPreviews = Object.entries(groupedMessages).map(([threadId, messages]) => {
-    // Sort messages by timestamp descending
-    const sortedMessages = [...messages].sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-    );
-    const latestMessage = sortedMessages[0];
-    const unread = sortedMessages.some(m => m.senderType === 'agency' && !m.read);
-    const messageCount = sortedMessages.length;
-    
-    return {
-      threadId,
-      latestMessage,
-      unread,
-      messageCount
-    };
-  }).sort((a, b) => {
-    // Sort by unread first, then by timestamp
-    if (a.unread !== b.unread) {
-      return a.unread ? -1 : 1;
-    }
-    return new Date(b.latestMessage.timestamp).getTime() - new Date(a.latestMessage.timestamp).getTime();
-  });
-  
-  // Function to format date
-  const formatDate = (date: Date) => {
-    const now = new Date();
-    const messageDate = new Date(date);
-    
-    // If it's today, just show the time
-    if (messageDate.toDateString() === now.toDateString()) {
-      return messageDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
-    
-    // If it's this year, show month and day
-    if (messageDate.getFullYear() === now.getFullYear()) {
-      return messageDate.toLocaleDateString([], { month: 'short', day: 'numeric' });
-    }
-    
-    // Otherwise show full date
-    return messageDate.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(conversations[0]?.id || null);
+  const [newMessage, setNewMessage] = useState("");
+
+  const selectedMessages = selectedConversationId ? messages[selectedConversationId as keyof typeof messages] : [];
+  const selectedConversation = conversations.find(c => c.id === selectedConversationId);
+
+  const handleSendMessage = () => {
+    if (!newMessage.trim()) return;
+    console.log("Sending message:", newMessage, "to conversation:", selectedConversationId);
+    // Add logic to actually send message and update state
+    setNewMessage("");
   };
-  
-  // Toggle sort function
-  const toggleSort = (column: string) => {
-    if (sortBy === column) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortBy(column);
-      setSortDirection('desc');
-    }
-  };
-  
+
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Messages</h1>
-          <p className="text-muted-foreground">Communicate with your agency team</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button asChild>
-            <Link href="/client/messages/new">
-              <PenSquare className="h-4 w-4 mr-2" /> New Message
-            </Link>
-          </Button>
-        </div>
-      </div>
-      
-      {/* Search and filters */}
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Search messages..."
-            className="pl-8"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-        <div className="flex gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline">
-                <Filter className="h-4 w-4 mr-2" />
-                {projectFilter ? (
-                  <>Project: {getProjectName(projectFilter)}</>
-                ) : (
-                  <>All Projects</>
-                )}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem onClick={() => setProjectFilter(null)}>
-                All Projects
-              </DropdownMenuItem>
-              {projectsWithMessages.map(project => (
-                <DropdownMenuItem 
-                  key={project.id} 
-                  onClick={() => setProjectFilter(project.id)}
+    <div className="h-[calc(100vh-theme(space.16))] flex flex-col p-0 m-[-8px]"> {/* Adjust height based on layout header/padding */}
+      <div className="flex-1 grid grid-cols-1 md:grid-cols-[300px_1fr] gap-0 overflow-hidden">
+        {/* Conversation List */}
+        <div className="flex flex-col border-r bg-background overflow-y-auto"> {/* Added overflow-y-auto as fallback */}
+          <div className="p-4 border-b sticky top-0 bg-background z-10"> {/* Made header sticky */}
+            <h2 className="text-xl font-semibold">Inbox</h2>
+            {/* Maybe add search/filter later */}
+          </div>
+          {/* <ScrollArea className="flex-1"> */}
+            <nav className="flex flex-col gap-0">
+              {conversations.map((conv) => (
+                <button
+                  key={conv.id}
+                  onClick={() => setSelectedConversationId(conv.id)}
+                  className={cn(
+                    "flex items-center gap-3 p-4 border-b text-left hover:bg-muted/50",
+                    selectedConversationId === conv.id && "bg-muted"
+                  )}
                 >
-                  {project.name}
-                </DropdownMenuItem>
+                  <Avatar className="h-10 w-10">
+                    <AvatarImage src={conv.avatar} alt={conv.contactName} />
+                    <AvatarFallback>{conv.contactName.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 truncate">
+                    <p className={cn("font-medium text-sm", conv.unread > 0 && "font-bold")}>
+                      {conv.contactName}
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate">{conv.lastMessage}</p>
+                     <p className="text-xs text-muted-foreground truncate">{conv.projectName}</p>
+                  </div>
+                  <div className="text-xs text-muted-foreground self-start mt-1">{conv.timestamp}</div>
+                </button>
               ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+            </nav>
+          {/* </ScrollArea> */}
         </div>
-      </div>
-      
-      {/* Messages */}
-      <Card>
-        <CardContent className="p-0">
-          {threadPreviews.length > 0 ? (
-            <div className="divide-y">
-              {threadPreviews.map(thread => {
-                const { latestMessage, unread, messageCount, threadId } = thread;
-                const sender = getSenderInfo(latestMessage.senderId, latestMessage.senderType);
-                const project = getProjectName(latestMessage.projectId);
-                
-                return (
-                  <Link 
-                    key={threadId} 
-                    href={`/client/messages/${threadId}`}
+
+        {/* Message View */}
+        <div className="flex flex-col bg-muted/30">
+          {selectedConversation ? (
+            <>
+              <div className="flex items-center gap-3 p-4 border-b bg-background sticky top-0 z-10"> {/* Made header sticky */}
+                 <Avatar className="h-9 w-9">
+                   <AvatarImage src={selectedConversation.avatar} alt={selectedConversation.contactName} />
+                   <AvatarFallback>{selectedConversation.contactName.charAt(0)}</AvatarFallback>
+                 </Avatar>
+                <div>
+                  <h3 className="font-semibold">{selectedConversation.contactName}</h3>
+                  <p className="text-sm text-muted-foreground">Regarding: {selectedConversation.projectName}</p>
+                </div>
+                {/* Add actions like call/info here? */}
+              </div>
+
+              {/* <ScrollArea className="flex-1 p-4 space-y-4"> */}
+              <div className="flex-1 p-4 space-y-4 overflow-y-auto"> {/* Added overflow-y-auto as fallback */} 
+                {selectedMessages.map((msg) => (
+                  <div
+                    key={msg.id}
                     className={cn(
-                      "block p-4 hover:bg-muted/40 transition-colors",
-                      unread && "bg-blue-50/40"
+                      "flex max-w-[75%] flex-col gap-1",
+                      msg.incoming ? "items-start" : "items-end ml-auto"
                     )}
                   >
-                    <div className="flex gap-4">
-                      <div className="h-10 w-10 rounded-full bg-muted overflow-hidden flex-shrink-0">
-                        <Image
-                          src={sender.avatar}
-                          alt={sender.name}
-                          width={40}
-                          height={40}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                      
-                      <div className="flex-1 min-w-0">
-                        <div className="flex justify-between items-start gap-2">
-                          <div className="flex items-center gap-2">
-                            <p className={cn(
-                              "font-medium",
-                              unread && "font-semibold"
-                            )}>
-                              {latestMessage.subject}
-                            </p>
-                            {unread && (
-                              <Badge className="bg-blue-500 text-white hover:bg-blue-600">New</Badge>
-                            )}
-                          </div>
-                          <span className="text-xs text-muted-foreground whitespace-nowrap">
-                            {formatDate(latestMessage.timestamp)}
-                          </span>
-                        </div>
-                        
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                          <span className="font-medium">{sender.name}</span>
-                          <span>·</span>
-                          <span>{project}</span>
-                          {messageCount > 1 && (
-                            <>
-                              <span>·</span>
-                              <span>{messageCount} messages</span>
-                            </>
-                          )}
-                        </div>
-                        
-                        <p className="text-sm text-muted-foreground mt-1 line-clamp-1">
-                          {latestMessage.content}
-                        </p>
-                      </div>
+                    <div
+                      className={cn(
+                        "rounded-lg px-3 py-2 text-sm",
+                        msg.incoming
+                          ? "bg-background border"
+                          : "bg-primary text-primary-foreground"
+                      )}
+                    >
+                      {msg.text}
                     </div>
-                  </Link>
-                );
-              })}
-            </div>
+                    <span className="text-xs text-muted-foreground">
+                       {msg.sender} • {msg.timestamp}
+                     </span>
+                  </div>
+                ))}
+                 {/* Add loading indicator or empty state */}
+              </div>
+              {/* </ScrollArea> */}
+
+              <div className="p-4 border-t bg-background mt-auto sticky bottom-0"> {/* Made input sticky */}
+                <div className="relative">
+                  <Input
+                    placeholder="Type your message..."
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                    className="pr-12 h-10"
+                  />
+                  <Button
+                    type="submit"
+                    size="icon"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
+                    onClick={handleSendMessage}
+                    disabled={!newMessage.trim()}
+                  >
+                    <SendHorizontal className="h-4 w-4" />
+                    <span className="sr-only">Send</span>
+                  </Button>
+                </div>
+              </div>
+            </>
           ) : (
-            <div className="flex flex-col items-center justify-center py-12">
-              <MessageSquare className="h-12 w-12 text-muted-foreground/60 mb-4" />
-              <h3 className="text-lg font-medium">No messages found</h3>
-              <p className="text-muted-foreground mb-6">
-                No messages matching your search criteria.
-              </p>
-              <Button asChild>
-                <Link href="/client/messages/new">
-                  <Plus className="h-4 w-4 mr-2" /> Start New Conversation
-                </Link>
-              </Button>
+            <div className="flex flex-1 items-center justify-center">
+              <p className="text-muted-foreground">Select a conversation to start messaging.</p>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
-  );
+  )
 } 

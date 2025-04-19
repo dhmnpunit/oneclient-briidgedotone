@@ -57,6 +57,13 @@ const getTeamMemberAvatar = (memberId: string) => {
   return member ? member.avatar : '/avatars/placeholder.svg';
 };
 
+const statusVariantMap: { [key: string]: "default" | "secondary" | "destructive" | "outline" } = {
+  "In Progress": "default",
+  "Planning": "secondary",
+  "Completed": "outline", // Use outline for completed for less visual weight
+  "On Hold": "destructive", // Or a more neutral variant if preferred
+};
+
 export default function ClientProjectsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
@@ -376,7 +383,7 @@ export default function ClientProjectsPage() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <StatusBadge status={project.status} />
+                        <Badge variant={statusVariantMap[project.status] || 'secondary'}>{project.status}</Badge>
                       </TableCell>
                       <TableCell>
                         <div className={cn(
