@@ -52,7 +52,7 @@ const clientProjects: ClientProject[] = [
   },
   {
     id: "p3", title: "Brand Identity Refresh", status: "Completed", dueDate: "2024-06-30", 
-    teamMembers: [], 
+    teamMembers: ["Alice Smith", "David Williams", "Frank Miller", "Grace Wilson"], 
     progress: 100,
     description: "Complete overhaul of brand assets and guidelines.", startDate: "2024-04-15",
     tasks: [{id:"t7", title:"Logo concepts", completed: true}, {id:"t8", title:"Style guide", completed: true}, {id:"t9", title:"Asset delivery", completed: true}],
