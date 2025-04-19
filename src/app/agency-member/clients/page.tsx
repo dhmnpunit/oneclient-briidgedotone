@@ -12,126 +12,35 @@ import {
   Eye,
   Edit,
   PlusCircle,
-  Trash2
+  Trash2,
+  ClipboardCheckIcon
 } from "lucide-react";
 import { 
   UserIcon,
   ShieldCheckIcon,
   UserGroupIcon,
-  CurrencyDollarIcon
+  BriefcaseIcon
 } from "@heroicons/react/24/outline";
 import Avatar from "boring-avatars";
-import { mockAgencyMembers } from "@/lib/mock-data";
+import { mockAgencyMembers, mockClients, Client as MockClient } from "@/lib/mock-data";
 
-// Define client data structure
-interface Client {
-  id: string;
-  name: string;
-  company: string;
-  email: string;
-  phone: string;
-  status: "Active" | "Inactive" | "Pending";
-  projects: number;
-  joinedDate: string;
-  avatar: string;
-  avatarColors: string[];
-  revenue: number;
-}
-
-// Mock data for clients
-const initialClientsData: Client[] = [
-  {
-    id: "c1",
-    name: "Ahmet Yilmaz",
-    company: "Tech Solutions Inc.",
-    email: "ahmet@techsolutions.com",
-    phone: "+90 555 123 4567",
-    status: "Active",
-    projects: 5,
-    joinedDate: "Feb 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Ahmet Yilmaz`,
-    avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"],
-    revenue: 3500
-  },
-  {
-    id: "c2",
-    name: "Zeynep Ozturk",
-    company: "Digital Marketing Co.",
-    email: "zeynep@digitalmarketing.com",
-    phone: "+90 555 234 5678",
-    status: "Active",
-    projects: 3,
-    joinedDate: "Apr 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Zeynep Ozturk`,
-    avatarColors: ["#A0B9C6", "#7A9CA5", "#6C7E8E", "#4B5A72", "#324267"],
-    revenue: 2000
-  },
-  {
-    id: "c3",
-    name: "Mehmet Kaya",
-    company: "Innovate Solutions",
-    email: "mehmet@innovate.com",
-    phone: "+90 555 345 6789",
-    status: "Inactive",
-    projects: 2,
-    joinedDate: "Jun 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Mehmet Kaya`,
-    avatarColors: ["#F5BB9C", "#EE9480", "#EB6877", "#D83F87", "#A91CF0"],
-    revenue: 1500
-  },
-  {
-    id: "c4",
-    name: "Ayse Demir",
-    company: "Creative Designs",
-    email: "ayse@creativedesigns.com",
-    phone: "+90 555 456 7890",
-    status: "Pending",
-    projects: 1,
-    joinedDate: "Aug 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Ayse Demir`,
-    avatarColors: ["#5E7CE2", "#72A1ED", "#7CCAED", "#92F2DA", "#B8F7D4"],
-    revenue: 500
-  },
-  {
-    id: "c5",
-    name: "Mustafa Celik",
-    company: "Global Enterprises",
-    email: "mustafa@global.com",
-    phone: "+90 555 567 8901",
-    status: "Active",
-    projects: 4,
-    joinedDate: "Oct 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Mustafa Celik`,
-    avatarColors: ["#6FD08C", "#A2E665", "#CAF7CE", "#E2F6D3", "#F9F7D3"],
-    revenue: 4000
-  },
-  {
-    id: "c6",
-    name: "Elif Yildiz",
-    company: "Smart Solutions",
-    email: "elif@smartsolutions.com",
-    phone: "+90 555 678 9012",
-    status: "Active",
-    projects: 2,
-    joinedDate: "Dec 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Elif Yildiz`,
-    avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"],
-    revenue: 1000
-  }
-];
+// Use Client type from mock data
+type Client = MockClient;
 
 export default function ClientsPage() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [slidePanelOpen, setSlidePanelOpen] = useState(false);
   const [clientDetailPanelOpen, setClientDetailPanelOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-  const [clientsData, setClientsData] = useState<Client[]>(initialClientsData);
-  const [newClient, setNewClient] = useState<Partial<Client>>({
+  // Use mockClients from import as the source
+  const [clientsData, setClientsData] = useState<Client[]>(mockClients); 
+  const [newClient, setNewClient] = useState<Partial<Omit<Client, 'id' | 'joinedDate' | 'lastActivity' | 'avatar'>>>({
     name: "",
     company: "",
     email: "",
-    phone: "",
-    status: "Pending"
+    status: "active",
+    totalProjects: 0,
+    activeProjects: 0
   });
   
   // Define a set of color palettes for avatars
@@ -150,38 +59,31 @@ export default function ClientsPage() {
 
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
-  // Calculate stats
-  const totalClients = clientsData.length;
-  const maxClients = 10; // Maximum allowed clients
-  const totalRevenue = 12500; // Placeholder for total revenue
-  const teamMembers = 4; // Number of team members
-  const clientsPerMember = (totalClients / teamMembers).toFixed(1); // Clients per member ratio
+  // --- Get assigned client IDs --- 
+  const currentMember = mockAgencyMembers[0]; 
+  const assignedClientIds = currentMember?.clientIds || []; 
+  // -----------------------------
 
-  // --- Corrected: Get current member and their assigned client IDs using `clientIds` --- 
-  const currentMember = mockAgencyMembers[0]; // Assuming we use the first mock member
-  // Fallback to empty array if clientIds doesn't exist
-  const assignedClientIds = currentMember?.clientIds || []; // Using existing `clientIds` field
-  // -----------------------------------------------------------
-
-  // --- Modified: Filter clients based *only* on assignment first --- 
+  // --- Filter SHARED clients based on assignment --- 
   const assignedClients = clientsData.filter(client => assignedClientIds.includes(client.id));
-  // ------------------------------------------------------------------
+  // --------------------------------------------------
 
   // --- Now filter the assigned clients by status --- 
   const filteredClients = assignedClients.filter(client => {
-    const matchesStatus = statusFilter === "All" || client.status === statusFilter;
+    // Adjust status check based on the imported Client type's status values
+    const statusString = client.status as string; // Cast if needed
+    const matchesStatus = statusFilter === "All" || statusString.toLowerCase() === statusFilter.toLowerCase();
     return matchesStatus;
   });
   // -------------------------------------------------
 
   // --- Calculate stats based on assigned clients --- 
   const totalAssignedClients = assignedClients.length;
-  const activeAssignedClients = assignedClients.filter(c => c.status === 'Active').length;
-  const totalAssignedRevenue = assignedClients.reduce((sum, client) => sum + client.revenue, 0);
-  // Calculate per member based on assigned clients for this member
-  // This assumes teamMembers represents the whole agency, maybe it should be 1?
-  // For now, let's keep the original calculation, but be aware it might be misleading
-  const clientsPerMemberAssigned = teamMembers > 0 ? (totalAssignedClients / teamMembers).toFixed(1) : 0;
+  const activeAssignedClientsCount = assignedClients.filter(c => c.status === 'active').length;
+  const totalAssignedProjects = assignedClients.reduce((sum, client) => sum + (client.totalProjects || 0), 0); 
+  const activeAssignedProjects = assignedClients
+    .filter(c => c.status === 'active')
+    .reduce((sum, client) => sum + (client.activeProjects || 0), 0); 
   // ----------------------------------------------------
 
   // Handler functions for client interactions
@@ -191,21 +93,22 @@ export default function ClientsPage() {
   };
 
   const handleEditClient = (client: Client) => {
-    // Placeholder function for handling client editing
     console.log("Edit client:", client.id);
+    // TODO: Adapt edit logic if Client structure differs
   };
 
   const handleAddClientClick = () => {
     setSlidePanelOpen(true);
-    // Generate a new random color palette for the avatar
-    setAvatarPalette(avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]);
+    // TODO: Adapt add form if Client structure differs
+    // setAvatarPalette(...); // Keep if avatar generation is still used
   };
 
   const handleClosePanel = () => {
     setSlidePanelOpen(false);
+    setClientDetailPanelOpen(false); // Ensure both panels can be closed
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setNewClient(prev => ({
       ...prev,
@@ -215,41 +118,32 @@ export default function ClientsPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Create a new client with a generated ID
+    // TODO: Adapt client creation logic based on the imported Client type structure
+    /* 
     const newClientComplete: Client = {
       id: `c${clientsData.length + 1}`,
       name: newClient.name || "",
       company: newClient.company || "",
       email: newClient.email || "",
-      phone: newClient.phone || "",
-      status: newClient.status as "Active" | "Inactive" | "Pending" || "Pending",
-      projects: 0,
-      joinedDate: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
-      avatar: "",  // We'll render the avatar directly using the component
-      avatarColors: [...avatarPalette], // Store the color palette
-      revenue: 0 // Assuming default revenue
+      status: newClient.status || "active",
+      // Add other required fields from imported Client type, maybe assign default values
+      totalProjects: 0,
+      activeProjects: 0,
+      joinedDate: new Date(),
+      lastActivity: new Date(),
+      avatar: "", // Or generate one
     };
-    
-    // Add the new client to the clients array
     setClientsData(prev => [...prev, newClientComplete]);
-    
-    // Reset form and close panel
-    setNewClient({
-      name: "",
-      company: "",
-      email: "",
-      phone: "",
-      status: "Pending"
-    });
+    */
+    console.log("Add client submit needs adapting to new Client type", newClient);
+    setNewClient({ name: "", company: "", email: "", status: "active", totalProjects: 0, activeProjects: 0 });
     setSlidePanelOpen(false);
-    
-    // Generate a new palette for the next client
-    setAvatarPalette(avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]);
+    // setAvatarPalette(...); // Keep if needed
   };
 
   const handleDeleteClient = (client: Client) => {
     if (confirm(`Are you sure you want to delete ${client.name}?`)) {
+      // Note: This only removes from local state, not the actual mock source file
       setClientsData(prev => prev.filter(c => c.id !== client.id));
     }
   };
@@ -296,7 +190,7 @@ export default function ClientsPage() {
               <ChevronDown className="h-4 w-4 ml-2" />
             </Button>
             <div className="absolute top-full mt-1 z-10 bg-white border border-gray-200 rounded-md shadow-lg py-1 hidden">
-              {["All", "Active", "Inactive", "Pending"].map((status) => (
+              {["All", "Active", "Inactive"].map((status) => (
                 <div
                   key={status}
                   className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer"
@@ -326,7 +220,7 @@ export default function ClientsPage() {
 
       {/* Stats and table container */}
       <div className="mb-6">
-        {/* Quick Stats - Modified to use assigned client stats */}
+        {/* Quick Stats - Modified cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
             <div className="flex items-center justify-between">
@@ -338,53 +232,50 @@ export default function ClientsPage() {
                 <UserIcon className="w-6 h-6 text-[#333333]" />
               </div>
             </div>
-            <div className="mt-2 flex items-center text-xs text-[#707070]">
-              <span className="bg-blue-50 text-blue-700 px-2 py-1 rounded-full border border-blue-100">{maxClients - totalAssignedClients} slots left</span>
-            </div>
           </div>
           
           <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-[#707070]">Active Clients (Assigned)</p>
-                <p className="text-2xl font-medium text-[#333333]">{activeAssignedClients}</p>
+                <p className="text-2xl font-medium text-[#333333]">{activeAssignedClientsCount}</p>
               </div>
               <div className="bg-[#F5F5F5] p-3 rounded-full">
                 <ShieldCheckIcon className="w-6 h-6 text-[#333333]" />
               </div>
             </div>
             <div className="mt-2 flex items-center text-xs text-[#707070]">
-              <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">{activeAssignedClients} of {totalAssignedClients} clients</span>
+              <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">{activeAssignedClientsCount} of {totalAssignedClients} clients</span>
             </div>
           </div>
           
           <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-[#707070]">Clients per Member</p>
-                <p className="text-2xl font-medium text-[#333333]">{clientsPerMemberAssigned}</p>
+                <p className="text-sm text-[#707070]">Total Assigned Projects</p>
+                <p className="text-2xl font-medium text-[#333333]">{totalAssignedProjects}</p>
               </div>
               <div className="bg-[#F5F5F5] p-3 rounded-full">
-                <UserGroupIcon className="w-6 h-6 text-[#333333]" />
+                <BriefcaseIcon className="w-6 h-6 text-[#333333]" />
               </div>
             </div>
             <div className="mt-2 flex items-center text-xs text-[#707070]">
-              <span className="bg-purple-50 text-purple-700 px-2 py-1 rounded-full border border-purple-100">{teamMembers} team members</span>
+              <span className="bg-purple-50 text-purple-700 px-2 py-1 rounded-full border border-purple-100">Across {totalAssignedClients} clients</span>
             </div>
           </div>
           
           <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-[#707070]">Total Revenue (Assigned)</p>
-                <p className="text-2xl font-medium text-[#333333]">${totalAssignedRevenue.toLocaleString()}</p>
+                <p className="text-sm text-[#707070]">Active Projects (Assigned)</p>
+                <p className="text-2xl font-medium text-[#333333]">{activeAssignedProjects}</p>
               </div>
               <div className="bg-[#F5F5F5] p-3 rounded-full">
-                <CurrencyDollarIcon className="w-6 h-6 text-[#333333]" />
+                <ClipboardCheckIcon className="w-6 h-6 text-[#333333]" />
               </div>
             </div>
             <div className="mt-2 flex items-center text-xs text-[#707070]">
-              <span className="bg-amber-50 text-amber-700 px-2 py-1 rounded-full border border-amber-100">From {totalAssignedClients} clients</span>
+              <span className="bg-amber-50 text-amber-700 px-2 py-1 rounded-full border border-amber-100">From {activeAssignedClientsCount} active clients</span>
             </div>
           </div>
         </div>
@@ -414,7 +305,7 @@ export default function ClientsPage() {
                           <Avatar 
                             name={client.name}
                             variant="beam"
-                            colors={client.avatarColors}
+                            colors={avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]}
                             size={40}
                           />
                         </div>
@@ -425,14 +316,14 @@ export default function ClientsPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">{client.company}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">{client.projects}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">{client.joinedDate}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">{client.activeProjects} / {client.totalProjects}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">
+                      {client.joinedDate ? new Date(client.joinedDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'N/A'}
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`px-2 py-1 text-xs rounded-full ${
-                        client.status === 'Active' 
+                        client.status === 'active' 
                           ? 'bg-green-100 text-green-800' 
-                          : client.status === 'Pending'
-                          ? 'bg-yellow-100 text-yellow-800'
                           : 'bg-gray-100 text-gray-800'
                       }`}>
                         {client.status}
@@ -614,9 +505,8 @@ export default function ClientsPage() {
                       onChange={handleInputChange}
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
                     >
-                      <option value="Active">Active</option>
-                      <option value="Inactive">Inactive</option>
-                      <option value="Pending">Pending</option>
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
                     </select>
                   </div>
                 </div>
@@ -638,23 +528,6 @@ export default function ClientsPage() {
                       id="email"
                       name="email"
                       value={newClient.email}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      required
-                    />
-                  </div>
-                </div>
-                
-                <div className="py-2 flex items-center">
-                  <label htmlFor="phone" className="w-1/3 text-sm text-gray-500">
-                    Phone
-                  </label>
-                  <div className="w-2/3">
-                    <input
-                      type="tel"
-                      id="phone"
-                      name="phone"
-                      value={newClient.phone}
                       onChange={handleInputChange}
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
                       required
@@ -695,7 +568,7 @@ export default function ClientsPage() {
                   <Avatar 
                     name={selectedClient.name}
                     variant="beam"
-                    colors={selectedClient.avatarColors}
+                    colors={avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]}
                     size={96}
                   />
                 </div>
@@ -704,10 +577,8 @@ export default function ClientsPage() {
                 
                 <div className="mt-2">
                   <span className={`px-3 py-1 text-sm rounded-full ${
-                    selectedClient.status === 'Active' 
+                    selectedClient.status === 'active' 
                       ? 'bg-green-100 text-green-800' 
-                      : selectedClient.status === 'Pending'
-                      ? 'bg-yellow-100 text-yellow-800'
                       : 'bg-gray-100 text-gray-800'
                   }`}>
                     {selectedClient.status}
@@ -724,10 +595,6 @@ export default function ClientsPage() {
                     <span className="w-1/3 text-sm text-gray-500">Email</span>
                     <span className="w-2/3 text-sm font-medium">{selectedClient.email}</span>
                   </div>
-                  <div className="py-2 flex">
-                    <span className="w-1/3 text-sm text-gray-500">Phone</span>
-                    <span className="w-2/3 text-sm font-medium">{selectedClient.phone}</span>
-                  </div>
                 </div>
               </div>
               
@@ -741,11 +608,13 @@ export default function ClientsPage() {
                   </div>
                   <div className="py-2 flex">
                     <span className="w-1/3 text-sm text-gray-500">Date Joined</span>
-                    <span className="w-2/3 text-sm font-medium">{selectedClient.joinedDate}</span>
+                    <span className="w-2/3 text-sm font-medium">
+                      {selectedClient.joinedDate ? new Date(selectedClient.joinedDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'N/A'}
+                    </span>
                   </div>
                   <div className="py-2 flex">
                     <span className="w-1/3 text-sm text-gray-500">Projects</span>
-                    <span className="w-2/3 text-sm font-medium">{selectedClient.projects} active projects</span>
+                    <span className="w-2/3 text-sm font-medium">{selectedClient.activeProjects} active projects</span>
                   </div>
                 </div>
               </div>

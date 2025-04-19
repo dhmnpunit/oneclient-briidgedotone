@@ -26,136 +26,10 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { mockAgencyMembers, mockClients, mockProjects, Project as MockProject } from "@/lib/mock-data";
 
-// Define types
-interface Project {
-  id: string;
-  title: string;
-  client: string;
-  status: 'Planned' | 'In Progress' | 'Completed' | 'On Hold';
-  dueDate: string;
-  teamMembers: string[];
-  progress: number;
-  description: string;
-  startDate: string;
-  tasks: Task[];
-}
-
-interface Task {
-  id: string;
-  title: string;
-  completed: boolean;
-}
-
-// Mock projects data
-const projects: Project[] = [
-  {
-    id: "1",
-    title: "Website Redesign",
-    client: "Acme Corp",
-    status: "In Progress",
-    dueDate: "2023-12-15",
-    teamMembers: ["1", "2", "3"],
-    progress: 75,
-    description: "Complete redesign of the corporate website with new branding guidelines and improved user experience.",
-    startDate: "2023-09-01",
-    tasks: [
-      { id: "t1", title: "Wireframing", completed: true },
-      { id: "t2", title: "Design System", completed: true },
-      { id: "t3", title: "Homepage Development", completed: false },
-      { id: "t4", title: "Responsive Testing", completed: false }
-    ]
-  },
-  {
-    id: "2",
-    title: "Mobile App Development",
-    client: "TechStart",
-    status: "In Progress",
-    dueDate: "2024-01-30",
-    teamMembers: ["4", "5", "6"],
-    progress: 40,
-    description: "Cross-platform mobile application for customer engagement and retention.",
-    startDate: "2023-10-15",
-    tasks: [
-      { id: "t5", title: "UI/UX Design", completed: true },
-      { id: "t6", title: "Frontend Development", completed: true },
-      { id: "t7", title: "Backend Integration", completed: false },
-      { id: "t8", title: "Authentication System", completed: false },
-      { id: "t9", title: "Testing & Deployment", completed: false }
-    ]
-  },
-  {
-    id: "3",
-    title: "Brand Identity Package",
-    client: "GreenLife",
-    status: "Completed",
-    dueDate: "2023-11-10",
-    teamMembers: ["1", "2"],
-    progress: 100,
-    description: "Complete branding package including logo design, style guides, and brand assets.",
-    startDate: "2023-08-15",
-    tasks: [
-      { id: "t10", title: "Logo Design", completed: true },
-      { id: "t11", title: "Brand Guidelines", completed: true },
-      { id: "t12", title: "Visual Assets", completed: true },
-      { id: "t13", title: "Brand Implementation", completed: true }
-    ]
-  },
-  {
-    id: "4",
-    title: "Marketing Campaign",
-    client: "InnovateTech",
-    status: "Planned",
-    dueDate: "2024-02-28",
-    teamMembers: ["5", "6"],
-    progress: 0,
-    description: "Q4 marketing campaign for product launch across all channels.",
-    startDate: "2024-01-15",
-    tasks: [
-      { id: "t14", title: "Campaign Strategy", completed: false },
-      { id: "t15", title: "Content Creation", completed: false },
-      { id: "t16", title: "Media Planning", completed: false },
-      { id: "t17", title: "Performance Analytics", completed: false }
-    ]
-  },
-  {
-    id: "5",
-    title: "E-commerce Platform",
-    client: "FashionForward",
-    status: "In Progress",
-    dueDate: "2024-03-15",
-    teamMembers: ["3", "4", "1"],
-    progress: 60,
-    description: "Custom e-commerce solution with inventory management system.",
-    startDate: "2023-11-01",
-    tasks: [
-      { id: "t18", title: "Platform Architecture", completed: true },
-      { id: "t19", title: "Frontend Development", completed: true },
-      { id: "t20", title: "Payment Integration", completed: true },
-      { id: "t21", title: "Inventory System", completed: false },
-      { id: "t22", title: "User Testing", completed: false },
-      { id: "t23", title: "Launch Preparation", completed: false }
-    ]
-  },
-  {
-    id: "6",
-    title: "Annual Report Design",
-    client: "Global Finance",
-    status: "On Hold",
-    dueDate: "2024-01-20",
-    teamMembers: ["2"],
-    progress: 20,
-    description: "Design and layout of annual report for investors and stakeholders.",
-    startDate: "2023-12-01",
-    tasks: [
-      { id: "t24", title: "Content Analysis", completed: true },
-      { id: "t25", title: "Design Concept", completed: false },
-      { id: "t26", title: "Layout Development", completed: false },
-      { id: "t27", title: "Data Visualization", completed: false },
-      { id: "t28", title: "Final Delivery", completed: false }
-    ]
-  }
-];
+// Use Project type from mock data
+type Project = MockProject;
 
 // Status Badge Component
 interface StatusBadgeProps {
@@ -165,13 +39,11 @@ interface StatusBadgeProps {
 const StatusBadge = ({ status }: StatusBadgeProps) => {
   const getStatusStyles = () => {
     switch (status) {
-      case "In Progress":
+      case "in-progress":
         return "bg-blue-100 text-blue-800";
-      case "Completed":
+      case "completed":
         return "bg-green-100 text-green-800";
-      case "On Hold":
-        return "bg-amber-100 text-amber-800";
-      case "Planned":
+      case "not-started":
         return "bg-purple-100 text-purple-800";
       default:
         return "bg-gray-100 text-gray-800";
@@ -240,21 +112,40 @@ export default function ProjectsPage() {
   const [slidePanelOpen, setSlidePanelOpen] = useState(false);
   const [projectDetailPanelOpen, setProjectDetailPanelOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [newProject, setNewProject] = useState<Partial<Project>>({
-    title: "",
-    client: "",
-    status: "Planned",
-    dueDate: "",
-    teamMembers: [],
-    progress: 0,
+  const [newProject, setNewProject] = useState<Partial<Omit<Project, 'id' | 'startDate' | 'dueDate'>>>({ 
+    name: "",
+    clientId: "",
     description: "",
-    startDate: new Date().toISOString().split('T')[0]
+    assignedToId: "",
+    status: "not-started",
+    budget: 0,
+    category: "web",
   });
   
-  // Filter projects based on status
-  const filteredProjects = statusFilter === "all" 
-    ? projects 
-    : projects.filter(project => project.status === statusFilter);
+  // --- Get assigned client IDs --- 
+  const currentMember = mockAgencyMembers[0];
+  const assignedClientIds = currentMember?.clientIds || [];
+  // ----------------------------------------------------
+
+  // --- Filter SHARED mockProjects based on assigned client IDs and status --- 
+  const assignedProjects = mockProjects.filter(project => {
+    const isAssigned = assignedClientIds.includes(project.clientId);
+    return isAssigned;
+  });
+
+  const filteredProjects = assignedProjects.filter(project => {
+    const projectStatus = project.status || "not-started";
+    const matchesStatus = statusFilter === "all" || projectStatus.toLowerCase().replace('-', '') === statusFilter.toLowerCase().replace('-', '');
+    return matchesStatus;
+  });
+  // --------------------------------------------------------------
+  
+  // --- Calculate stats based on ASSIGNED projects --- 
+  const totalAssignedProjects = assignedProjects.length;
+  const inProgressAssigned = assignedProjects.filter(p => p.status === 'in-progress').length;
+  const completedAssigned = assignedProjects.filter(p => p.status === 'completed').length;
+  const avgCompletionAssigned = 0;
+  // --------------------------------------------------
   
   const handleOpenProjectDetail = (project: Project) => {
     setSelectedProject(project);
@@ -267,50 +158,40 @@ export default function ProjectsPage() {
 
   const handleClosePanel = () => {
     setSlidePanelOpen(false);
+    setProjectDetailPanelOpen(false);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setNewProject(prev => ({
       ...prev,
-      [name]: value
+      [name]: name === 'budget' ? parseFloat(value) || 0 : value
     }));
   };
 
-  const handleStatusChange = (status: 'Planned' | 'In Progress' | 'Completed' | 'On Hold') => {
+  const handleStatusChange = (status: 'completed' | 'in-progress' | 'not-started') => {
     setNewProject(prev => ({ ...prev, status }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Create a new project with a generated ID
     const newProjectComplete: Project = {
-      id: `p${projects.length + 1}`,
-      title: newProject.title || "",
-      client: newProject.client || "",
-      status: newProject.status || "Planned",
-      dueDate: newProject.dueDate || new Date().toISOString().split('T')[0],
-      teamMembers: [],
-      progress: 0,
+      id: `p${mockProjects.length + 1}${Date.now()}`,
+      name: newProject.name || "",
       description: newProject.description || "",
-      startDate: newProject.startDate || new Date().toISOString().split('T')[0],
-      tasks: []
+      clientId: newProject.clientId || "",
+      assignedToId: newProject.assignedToId || "",
+      status: newProject.status || "not-started",
+      startDate: new Date(),
+      dueDate: new Date(),
+      budget: newProject.budget || 0,
+      category: newProject.category || "web",
     };
     
-    // In a real app, you would add the new project to the projects array
-    console.log("New project created:", newProjectComplete);
-    
-    // Reset form and close panel
-    setNewProject({
-      title: "",
-      client: "",
-      status: "Planned",
-      dueDate: "",
-      teamMembers: [],
-      progress: 0,
-      description: "",
-      startDate: new Date().toISOString().split('T')[0]
+    console.log("New project created (local state):", newProjectComplete);
+    setNewProject({ 
+      name: "", clientId: "", description: "", assignedToId: "", 
+      status: "not-started", budget: 0, category: "web" 
     });
     setSlidePanelOpen(false);
   };
@@ -335,10 +216,9 @@ export default function ProjectsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Projects</SelectItem>
-              <SelectItem value="In Progress">In Progress</SelectItem>
-              <SelectItem value="Completed">Completed</SelectItem>
-              <SelectItem value="On Hold">On Hold</SelectItem>
-              <SelectItem value="Planned">Planned</SelectItem>
+              <SelectItem value="in-progress">In Progress</SelectItem>
+              <SelectItem value="completed">Completed</SelectItem>
+              <SelectItem value="not-started">Not Started</SelectItem>
             </SelectContent>
           </Select>
           <Button variant="outline">
@@ -352,28 +232,27 @@ export default function ProjectsPage() {
         </div>
       </div>
 
-      {/* Project statistics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="bg-white p-4 rounded-lg border border-gray-200">
-          <p className="text-sm text-gray-500 mb-1">Total Projects</p>
-          <p className="text-2xl font-semibold text-[#444]">{projects.length}</p>
+          <p className="text-sm text-gray-500 mb-1">Total Projects (Assigned)</p>
+          <p className="text-2xl font-semibold text-[#444]">{totalAssignedProjects}</p>
         </div>
         <div className="bg-white p-4 rounded-lg border border-gray-200">
-          <p className="text-sm text-gray-500 mb-1">In Progress</p>
+          <p className="text-sm text-gray-500 mb-1">In Progress (Assigned)</p>
           <p className="text-2xl font-semibold text-[#444]">
-            {projects.filter(p => p.status === 'In Progress').length}
+            {inProgressAssigned}
           </p>
         </div>
         <div className="bg-white p-4 rounded-lg border border-gray-200">
-          <p className="text-sm text-gray-500 mb-1">Completed</p>
+          <p className="text-sm text-gray-500 mb-1">Completed (Assigned)</p>
           <p className="text-2xl font-semibold text-[#444]">
-            {projects.filter(p => p.status === 'Completed').length}
+            {completedAssigned}
           </p>
         </div>
         <div className="bg-white p-4 rounded-lg border border-gray-200">
-          <p className="text-sm text-gray-500 mb-1">Avg. Completion</p>
+          <p className="text-sm text-gray-500 mb-1">Avg. Completion (Assigned)</p>
           <p className="text-2xl font-semibold text-[#444]">
-            {Math.round(projects.reduce((sum, p) => sum + p.progress, 0) / projects.length)}%
+             N/A
           </p>
         </div>
       </div>
@@ -398,7 +277,7 @@ export default function ProjectsPage() {
                 Team
               </th>
               <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Progress
+                Budget
               </th>
               <th scope="col" className="relative px-6 py-3">
                 <span className="sr-only">Actions</span>
@@ -406,21 +285,21 @@ export default function ProjectsPage() {
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-          {filteredProjects.map((project) => (
+          {filteredProjects.map((project) => {
+            const clientName = mockClients.find(c => c.id === project.clientId)?.name || project.clientId;
+            const memberName = mockAgencyMembers.find(m => m.id === project.assignedToId)?.name || project.assignedToId;
+
+            return (
               <tr 
-              key={project.id}
+                key={project.id}
                 className="hover:bg-gray-50 cursor-pointer"
                 onClick={() => handleOpenProjectDetail(project)}
               >
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex items-center">
-                    <div>
-                      <div className="text-sm font-medium text-gray-900">{project.title}</div>
-                    </div>
-                  </div>
+                  <div className="text-sm font-medium text-gray-900">{project.name}</div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {project.client}
+                  {clientName}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <StatusBadge status={project.status} />
@@ -433,15 +312,15 @@ export default function ProjectsPage() {
                   })}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <TeamAvatars members={project.teamMembers} />
+                  {memberName}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <ProgressBar percentage={project.progress} />
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  ${project.budget?.toLocaleString() || 'N/A'}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   <button 
                     onClick={(e) => {
-                      e.stopPropagation(); // Prevent triggering the row's onClick
+                      e.stopPropagation();
                       handleOpenProjectDetail(project);
                     }}
                     className="text-gray-400 hover:text-gray-500"
@@ -450,21 +329,24 @@ export default function ProjectsPage() {
                   </button>
                 </td>
               </tr>
-            ))}
+            )}
+          )}
           </tbody>
         </table>
+        {filteredProjects.length === 0 && (
+          <div className="text-center py-12">
+            <p className="text-gray-500">No assigned projects found matching criteria.</p>
+          </div>
+        )}
       </div>
 
-      {/* Add Project Slide Panel */}
       <div 
         className={`fixed top-0 right-0 w-full md:w-[550px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
           slidePanelOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         <div className="h-full flex flex-col">
-          {/* Fixed Header */}
           <div className="px-6 py-6 border-b border-gray-200 bg-gradient-to-r from-indigo-50 via-blue-50 to-indigo-100">
-            {/* Close overlay when clicking outside on mobile */}
             <button 
               onClick={handleClosePanel} 
               className="absolute top-4 left-4 md:hidden text-gray-500 hover:text-gray-700"
@@ -486,26 +368,24 @@ export default function ProjectsPage() {
                 </div>
               </div>
               
-              {newProject.client && (
+              {newProject.clientId && (
                 <div className="flex items-center mt-1 mb-2">
                   <div className="flex items-center">
                     <Avatar className="h-9 w-9 mr-2 border border-gray-200 bg-white">
-                      <AvatarImage src={getClientAvatar(newProject.client)} alt={newProject.client} />
+                      <AvatarImage src={getClientAvatar(newProject.clientId)} alt={newProject.clientId} />
                       <AvatarFallback className="bg-blue-100 text-blue-600">
                         <Building className="h-4 w-4" />
                       </AvatarFallback>
                     </Avatar>
-                    <span className="text-sm font-medium text-gray-700">{newProject.client}</span>
+                    <span className="text-sm font-medium text-gray-700">{newProject.clientId}</span>
                   </div>
                 </div>
               )}
             </div>
           </div>
           
-          {/* Scrollable Content */}
           <div className="flex-1 overflow-y-auto p-6 pb-24">
             <form id="newProjectForm" onSubmit={handleSubmit} className="space-y-8">
-              {/* Project Information */}
               <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
                 <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
                   <h4 className="text-sm font-semibold text-gray-700 flex items-center">
@@ -516,15 +396,15 @@ export default function ProjectsPage() {
                 
                 <div className="p-4 divide-y divide-gray-100">
                   <div className="py-3 flex items-center">
-                    <Label htmlFor="title" className="w-1/3 text-sm text-gray-500">
+                    <Label htmlFor="name" className="w-1/3 text-sm text-gray-500">
                       Project Name
                     </Label>
                     <div className="w-2/3">
                       <Input
                         type="text"
-                        id="title"
-                        name="title"
-                        value={newProject.title}
+                        id="name"
+                        name="name"
+                        value={newProject.name}
                         onChange={handleInputChange}
                         className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
                         required
@@ -533,15 +413,15 @@ export default function ProjectsPage() {
                   </div>
                   
                   <div className="py-3 flex items-center">
-                    <Label htmlFor="client" className="w-1/3 text-sm text-gray-500">
+                    <Label htmlFor="clientId" className="w-1/3 text-sm text-gray-500">
                       Client
                     </Label>
                     <div className="w-2/3">
                       <Input
                         type="text"
-                        id="client"
-                        name="client"
-                        value={newProject.client}
+                        id="clientId"
+                        name="clientId"
+                        value={newProject.clientId}
                         onChange={handleInputChange}
                         className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
                         required
@@ -559,10 +439,9 @@ export default function ProjectsPage() {
                           <SelectValue placeholder="Select status" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Planned">Planned</SelectItem>
-                          <SelectItem value="In Progress">In Progress</SelectItem>
-                          <SelectItem value="On Hold">On Hold</SelectItem>
-                          <SelectItem value="Completed">Completed</SelectItem>
+                          <SelectItem value="completed">Completed</SelectItem>
+                          <SelectItem value="in-progress">In Progress</SelectItem>
+                          <SelectItem value="not-started">Not Started</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -586,7 +465,6 @@ export default function ProjectsPage() {
                 </div>
               </div>
               
-              {/* Project Timeline */}
               <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
                 <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
                   <h4 className="text-sm font-semibold text-gray-700 flex items-center">
@@ -633,7 +511,6 @@ export default function ProjectsPage() {
             </form>
           </div>
           
-          {/* Fixed Footer */}
           <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-4 flex gap-4">
             <Button 
               variant="outline" 
@@ -655,7 +532,6 @@ export default function ProjectsPage() {
         </div>
       </div>
 
-      {/* Project Details Slide Panel */}
       <div 
         className={`fixed top-0 right-0 w-full md:w-[550px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
           projectDetailPanelOpen ? 'translate-x-0' : 'translate-x-full'
@@ -663,9 +539,7 @@ export default function ProjectsPage() {
       >
         {selectedProject && (
           <div className="h-full flex flex-col">
-            {/* Fixed Header */}
             <div className="px-6 py-6 border-b border-gray-200 bg-gradient-to-r from-indigo-50 via-blue-50 to-indigo-100">
-              {/* Close overlay when clicking outside on mobile */}
               <button 
                 onClick={() => setProjectDetailPanelOpen(false)} 
                 className="absolute top-4 left-4 md:hidden text-gray-500 hover:text-gray-700"
@@ -675,7 +549,7 @@ export default function ProjectsPage() {
               
               <div className="flex flex-col gap-4">
                 <div className="flex justify-between items-start">
-                  <h3 className="text-xl font-bold text-gray-900">{selectedProject.title}</h3>
+                  <h3 className="text-xl font-bold text-gray-900">{selectedProject.name}</h3>
                   <div className="flex items-center space-x-2">
                     <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100">
                       <PencilSquareIcon className="h-5 w-5" />
@@ -690,33 +564,28 @@ export default function ProjectsPage() {
                 </div>
                 
                 <div className="flex items-center mt-1 mb-2">
-                        <div className="flex items-center">
+                  <div className="flex items-center">
                     <Avatar className="h-9 w-9 mr-2 border border-gray-200 bg-white">
-                      <AvatarImage src={getClientAvatar(selectedProject.client)} alt={selectedProject.client} />
+                      <AvatarImage src={getClientAvatar(selectedProject.clientId)} alt={selectedProject.clientId} />
                       <AvatarFallback className="bg-blue-100 text-blue-600">
                         <Building className="h-4 w-4" />
-                              </AvatarFallback>
-                            </Avatar>
-                    <span className="text-sm font-medium text-gray-700">{selectedProject.client}</span>
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="text-sm font-medium text-gray-700">{selectedProject.clientId}</span>
                   </div>
                 </div>
                 
                 <div className="flex justify-between items-center">
                   <StatusBadge status={selectedProject.status} />
-                  <span className="text-sm text-gray-500">
-                    {selectedProject.progress}% Complete
-                  </span>
                 </div>
                 
                 <div className="w-full mt-1">
-                  <Progress value={selectedProject.progress} className="h-2" />
+                  <Progress value={0} className="h-2" />
                 </div>
               </div>
             </div>
             
-            {/* Scrollable Content */}
             <div className="flex-1 overflow-y-auto p-6 pb-24">
-              {/* Tabs for project information */}
               <Tabs defaultValue="details" variant="folder" className="w-full">
                 <TabsList className="w-full mb-4">
                   <TabsTrigger value="details" className="flex items-center flex-1">
@@ -737,9 +606,7 @@ export default function ProjectsPage() {
                   </TabsTrigger>
                 </TabsList>
                 
-                {/* Details tab content */}
                 <TabsContent value="details" className="space-y-4">
-                  {/* Project description */}
                   <div className="bg-white rounded-lg p-4 mb-4 border border-gray-200">
                     <h4 className="text-sm font-medium text-gray-700 mb-2">Description</h4>
                     <p className="text-sm text-gray-600">
@@ -747,7 +614,6 @@ export default function ProjectsPage() {
                     </p>
                   </div>
 
-                  {/* Project details */}
                   <div className="bg-white rounded-lg p-4 mb-2 border border-gray-200">
                     <h4 className="text-sm font-medium text-gray-700 mb-3">Project Details</h4>
                     
@@ -773,31 +639,26 @@ export default function ProjectsPage() {
                   </div>
                 </TabsContent>
                 
-                {/* Team tab content */}
                 <TabsContent value="team" className="space-y-4">
                   <div className="bg-white rounded-lg p-4 border border-gray-200">
                     <h4 className="text-sm font-medium text-gray-700 mb-3">Team Members</h4>
                     
-                    {selectedProject.teamMembers.length > 0 ? (
+                    {selectedProject.assignedToId && (
                       <div className="space-y-3">
-                        {selectedProject.teamMembers.map((member) => (
-                          <div key={member} className="flex items-center p-2 hover:bg-gray-50 rounded-md">
-                            <Avatar className="h-10 w-10 mr-3 border border-gray-200">
-                              <AvatarImage 
-                                src={`https://api.dicebear.com/7.x/micah/svg?seed=${member.toLowerCase().replace(/\s+/g, '-')}`} 
-                                alt={member} 
-                              />
-                              <AvatarFallback>{member.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <div>
-                              <p className="text-sm font-medium text-gray-900">{member}</p>
-                              <p className="text-xs text-gray-500">Team Member</p>
-                            </div>
+                        <div className="flex items-center p-2 hover:bg-gray-50 rounded-md">
+                          <Avatar className="h-10 w-10 mr-3 border border-gray-200">
+                            <AvatarImage 
+                              src={`https://api.dicebear.com/7.x/micah/svg?seed=${selectedProject.assignedToId.toLowerCase().replace(/\s+/g, '-')}`} 
+                              alt={selectedProject.assignedToId} 
+                            />
+                            <AvatarFallback>{selectedProject.assignedToId.charAt(0)}</AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className="text-sm font-medium text-gray-900">{selectedProject.assignedToId}</p>
+                            <p className="text-xs text-gray-500">Team Member</p>
                           </div>
-                        ))}
+                        </div>
                       </div>
-                    ) : (
-                      <p className="text-sm text-gray-500 py-2">No team members assigned to this project yet.</p>
                     )}
                   </div>
                   
@@ -807,34 +668,27 @@ export default function ProjectsPage() {
                   </Button>
                 </TabsContent>
                 
-                {/* Tasks tab content */}
                 <TabsContent value="tasks" className="space-y-4">
                   <div className="bg-white rounded-lg p-4 border border-gray-200">
                     <div className="flex justify-between items-center mb-3">
                       <h4 className="text-sm font-medium text-gray-700">Tasks</h4>
                       <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
-                        {selectedProject.tasks ? 
-                          `${selectedProject.tasks.filter(t => t.completed).length}/${selectedProject.tasks.length} Completed` : 
-                          "0/0 Completed"}
+                        0/0 Completed
                       </span>
-                      </div>
+                    </div>
 
                     {selectedProject.tasks && selectedProject.tasks.length > 0 ? (
                       <div className="space-y-2">
                         {selectedProject.tasks.map((task, index) => (
                           <div key={index} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded-md">
                             <div className="flex items-center">
-                              {task.completed ? (
-                                <CheckCircle className="h-4 w-4 text-green-500 mr-2 flex-shrink-0" />
-                              ) : (
-                                <Clock className="h-4 w-4 text-amber-500 mr-2 flex-shrink-0" />
-                              )}
-                              <span className={`text-sm ${task.completed ? 'text-gray-500 line-through' : 'text-gray-700'}`}>
+                              <CheckCircle className="h-4 w-4 text-green-500 mr-2 flex-shrink-0" />
+                              <span className={`text-sm text-gray-700`}>
                                 {task.title}
                               </span>
                             </div>
                             <span className="text-xs text-gray-500">
-                              {task.completed ? 'Completed' : 'In Progress'}
+                              Completed
                             </span>
                           </div>
                         ))}
@@ -842,50 +696,23 @@ export default function ProjectsPage() {
                     ) : (
                       <p className="text-sm text-gray-500 py-2">No tasks added to this project yet.</p>
                     )}
-                      </div>
+                  </div>
 
                   <Button className="w-full bg-primary hover:bg-primary/90 text-white h-10">
                     <Plus className="h-4 w-4 mr-2" />
                     Add New Task
-                        </Button>
+                  </Button>
                 </TabsContent>
                 
-                {/* Documents tab content */}
                 <TabsContent value="documents" className="space-y-4">
                   <div className="bg-white rounded-lg p-4 border border-gray-200">
                     <div className="flex justify-between items-center mb-3">
                       <h4 className="text-sm font-medium text-gray-700">Project Documents</h4>
                       <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
-                        3 files
+                        0 files
                       </span>
                     </div>
-                    
-                    <div className="space-y-2 mt-2">
-                      <div className="flex items-center justify-between p-2 hover:bg-gray-50 rounded-md">
-                        <div className="flex items-center">
-                          <FileText className="h-4 w-4 text-blue-500 mr-2 flex-shrink-0" />
-                          <span className="text-sm text-gray-700">Project Brief.pdf</span>
-                        </div>
-                        <span className="text-xs text-gray-500">2.4 MB</span>
-                      </div>
-                      
-                      <div className="flex items-center justify-between p-2 hover:bg-gray-50 rounded-md">
-                        <div className="flex items-center">
-                          <FileText className="h-4 w-4 text-green-500 mr-2 flex-shrink-0" />
-                          <span className="text-sm text-gray-700">Client Requirements.xlsx</span>
-                        </div>
-                        <span className="text-xs text-gray-500">1.8 MB</span>
-                      </div>
-                      
-                      <div className="flex items-center justify-between p-2 hover:bg-gray-50 rounded-md">
-                        <div className="flex items-center">
-                          <FileText className="h-4 w-4 text-purple-500 mr-2 flex-shrink-0" />
-                          <span className="text-sm text-gray-700">Contract.docx</span>
-                        </div>
-                        <span className="text-xs text-gray-500">782 KB</span>
-                      </div>
-                    </div>
-                      </div>
+                  </div>
 
                   <Button className="w-full bg-primary hover:bg-primary/90 text-white h-10">
                     <Plus className="h-4 w-4 mr-2" />
@@ -893,9 +720,8 @@ export default function ProjectsPage() {
                   </Button>
                 </TabsContent>
               </Tabs>
-                      </div>
+            </div>
 
-            {/* Fixed Footer */}
             <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-4 flex gap-4">
               <Button variant="outline" className="flex-1 h-10 space-x-2">
                 <FileText className="h-4 w-4" />
@@ -904,13 +730,12 @@ export default function ProjectsPage() {
               <Button className="flex-1 bg-primary hover:bg-primary/90 text-white h-10 space-x-2">
                 <PencilSquareIcon className="h-4 w-4" />
                 <span>Edit Project</span>
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-      
-      {/* Overlay for slide panels */}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+
       {(slidePanelOpen || projectDetailPanelOpen) && (
         <div 
           className="fixed inset-0 bg-black/10 z-40"
