@@ -1,14 +1,10 @@
 "use client"
 
-import React, { useState } from 'react';
-// Remove unused Card imports
-// import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import React from 'react';
+import { useRouter } from 'next/navigation';
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
-import { 
-  List, MessageSquare, FileText, Package, DollarSign, MoreHorizontal, X, Calendar, MessageCircle, 
-  ListX, FileX, Users 
-} from "lucide-react"
+import { List, MessageSquare, FileText, Package, DollarSign, MoreHorizontal } from "lucide-react"
 import Link from "next/link"
 import {
   Table,
@@ -20,26 +16,14 @@ import {
 } from "@/components/ui/table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-// Remove Tabs imports
-// import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
-// Add Tooltip and Separator imports
-// import {
-//   TooltipProvider,
-//   Tooltip,
-//   TooltipTrigger,
-//   TooltipContent,
-// } from "@/components/ui/tooltip";
-import { Separator } from "@/components/ui/separator";
 
-// Mock Data - Enhanced for Table View (Replace with actual data fetching)
 interface ClientProject {
   id: string;
   title: string;
   status: 'Planned' | 'In Progress' | 'Completed' | 'On Hold';
   dueDate: string;
-  teamMembers: string[]; // Use member IDs or names
+  teamMembers: string[];
   progress: number;
-  // Add fields needed for detail panel (adapt from agency owner mock data)
   description?: string;
   startDate?: string;
   tasks?: { id: string; title: string; completed: boolean }[];
@@ -58,12 +42,12 @@ const clientProjects: ClientProject[] = [
     id: "p2", title: "Mobile App Design", status: "Planned", dueDate: "2024-11-01", 
     teamMembers: ["David Williams", "Eve Davis"], progress: 30,
     description: "UI/UX design phase for a new iOS and Android application.", startDate: "2024-08-01",
-    tasks: [], // Example: Empty tasks for testing empty state
-    documents: [] // Example: Empty documents for testing empty state
+    tasks: [],
+    documents: []
   },
   {
     id: "p3", title: "Brand Identity Refresh", status: "Completed", dueDate: "2024-06-30", 
-    teamMembers: [], // Example: Empty team for testing empty state
+    teamMembers: [],
      progress: 100,
     description: "Complete overhaul of brand assets and guidelines.", startDate: "2024-04-15",
     tasks: [{id:"t7", title:"Logo concepts", completed: true}, {id:"t8", title:"Style guide", completed: true}, {id:"t9", title:"Asset delivery", completed: true}],
@@ -71,17 +55,13 @@ const clientProjects: ClientProject[] = [
   },
 ];
 
-// Updated Recent Activity Mock Data
 const recentActivity = [
   { id: "a1", type: "task_completed", description: "Task 'User Authentication' marked complete.", project: "E-commerce Platform", projectId: "p1", timestamp: "2 hours ago" },
   { id: "a2", type: "file_uploaded", description: "Document 'Initial Wireframes v2' uploaded.", project: "Mobile App Design", projectId: "p2", timestamp: "1 day ago" },
   { id: "a3", type: "message_received", description: "New message from John Doe.", project: "E-commerce Platform", projectId: "p1", timestamp: "2 days ago" },
-  { id: "a4", type: "project_status", description: "Project status changed to In Progress.", project: "Mobile App Design", projectId: "p2", timestamp: "3 days ago" }, // Added another type for variety
+  { id: "a4", type: "project_status", description: "Project status changed to In Progress.", project: "Mobile App Design", projectId: "p2", timestamp: "3 days ago" },
 ];
 
-// --- Helper Components Copied from Agency Owner Projects Page --- 
-
-// Status Badge Component
 interface StatusBadgeProps {
   status: string;
 }
@@ -109,14 +89,12 @@ const StatusBadge = ({ status }: StatusBadgeProps) => {
   );
 };
 
-// Team Avatars Component
 interface TeamAvatarsProps {
   members: string[];
 }
 
 const TeamAvatars = ({ members }: TeamAvatarsProps) => {
   const getAvatarUrl = (member: string) => {
-    // Use micah style from DiceBear for consistent avatars
     return `https://api.dicebear.com/7.x/micah/svg?seed=${member.toLowerCase().replace(/\s+/g, '-')}`;
   };
 
@@ -139,7 +117,6 @@ const TeamAvatars = ({ members }: TeamAvatarsProps) => {
   );
 };
 
-// Progress Bar Component
 interface ProgressBarProps {
   percentage: number;
 }
@@ -155,43 +132,24 @@ const ProgressBar = ({ percentage }: ProgressBarProps) => {
   );
 };
 
-// --- End Helper Components --- 
-
 export default function ClientDashboardPage() {
   
-  // State for project details panel
-  const [projectDetailPanelOpen, setProjectDetailPanelOpen] = useState(false);
-  const [selectedProject, setSelectedProject] = useState<ClientProject | null>(null);
+  const router = useRouter();
 
-  // Placeholder data for the recommended client cards
   const clientActiveProjectsCount = clientProjects.filter(p => p.status === 'In Progress' || p.status === 'Planned').length; 
-  const clientUnreadMessages = 3; // Example value
-  const clientPendingInvoices = 1; // Example value
-  const clientFilesShared = recentActivity.filter(a => a.type === 'file_uploaded').length; // Example: Count shared files from activity
+  const clientUnreadMessages = 3;
+  const clientPendingInvoices = 1;
+  const clientFilesShared = recentActivity.filter(a => a.type === 'file_uploaded').length;
 
   const handleRowClick = (projectId: string) => {
-    const project = clientProjects.find(p => p.id === projectId);
-    if (project) {
-      setSelectedProject(project);
-      setProjectDetailPanelOpen(true);
-    }
-  };
-
-  // Helper function to format date
-  const formatDate = (dateString: string | undefined) => {
-    if (!dateString) return "Not set";
-    return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    router.push(`/client/projects?projectId=${projectId}`);
   };
 
   return (
-    // Remove TooltipProvider as component is missing
-    // <TooltipProvider>
       <div className="flex flex-col gap-6 p-6">
         <h1 className="text-2xl font-bold">Dashboard</h1>
 
-        {/* Overview Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            {/* Card 1: Active Projects */}
             <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
               <div className="flex items-center justify-between">
               <div>
@@ -209,7 +167,6 @@ export default function ClientDashboardPage() {
               </div>
             </div>
           
-            {/* Card 2: Unread Messages */}
             <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
               <div className="flex items-center justify-between">
               <div>
@@ -227,8 +184,7 @@ export default function ClientDashboardPage() {
               </div>
             </div>
           
-             {/* Card 3: Pending Invoices */}
-            <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
+             <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
               <div className="flex items-center justify-between">
               <div>
                   <p className="text-sm text-[#707070]">Pending Invoices</p>
@@ -245,7 +201,6 @@ export default function ClientDashboardPage() {
               </div>
             </div>
           
-            {/* Card 4: Files Shared */}
             <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
               <div className="flex items-center justify-between">
               <div>
@@ -264,7 +219,6 @@ export default function ClientDashboardPage() {
             </div>
           </div>
 
-        {/* REPLACED SECTION: Ongoing Projects Table (Agency Style) */}
         <h2 className="text-xl font-semibold">Project Overview</h2>
         <div className="bg-white overflow-hidden border border-gray-200 rounded-lg shadow-sm">
           <Table>
@@ -308,7 +262,7 @@ export default function ClientDashboardPage() {
                     <StatusBadge status={project.status} />
                   </TableCell>
                   <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {formatDate(project.dueDate)}
+                    {new Date(project.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                   </TableCell>
                   <TableCell className="px-6 py-4 whitespace-nowrap">
                     <TeamAvatars members={project.teamMembers} />
@@ -317,9 +271,9 @@ export default function ClientDashboardPage() {
                     <ProgressBar percentage={project.progress} />
                   </TableCell>
                   <TableCell className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                     <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); handleRowClick(project.id); }}> 
-                        <MoreHorizontal className="h-4 w-4 text-gray-400 hover:text-gray-600" />
-                        <span className="sr-only">View Details</span>
+                     <Button variant="ghost" size="icon" tabIndex={-1} aria-hidden="true"> 
+                        <MoreHorizontal className="h-4 w-4 text-gray-400" />
+                        <span className="sr-only">View Details (navigates)</span>
                       </Button>
                   </TableCell>
                 </TableRow>
@@ -335,13 +289,11 @@ export default function ClientDashboardPage() {
           </Table>
         </div>
 
-        {/* REPLACED: Recent Activity Table */}
         <h2 className="text-xl font-semibold">Recent Activity</h2>
         <div className="bg-white overflow-hidden border border-gray-200 rounded-lg shadow-sm">
           <Table>
             <TableHeader className="bg-gray-50">
               <TableRow>
-                {/* Icon column - narrow */}
                 <TableHead className="px-4 py-3 w-[50px] text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                    <span className="sr-only">Type</span>
                 </TableHead>
@@ -360,7 +312,6 @@ export default function ClientDashboardPage() {
               {recentActivity.length > 0 ? (
                 recentActivity.map((activity) => (
                   <TableRow key={activity.id} className="hover:bg-gray-50">
-                    {/* Icon Cell */}
                     <TableCell className="px-4 py-4 whitespace-nowrap">
                       <div className="flex items-center justify-center">
                          {activity.type === 'task_completed' && <List className="h-4 w-4 text-green-600" />}
@@ -369,21 +320,18 @@ export default function ClientDashboardPage() {
                          {activity.type === 'project_status' && <Package className="h-4 w-4 text-orange-600" />}
                       </div>
                     </TableCell>
-                    {/* Description Cell */}
                     <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-800">
                       {activity.description}
                     </TableCell>
-                    {/* Project Cell */}
                     <TableCell className="px-6 py-4 whitespace-nowrap">
                       {activity.project ? (
-                          <Link href={`/client/projects/${activity.projectId}`} className="text-sm text-blue-600 hover:underline font-medium">
+                          <Link href={`/client/projects?projectId=${activity.projectId}`} className="text-sm text-blue-600 hover:underline font-medium">
                              {activity.project}
                            </Link>
                       ) : (
                          <span className="text-sm text-gray-500">-</span> 
                       )}
                     </TableCell>
-                    {/* Timestamp Cell */} 
                     <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {activity.timestamp}
                     </TableCell>
@@ -400,176 +348,6 @@ export default function ClientDashboardPage() {
           </Table>
         </div>
 
-         {/* --- ADDED: Project Details Slide Panel (Improved UI/UX) --- */} 
-         <div 
-           className={`fixed top-0 right-0 w-full md:w-[550px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${ 
-             projectDetailPanelOpen ? 'translate-x-0' : 'translate-x-full' 
-           }`} 
-         > 
-           {selectedProject && ( 
-             <div className="h-full flex flex-col"> 
-               {/* Sticky Header with border */}
-               <div className="px-6 py-4 border-b border-gray-300 bg-gradient-to-r from-indigo-50 via-blue-50 to-indigo-100 sticky top-0 z-10"> 
-                  <button 
-                   onClick={() => setProjectDetailPanelOpen(false)} 
-                   className="absolute top-4 right-4 text-gray-500 hover:text-gray-700"
-                 >
-                   <X className="h-5 w-5" />
-                 </button>
-                 <div className="flex flex-col gap-3"> 
-                   <h3 className="text-lg font-semibold text-gray-900">{selectedProject.title}</h3> 
-                   <div className="flex justify-between items-center"> 
-                     <StatusBadge status={selectedProject.status} /> 
-                      <span className="text-sm text-gray-500">{selectedProject.progress}% Complete</span>
-                   </div> 
-                   <div className="w-full mt-1"> 
-                     <Progress value={selectedProject.progress} className="h-2" /> 
-                   </div> 
-                 </div> 
-               </div> 
-                
-               {/* Scrollable Content - Use space-y-4 and add Separators */} 
-               <div className="flex-1 overflow-y-auto p-6 pb-20 space-y-4"> 
-                 {/* Details Section (Cards) */} 
-                  <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <h4 className="text-base font-semibold text-gray-800 mb-2">Description</h4>
-                    <p className="text-sm text-gray-600 whitespace-pre-wrap">
-                      {selectedProject.description || "No description provided."}
-                    </p>
-                  </div>
-                  <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <h4 className="text-base font-semibold text-gray-800 mb-3">Timeline</h4>
-                    <div className="divide-y divide-gray-100">
-                      <div className="py-2 flex">
-                        <div className="w-1/3 text-sm text-gray-500 flex items-center"><Calendar className="h-4 w-4 mr-2" /> Start Date</div>
-                        <div className="w-2/3 text-sm font-medium text-gray-700">{formatDate(selectedProject.startDate)}</div>
-                      </div>
-                      <div className="py-2 flex">
-                        <div className="w-1/3 text-sm text-gray-500 flex items-center"><Calendar className="h-4 w-4 mr-2" /> Due Date</div>
-                        <div className="w-2/3 text-sm font-medium text-gray-700">{formatDate(selectedProject.dueDate)}</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Separator - Added */} 
-                  <Separator className="my-4" /> 
-
-                  {/* Tasks Section (No Card) */} 
-                  <div>
-                    <div className="flex justify-between items-center mb-3">
-                      <h4 className="text-base font-semibold text-gray-800">Tasks</h4>
-                      {(selectedProject.tasks || []).length > 0 && (
-                        <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
-                          {(selectedProject.tasks || []).filter(t => t.completed).length}/{(selectedProject.tasks || []).length} Completed
-                        </span>
-                      )} 
-                    </div> 
-                    {(selectedProject.tasks || []).length > 0 ? (
-                      <div className="space-y-2">
-                        {(selectedProject.tasks || []).map((task) => (
-                          <div key={task.id} className="flex items-center p-2 bg-white rounded-md border border-gray-100">
-                            <List className={`h-4 w-4 mr-2 flex-shrink-0 ${task.completed ? 'text-green-500' : 'text-gray-400'}`} />
-                            <span className={`text-sm ${task.completed ? 'text-gray-500 line-through' : 'text-gray-700'}`}>{task.title}</span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-center flex-col gap-2 text-sm text-gray-500 bg-white p-4 rounded-md border border-dashed border-gray-200">
-                         <ListX className="h-6 w-6 text-gray-400" />
-                         <span>No tasks added yet.</span> 
-                      </div>
-                     )}
-                  </div>
-
-                   {/* Separator - Added */} 
-                  <Separator className="my-4" /> 
-
-                  {/* Documents Section (No Card) */} 
-                  <div>
-                    <div className="flex justify-between items-center mb-3">
-                      <h4 className="text-base font-semibold text-gray-800">Documents</h4>
-                      {(selectedProject.documents || []).length > 0 && (
-                        <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
-                          {(selectedProject.documents || []).length} files
-                        </span>
-                      )}
-                    </div>
-                    {(selectedProject.documents || []).length > 0 ? (
-                      <div className="space-y-2 mt-2">
-                        {(selectedProject.documents || []).map((doc) => (
-                          <div key={doc.id} className="flex items-center justify-between p-2 bg-white rounded-md border border-gray-100">
-                            <div className="flex items-center flex-1 min-w-0 mr-2">
-                              <FileText className="h-4 w-4 text-blue-500 mr-2 flex-shrink-0" />
-                              <span className="text-sm text-gray-700 truncate" title={doc.name}>{doc.name}</span>
-                            </div>
-                            <span className="text-xs text-gray-500 mr-2 flex-shrink-0">{doc.size}</span>
-                            <Button variant="outline" size="sm" asChild className="flex-shrink-0">
-                              <a href={doc.url} download={doc.name}>Download</a>
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-                    ) : ( 
-                       <div className="flex items-center justify-center flex-col gap-2 text-sm text-gray-500 bg-white p-4 rounded-md border border-dashed border-gray-200">
-                          <FileX className="h-6 w-6 text-gray-400" />
-                          <span>No documents shared for this project yet.</span> 
-                       </div>
-                     )}
-                  </div>
-                   
-                  {/* Separator - Added */} 
-                  <Separator className="my-4" /> 
-
-                  {/* Team Section (No Card) */}
-                  <div> 
-                    <div className="flex justify-between items-center mb-3">
-                     <h4 className="text-base font-semibold text-gray-800">Assigned Team</h4>
-                      {(selectedProject.teamMembers || []).length > 0 && (
-                        <Button variant="outline" size="sm"> 
-                           <MessageCircle className="h-3 w-3 mr-1.5" />
-                            Message Team 
-                         </Button> 
-                       )}
-                    </div>
-                    {(selectedProject.teamMembers || []).length > 0 ? (
-                      <div className="space-y-3">
-                        {(selectedProject.teamMembers || []).map((member) => (
-                          <div key={member} className="flex items-center justify-between p-2 bg-white rounded-md border border-gray-100">
-                             <div className="flex items-center">
-                               <Avatar className="h-10 w-10 mr-3 border border-gray-200">
-                                 <AvatarImage src={`https://api.dicebear.com/7.x/micah/svg?seed=${member.toLowerCase().replace(/\s+/g, '-')}`} alt={member} />
-                                 <AvatarFallback>{member.charAt(0)}</AvatarFallback>
-                               </Avatar>
-                               <div><p className="text-sm font-medium text-gray-900">{member}</p></div>
-                             </div>
-                             <Button variant="outline" size="sm">
-                               <MessageCircle className="h-3 w-3 mr-1.5" />
-                               Message
-                             </Button>
-                          </div>
-                        ))}
-                      </div>
-                    ) : ( 
-                       <div className="flex items-center justify-center flex-col gap-2 text-sm text-gray-500 bg-white p-4 rounded-md border border-dashed border-gray-200">
-                          <Users className="h-6 w-6 text-gray-400" />
-                          <span>Team information not available.</span> 
-                       </div>
-                     )}
-                  </div>
-               </div> 
-             </div> 
-           )} 
-        </div>
-
-         {/* Overlay */} 
-         {projectDetailPanelOpen && ( 
-           <div  
-             className="fixed inset-0 bg-black/20 z-40" 
-             onClick={() => setProjectDetailPanelOpen(false)} 
-           /> 
-         )} 
-
       </div>
-    // </TooltipProvider>
   )
 } 
