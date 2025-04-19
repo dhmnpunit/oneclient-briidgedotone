@@ -19,11 +19,9 @@ export function DashboardLayout({
   userName,
 }: DashboardLayoutProps) {
   const pathname = usePathname();
-  const isAgencyOwnerMessages = userRole === 'agency-owner' && pathname === '/agency-owner/messages';
-  const isAgencyOwnerSettings = userRole === 'agency-owner' && pathname === '/agency-owner/settings';
-  const isAgencyMemberMessages = userRole === 'agency-member' && pathname === '/agency-member/messages';
-
-  const shouldShowHeader = !(isAgencyOwnerMessages || isAgencyOwnerSettings || isAgencyMemberMessages);
+  const isMessagesPage = pathname === '/agency-owner/messages';
+  const isSettingsPage = pathname === '/agency-owner/settings';
+  const shouldShowHeader = !(userRole === 'agency-owner' && (isMessagesPage || isSettingsPage));
 
   return (
     <div className="h-screen flex bg-[#E0E0E0] overflow-hidden">
@@ -47,7 +45,7 @@ export function DashboardLayout({
                       <input
                         type="text"
                         placeholder="Search for projects, clients, tags & tasks"
-                        className="block w-full h-11 rounded-full border border-[#C8C8C8] bg-[#FFF] pl-10 pr-4 text-[#C8C8C8] focus:ring-0 focus:outline-none placeholder:text-[#C8C8C8]"
+                        className="block w-full h-10 rounded-full border border-[#C8C8C8] bg-[#FFF] pl-10 pr-4 text-[#616161] focus:ring-0 focus:outline-none placeholder:text-[#a0a0a0]"
                       />
                     </div>
                   </div>
