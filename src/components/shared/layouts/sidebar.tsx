@@ -40,11 +40,11 @@ const navigationItems: Record<UserRole, Array<{
   ],
   'agency-member': [
     { name: 'Overview', href: '/agency-member/dashboard', icon: HomeIcon },
+    { name: 'Team', href: '/agency-member/team', icon: UsersIcon },
     { name: 'Clients', href: '/agency-member/clients', icon: UsersIcon },
     { name: 'Projects', href: '/agency-member/projects', icon: BriefcaseIcon },
     { name: 'Tasks', href: '/agency-member/tasks', icon: ClipboardDocumentCheckIcon },
     { name: 'Documents', href: '/agency-member/documents', icon: DocumentIcon },
-    { name: 'Invoices', href: '/agency-member/invoices', icon: DocumentTextIcon },
     { name: 'Messages', href: '/agency-member/messages', icon: ChatBubbleLeftRightIcon },
     { name: 'Settings', href: '/agency-member/settings', icon: Cog6ToothIcon },
   ],

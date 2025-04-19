@@ -1259,10 +1259,10 @@ export default function TasksTablePage() {
                   Mark as Complete
                 </Button>
               </div>
-            )}
-          </div>
-        )}
-      </div>
+                    )}
+                  </div>
+                    )}
+                  </div>
 
       {/* Overlay for slide panel */}
       {taskDetailPanelOpen && (
