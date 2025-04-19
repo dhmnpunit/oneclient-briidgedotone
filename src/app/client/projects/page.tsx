@@ -170,7 +170,7 @@ export default function ClientProjectsPage() {
     setProjectDetailPanelOpen(true);
   };
   
-  const handleRequestNewProjectClick = () => {
+  const openRequestPanel = () => {
     setProjectDetailPanelOpen(false);
     setSelectedProject(null);
     setRequestTitle('');
@@ -181,6 +181,10 @@ export default function ClientProjectsPage() {
     setRequestFiles([]);
     setIsSubmitting(false);
     setRequestPanelOpen(true);
+  };
+
+  const closeRequestPanel = () => {
+    setRequestPanelOpen(false);
   };
 
   const handleServiceChange = (serviceId: string, checked: boolean | string) => {
@@ -227,7 +231,7 @@ export default function ClientProjectsPage() {
       setRequestTimeline('');
       setRequestFiles([]);
       setTimeout(() => {
-        handleRequestNewProjectClick();
+        closeRequestPanel();
       }, 1000);
 
     } catch (error) {
@@ -249,7 +253,7 @@ export default function ClientProjectsPage() {
           <p className="text-muted-foreground">View and manage all your projects</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button onClick={handleRequestNewProjectClick}> 
+          <Button onClick={openRequestPanel}> 
             <MessageSquare className="h-4 w-4 mr-2" /> Request New Project
           </Button>
         </div>
@@ -468,7 +472,7 @@ export default function ClientProjectsPage() {
         <div className="h-full flex flex-col"> 
           <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-indigo-50 via-purple-50 to-indigo-100 sticky top-0 z-10"> 
             <button 
-              onClick={handleRequestNewProjectClick}
+              onClick={closeRequestPanel}
               className="absolute top-4 right-4 text-gray-500 hover:text-gray-700 disabled:opacity-50"
               disabled={isSubmitting}
             >
@@ -477,10 +481,10 @@ export default function ClientProjectsPage() {
             <h3 className="text-lg font-semibold text-gray-900">Request New Project</h3> 
           </div> 
           
-          <form onSubmit={handleRequestSubmit} className="flex-1 overflow-y-auto p-6 pb-20 space-y-4"> 
+          <form onSubmit={handleRequestSubmit} className="flex-1 overflow-y-auto p-6 pb-20 space-y-6"> 
             <p className="text-xs text-gray-500">* Indicates required field</p>
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <Label htmlFor="request-title">Project Title <span className="text-red-500">*</span></Label>
               <Input 
                 id="request-title" 
@@ -492,7 +496,7 @@ export default function ClientProjectsPage() {
               />
             </div>
             
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <Label htmlFor="request-description">Brief Description <span className="text-red-500">*</span></Label>
               <Textarea 
                 id="request-description"
@@ -505,9 +509,11 @@ export default function ClientProjectsPage() {
               />
             </div>
 
-            <div className="space-y-1">
+            <Separator className="my-6" /> 
+
+            <div className="space-y-2">
               <Label>Services Needed</Label>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2 pt-1">
+              <div className="space-y-2 pt-1">
                 {servicesOptions.map((service) => (
                   <div key={service.id} className="flex items-center space-x-2">
                     <Checkbox 
@@ -524,7 +530,9 @@ export default function ClientProjectsPage() {
               </div>
             </div>
             
-            <div className="space-y-1">
+            <Separator className="my-6" /> 
+
+            <div className="space-y-1.5">
               <Label htmlFor="request-budget">Estimated Budget (Optional)</Label>
               <Input 
                 id="request-budget" 
@@ -537,7 +545,7 @@ export default function ClientProjectsPage() {
               <p className="text-xs text-gray-500 pl-1">Provide a range or a specific figure if known.</p>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <Label htmlFor="request-timeline">Ideal Timeline/Deadline (Optional)</Label>
               <Input 
                 id="request-timeline" 
@@ -549,7 +557,9 @@ export default function ClientProjectsPage() {
               <p className="text-xs text-gray-500 pl-1">Provide a timeframe, target quarter, or specific date.</p>
             </div>
             
-            <div className="space-y-1">
+            <Separator className="my-6" /> 
+
+            <div className="space-y-2">
               <Label htmlFor="request-files">Attach Files (Optional)</Label>
               <div className="flex items-center justify-center w-full">
                  <label htmlFor="request-files" className="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
@@ -569,9 +579,9 @@ export default function ClientProjectsPage() {
                  </label>
                </div> 
              {requestFiles.length > 0 && (
-               <div className="space-y-1 pt-2">
+               <div className="space-y-1.5 pt-2">
                  <p className="text-sm font-medium">Selected files:</p>
-                 <ul className="list-disc list-inside space-y-1 text-sm text-gray-700">
+                 <ul className="list-disc list-inside space-y-1.5 text-sm text-gray-700">
                    {requestFiles.map((file, index) => (
                      <li key={index} className="flex items-center justify-between">
                        <span className="truncate pr-2" title={file.name}>{file.name}</span>
@@ -593,7 +603,7 @@ export default function ClientProjectsPage() {
              )}
             </div>
 
-            <div className="pt-4">
+            <div className="pt-6">
               <Button 
                 type="submit" 
                 className="w-full" 
@@ -610,7 +620,7 @@ export default function ClientProjectsPage() {
       {requestPanelOpen && ( 
         <div  
           className="fixed inset-0 bg-black/20 z-40" 
-          onClick={() => !isSubmitting && handleRequestNewProjectClick()} 
+          onClick={() => !isSubmitting && closeRequestPanel()} 
         /> 
       )} 
 
