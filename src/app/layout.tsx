@@ -27,6 +27,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
+        suppressHydrationWarning
         className={`${rethinkSans.variable} ${geistMono.variable} antialiased font-sans`}
       >
         {children}

@@ -14,6 +14,7 @@ export interface AgencyMember {
   projects: number;
   rating: number;
   completionRate: number;
+  clientIds: string[];
 }
 
 export interface Client {
@@ -53,6 +54,7 @@ export const mockAgencyMembers: AgencyMember[] = [
     projects: 12,
     rating: 4.8,
     completionRate: 95,
+    clientIds: ["c2", "c5"],
   },
   {
     id: '2',
@@ -63,6 +65,7 @@ export const mockAgencyMembers: AgencyMember[] = [
     projects: 8,
     rating: 4.5,
     completionRate: 90,
+    clientIds: ["c1"],
   },
   {
     id: '3',
@@ -73,6 +76,7 @@ export const mockAgencyMembers: AgencyMember[] = [
     projects: 15,
     rating: 4.9,
     completionRate: 98,
+    clientIds: ["c3", "c4"],
   },
   {
     id: '4',
@@ -83,6 +87,7 @@ export const mockAgencyMembers: AgencyMember[] = [
     projects: 10,
     rating: 4.7,
     completionRate: 92,
+    clientIds: [],
   },
   {
     id: '5',
@@ -93,6 +98,7 @@ export const mockAgencyMembers: AgencyMember[] = [
     projects: 7,
     rating: 4.4,
     completionRate: 85,
+    clientIds: ["c6"],
   },
   {
     id: '6',
@@ -103,6 +109,7 @@ export const mockAgencyMembers: AgencyMember[] = [
     projects: 9,
     rating: 4.6,
     completionRate: 88,
+    clientIds: [],
   },
 ];
 
