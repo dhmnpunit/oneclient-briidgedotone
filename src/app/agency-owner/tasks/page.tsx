@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { 
   Plus, 
@@ -40,6 +40,12 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarLucideIcon, ChevronsUpDown, Check as CheckIcon } from "lucide-react";
+import { Calendar as ShadCalendar } from "@/components/ui/calendar";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
+import { format } from "date-fns";
 
 // Define types
 interface Subtask {
@@ -291,6 +297,18 @@ export default function TasksTablePage() {
   const [newSubtaskText, setNewSubtaskText] = useState("");
   const [tasksData, setTasksData] = useState<Task[]>(tasks);
 
+  // State for Add Task Slider
+  const [isAddTaskPanelOpen, setIsAddTaskPanelOpen] = useState(false);
+  const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [newTaskProjectId, setNewTaskProjectId] = useState<string | undefined>(undefined);
+  const [newTaskAssigneeId, setNewTaskAssigneeId] = useState<string | undefined>(undefined);
+  const [newTaskDueDate, setNewTaskDueDate] = useState<Date | undefined>(undefined);
+  const [newTaskPriority, setNewTaskPriority] = useState<Task['priority']>('medium');
+  const [newTaskStatus, setNewTaskStatus] = useState<Task['status']>('todo');
+  const [newTaskDescription, setNewTaskDescription] = useState("");
+  const [newTaskEstHours, setNewTaskEstHours] = useState<number | undefined>(undefined);
+  const [showAddTaskOptionalFields, setShowAddTaskOptionalFields] = useState(false);
+
   // Helper to check if any filters are active (excluding 'all')
   const areFiltersActive = useMemo(() => {
     return filters.project !== 'all' ||
@@ -300,9 +318,7 @@ export default function TasksTablePage() {
   }, [filters]);
 
   // Get team member by ID
-  const getTeamMember = (id: string) => {
-    return teamMembers.find(member => member.id === id) || { name: 'Unknown', avatar: '' };
-  };
+  const getTeamMember = (id: string | undefined): TeamMember => id ? (teamMembers.find(m => m.id === id) || { id: '', name: 'Unknown', email: '', role: '', avatar: '' }) : { id: '', name: 'Unassigned', email: '', role: '', avatar: '' };
 
   // Get project by ID
   const getProject = (id: string) => {
@@ -310,16 +326,22 @@ export default function TasksTablePage() {
   };
 
   // Format date
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  const formatDate = (dateStr: string | Date | undefined): string => {
+    if (!dateStr) return 'N/A';
+    try {
+      const date = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
+      return format(date, 'MMM d, yyyy');
+    } catch {
+      return 'Invalid Date';
+    }
   };
 
   // Calculate days remaining or overdue
-  const getDaysRemaining = (dueDateString: string) => {
+  const getDaysRemaining = (dateStr: string | undefined): string => {
+    if (!dateStr) return 'N/A';
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const dueDate = new Date(dueDateString);
+    const dueDate = new Date(dateStr);
     dueDate.setHours(0, 0, 0, 0);
     
     const diffTime = dueDate.getTime() - today.getTime();
@@ -337,7 +359,7 @@ export default function TasksTablePage() {
   };
 
   // Determine if a task is overdue
-  const isOverdue = (task: Task) => {
+  const isOverdue = (task: Task): boolean => {
     if (task.status === 'completed') return false;
     
     const today = new Date();
@@ -550,6 +572,65 @@ export default function TasksTablePage() {
     }
   };
 
+  // Add Task Handlers
+  const resetAddTaskForm = () => {
+    setNewTaskTitle("");
+    setNewTaskProjectId(undefined);
+    setNewTaskAssigneeId(undefined);
+    setNewTaskDueDate(undefined);
+    setNewTaskPriority('medium');
+    setNewTaskStatus('todo');
+    setNewTaskDescription("");
+    setNewTaskEstHours(undefined);
+    setShowAddTaskOptionalFields(false);
+  };
+
+  const handleOpenAddTaskPanel = () => {
+    resetAddTaskForm();
+    setIsAddTaskPanelOpen(true);
+  };
+
+  const handleCloseAddTaskPanel = () => {
+    setIsAddTaskPanelOpen(false);
+  };
+
+  const handleCreateTask = useCallback(() => {
+    if (!newTaskTitle.trim() || !newTaskProjectId) {
+      alert("Please provide a Title and select a Project.");
+      return;
+    }
+
+    const newTask: Task = {
+      id: `task-${Date.now()}`,
+      title: newTaskTitle.trim(),
+      projectId: newTaskProjectId,
+      status: newTaskStatus,
+      priority: newTaskPriority,
+      dueDate: newTaskDueDate ? format(newTaskDueDate, 'yyyy-MM-dd') : '',
+      assignedToId: newTaskAssigneeId || '',
+      createdBy: ownerId,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      description: newTaskDescription.trim(),
+      estimatedHours: newTaskEstHours,
+      progress: 0,
+      activities: [{
+          timestamp: new Date().toISOString(),
+          text: 'created the task',
+          userId: ownerId
+      }],
+      comments: [],
+      attachments: [],
+      subtasks: [],
+    };
+
+    setTasksData(prevTasks => [newTask, ...prevTasks]);
+    handleCloseAddTaskPanel();
+  }, [
+    newTaskTitle, newTaskProjectId, newTaskStatus, newTaskPriority, newTaskDueDate,
+    newTaskAssigneeId, newTaskDescription, newTaskEstHours, ownerId
+  ]);
+
   return (
     <div className="p-6 space-y-6">
       {/* Header (Simplified) */}
@@ -626,7 +707,7 @@ export default function TasksTablePage() {
                 {areFiltersActive && (
                   <span className="absolute -top-1 -right-1 block h-2 w-2 rounded-full bg-blue-600 ring-2 ring-white" />
                 )}
-          </Button>
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>Filter Tasks</DropdownMenuLabel>
@@ -695,22 +776,11 @@ export default function TasksTablePage() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Add Task Button (kept separate) */} 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="sm" className="h-9">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Task
+          {/* Correct Add Task Button - Opens Slider */}
+          <Button size="sm" className="h-9" onClick={handleOpenAddTaskPanel}> 
+            <Plus className="h-4 w-4 mr-2" />
+            Add Task
           </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {projects.map(project => (
-                <DropdownMenuItem key={project.id}>
-                  Add task to {project.name}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       </div>
 
@@ -719,10 +789,10 @@ export default function TasksTablePage() {
         <div className="text-center py-10">
           <div className="mx-auto h-12 w-12 text-gray-400 mb-4">
             <CheckCircle className="h-12 w-12" />
-            </div>
+          </div>
           <h3 className="text-lg font-medium">No tasks found</h3>
           <p className="text-gray-500 mt-1">Try adjusting your filters</p>
-                      </div>
+        </div>
       ) : (
         <div className="space-y-8">
           {Object.entries(tasksByProject).map(([projectId, projectTasks]) => (
@@ -735,7 +805,7 @@ export default function TasksTablePage() {
                 <Badge variant="outline">
                   {projectTasks.length} {projectTasks.length === 1 ? 'task' : 'tasks'}
                 </Badge>
-                    </div>
+              </div>
               
               <div className="rounded-md border overflow-hidden">
                 <table className="min-w-full divide-y divide-gray-200">
@@ -1200,6 +1270,258 @@ export default function TasksTablePage() {
           className="fixed inset-0 bg-black/10 z-40" 
           onClick={() => setTaskDetailPanelOpen(false)}
         />
+      )}
+
+      {/* --- Add Task Slider --- */}
+      <div
+        className={`fixed top-0 right-0 w-full md:w-[500px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 border-l border-gray-200 ${
+          isAddTaskPanelOpen ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      >
+        {/* Header */} 
+        <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50 flex justify-between items-center">
+          <h3 className="text-lg font-semibold text-gray-900">Add New Task</h3>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleCloseAddTaskPanel} title="Close Panel">
+            <X className="h-5 w-5 text-gray-500" />
+          </Button>
+        </div>
+
+        {/* Body (Form) */} 
+        <div className="flex-1 overflow-y-auto p-6 space-y-5 pb-20">
+           {/* Task Title (Required) */} 
+           <div>
+             <label htmlFor="newTaskTitle" className="block text-sm font-medium text-gray-700 mb-1">
+               Task Title <span className="text-red-500">*</span>
+             </label>
+             <Input
+               id="newTaskTitle"
+               value={newTaskTitle}
+               onChange={(e) => setNewTaskTitle(e.target.value)}
+               placeholder="e.g., Draft client proposal"
+               required
+               autoFocus
+             />
+           </div>
+
+           {/* Project (Required) */} 
+           <div>
+             <label htmlFor="newTaskProject" className="block text-sm font-medium text-gray-700 mb-1">
+               Project <span className="text-red-500">*</span>
+             </label>
+             <Popover>
+               <PopoverTrigger asChild>
+                 <Button
+                   variant="outline"
+                   role="combobox"
+                   className="w-full justify-between font-normal"
+                 >
+                   {newTaskProjectId
+                     ? projects.find((p) => p.id === newTaskProjectId)?.name
+                     : "Select project..."}
+                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                 </Button>
+               </PopoverTrigger>
+               <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                 <Command>
+                   <CommandInput placeholder="Search project..." />
+                   <CommandEmpty>No project found.</CommandEmpty>
+                   <CommandGroup>
+                     {projects.map((project) => (
+                       <CommandItem
+                         key={project.id}
+                         value={project.name}
+                         onSelect={() => {
+                           setNewTaskProjectId(project.id);
+                         }}
+                       >
+                         <CheckIcon
+                           className={`mr-2 h-4 w-4 ${newTaskProjectId === project.id ? "opacity-100" : "opacity-0"}`}
+                         />
+                         {project.name} ({project.client})
+                       </CommandItem>
+                     ))}
+                   </CommandGroup>
+                 </Command>
+               </PopoverContent>
+             </Popover>
+           </div>
+
+           {/* Assignee (Optional) */} 
+           <div>
+             <label htmlFor="newTaskAssignee" className="block text-sm font-medium text-gray-700 mb-1">
+               Assignee
+             </label>
+              <Popover>
+               <PopoverTrigger asChild>
+                 <Button
+                   variant="outline"
+                   role="combobox"
+                   className="w-full justify-between font-normal"
+                 >
+                   {newTaskAssigneeId
+                     ? teamMembers.find((tm) => tm.id === newTaskAssigneeId)?.name
+                     : "Select assignee..."}
+                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                 </Button>
+               </PopoverTrigger>
+               <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                 <Command>
+                   <CommandInput placeholder="Search team member..." />
+                   <CommandEmpty>No team member found.</CommandEmpty>
+                   <CommandGroup>
+                      <CommandItem value="Unassigned" onSelect={() => setNewTaskAssigneeId(undefined)}>
+                         <CheckIcon className={`mr-2 h-4 w-4 ${!newTaskAssigneeId ? "opacity-100" : "opacity-0"}`} />
+                         Unassigned
+                      </CommandItem>
+                     {teamMembers.map((member) => (
+                       <CommandItem
+                         key={member.id}
+                         value={member.name}
+                         onSelect={() => setNewTaskAssigneeId(member.id)}
+                       >
+                         <CheckIcon
+                           className={`mr-2 h-4 w-4 ${newTaskAssigneeId === member.id ? "opacity-100" : "opacity-0"}`}
+                         />
+                         {member.name}
+                       </CommandItem>
+                     ))}
+                   </CommandGroup>
+                 </Command>
+               </PopoverContent>
+             </Popover>
+           </div>
+
+           {/* Due Date (Optional) */} 
+           <div>
+             <label htmlFor="newTaskDueDate" className="block text-sm font-medium text-gray-700 mb-1">
+               Due Date
+             </label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant={"outline"}
+                    className={`w-full justify-start text-left font-normal ${ !newTaskDueDate && "text-muted-foreground" }`}
+                  >
+                    <CalendarLucideIcon className="mr-2 h-4 w-4" />
+                    {newTaskDueDate ? format(newTaskDueDate, "PPP") : <span>Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0">
+                  <ShadCalendar
+                    mode="single"
+                    selected={newTaskDueDate}
+                    onSelect={setNewTaskDueDate}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+           </div>
+
+          {/* Priority & Status (Side-by-side) */} 
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="newTaskPriority" className="block text-sm font-medium text-gray-700 mb-1">
+                Priority
+              </label>
+              <Select value={newTaskPriority} onValueChange={(value: Task['priority']) => setNewTaskPriority(value)}>
+                <SelectTrigger id="newTaskPriority">
+                  <SelectValue placeholder="Select priority" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+             <div>
+              <label htmlFor="newTaskStatus" className="block text-sm font-medium text-gray-700 mb-1">
+                Status
+              </label>
+              <Select value={newTaskStatus} onValueChange={(value: Task['status']) => setNewTaskStatus(value)}>
+                <SelectTrigger id="newTaskStatus">
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todo">To Do</SelectItem>
+                  <SelectItem value="in-progress">In Progress</SelectItem>
+                  <SelectItem value="review">Review</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* Toggle Optional Fields Button */} 
+          {!showAddTaskOptionalFields && (
+             <Button variant="link" className="p-0 h-auto text-sm" onClick={() => setShowAddTaskOptionalFields(true)}>
+               + Add Description & Estimate
+             </Button>
+          )}
+
+           {/* Optional Fields */} 
+           {showAddTaskOptionalFields && (
+             <>
+                {/* Description (Optional) */} 
+               <div>
+                 <label htmlFor="newTaskDescription" className="block text-sm font-medium text-gray-700 mb-1">
+                   Description
+                 </label>
+                 <Textarea
+                   id="newTaskDescription"
+                   value={newTaskDescription}
+                   onChange={(event) => setNewTaskDescription(event.target.value)}
+                   placeholder="Add details about the task..."
+                   rows={4}
+                 />
+               </div>
+
+               {/* Estimated Hours (Optional) */} 
+               <div>
+                 <label htmlFor="newTaskEstHours" className="block text-sm font-medium text-gray-700 mb-1">
+                   Estimated Hours
+                 </label>
+                 <Input
+                   id="newTaskEstHours"
+                   type="number"
+                   value={newTaskEstHours ?? ''}
+                   onChange={(event) => setNewTaskEstHours(event.target.value ? parseInt(event.target.value, 10) : undefined)}
+                   placeholder="e.g., 8"
+                   min="0"
+                 />
+               </div>
+               {/* Hide Optional Fields Button */} 
+               <Button variant="link" className="p-0 h-auto text-sm text-gray-500" onClick={() => setShowAddTaskOptionalFields(false)}>
+                 - Hide optional fields
+               </Button>
+             </>
+           )}
+
+        </div>
+
+        {/* Footer */} 
+        <div className="p-4 border-t border-gray-200 bg-gray-50 absolute bottom-0 left-0 right-0 flex justify-end space-x-3">
+           <Button variant="ghost" onClick={handleCloseAddTaskPanel}>
+             Cancel
+           </Button>
+           <Button
+             onClick={handleCreateTask}
+             disabled={!newTaskTitle.trim() || !newTaskProjectId}
+           >
+             <CheckIcon className="h-4 w-4 mr-2"/>
+             Create Task
+           </Button>
+        </div>
+      </div>
+
+      {/* Overlay for BOTH sliders */} 
+      {(taskDetailPanelOpen || isAddTaskPanelOpen) && (
+        <div
+          className="fixed inset-0 bg-black/10 z-40"
+          onClick={() => {
+            if (taskDetailPanelOpen) setTaskDetailPanelOpen(false);
+            if (isAddTaskPanelOpen) setIsAddTaskPanelOpen(false);
+          }}
+        ></div>
       )}
     </div>
   )
