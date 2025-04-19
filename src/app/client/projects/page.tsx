@@ -244,7 +244,7 @@ export default function ClientProjectsPage() {
   
   const filteredProjects = clientProjects;
   const isSubmitDisabled = !requestTitle || !requestDescription || isSubmitting;
-
+  
   return (
     <div className="p-6 space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -254,7 +254,7 @@ export default function ClientProjectsPage() {
         </div>
         <div className="flex items-center gap-2">
           <Button onClick={openRequestPanel}> 
-            <MessageSquare className="h-4 w-4 mr-2" /> Request New Project
+              <MessageSquare className="h-4 w-4 mr-2" /> Request New Project
           </Button>
         </div>
       </div>
@@ -355,9 +355,9 @@ export default function ClientProjectsPage() {
                   <div className="py-2 flex">
                     <div className="w-1/3 text-sm text-gray-500 flex items-center"><Calendar className="h-4 w-4 mr-2" /> Due Date</div>
                     <div className="w-2/3 text-sm font-medium text-gray-700">{formatDate(selectedProject.dueDate)}</div>
-                  </div>
-                </div>
-              </div>
+                    </div>
+                      </div>
+                    </div>
               <Separator className="my-4" /> 
               <div>
                 <div className="flex justify-between items-center mb-3">
@@ -365,7 +365,7 @@ export default function ClientProjectsPage() {
                   {(selectedProject.tasks || []).length > 0 && (
                     <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
                       {(selectedProject.tasks || []).filter(t => t.completed).length}/{(selectedProject.tasks || []).length} Completed
-                    </span>
+                        </span>
                   )}
                 </div>
                 {(selectedProject.tasks || []).length > 0 ? (
@@ -391,7 +391,7 @@ export default function ClientProjectsPage() {
                   {(selectedProject.documents || []).length > 0 && (
                     <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
                       {(selectedProject.documents || []).length} files
-                    </span>
+                        </span>
                   )}
                 </div>
                 {(selectedProject.documents || []).length > 0 ? (
@@ -424,7 +424,7 @@ export default function ClientProjectsPage() {
                     <Button variant="outline" size="sm"> 
                        <MessageCircle className="h-3 w-3 mr-1.5" />
                         Message Team 
-                     </Button> 
+                    </Button>
                   )}
                 </div>
                 {(selectedProject.teamMembers || []).length > 0 ? (
@@ -441,7 +441,7 @@ export default function ClientProjectsPage() {
                          <Button variant="outline" size="sm">
                            <MessageCircle className="h-3 w-3 mr-1.5" />
                            Message
-                         </Button>
+                    </Button>
                       </div>
                     ))}
                   </div>
@@ -453,8 +453,8 @@ export default function ClientProjectsPage() {
                 )}
               </div>
             </div> 
-          </div> 
-        )} 
+            </div>
+        )}
       </div>
       
       {projectDetailPanelOpen && ( 
@@ -507,7 +507,7 @@ export default function ClientProjectsPage() {
                 rows={5}
                 disabled={isSubmitting}
               />
-            </div>
+                  </div>
 
             <Separator className="my-6" /> 
 
@@ -527,8 +527,8 @@ export default function ClientProjectsPage() {
                     </Label>
                   </div>
                 ))}
-              </div>
-            </div>
+                  </div>
+                  </div>
             
             <Separator className="my-6" /> 
 
@@ -543,7 +543,7 @@ export default function ClientProjectsPage() {
                 disabled={isSubmitting}
               />
               <p className="text-xs text-gray-500 pl-1">Provide a range or a specific figure if known.</p>
-            </div>
+                        </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="request-timeline">Ideal Timeline/Deadline (Optional)</Label>
@@ -567,7 +567,7 @@ export default function ClientProjectsPage() {
                          <Upload className="w-8 h-8 mb-3 text-gray-400" />
                          <p className="mb-1 text-sm text-gray-500"><span className="font-semibold">Click to upload</span> or drag and drop</p>
                          <p className="text-xs text-gray-500">Max 5 files, 10MB each (PDF, DOCX, JPG etc.)</p>
-                     </div>
+                          </div>
                      <Input 
                          id="request-files" 
                          type="file" 
@@ -577,7 +577,7 @@ export default function ClientProjectsPage() {
                          disabled={isSubmitting}
                      />
                  </label>
-               </div> 
+                        </div>
              {requestFiles.length > 0 && (
                <div className="space-y-1.5 pt-2">
                  <p className="text-sm font-medium">Selected files:</p>
@@ -599,9 +599,9 @@ export default function ClientProjectsPage() {
                      </li>
                    ))}
                  </ul>
-               </div>
-             )}
-            </div>
+                            </div>
+                          )}
+                        </div>
 
             <div className="pt-6">
               <Button 
@@ -612,10 +612,10 @@ export default function ClientProjectsPage() {
                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} 
                 {isSubmitting ? 'Submitting...' : 'Submit Request'}
               </Button>
-            </div>
+                          </div>
           </form>
-        </div> 
-      </div> 
+                        </div>
+                        </div>
 
       {requestPanelOpen && ( 
         <div  

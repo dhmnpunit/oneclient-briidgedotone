@@ -172,7 +172,7 @@ export default function ClientDashboardPage() {
             <div>
                   <p className="text-sm text-[#707070]">Unread Messages</p>
                   <p className="text-2xl font-medium text-[#333333]">{clientUnreadMessages}</p>
-                </div>
+            </div>
                 <div className="bg-[#F5F5F5] p-3 rounded-full">
                   <MessageSquare className="w-6 h-6 text-[#333333]" />
             </div>
