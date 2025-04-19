@@ -101,7 +101,7 @@ export default function ClientProjectsPage() {
   const handleRowClick = (projectId: string) => {
     console.log(`Navigate to project details: /client/projects/${projectId}`);
   };
-
+  
   return (
     <div className="p-6 space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -131,7 +131,7 @@ export default function ClientProjectsPage() {
             </TableRow>
           </TableHeader>
           <TableBody className="bg-white divide-y divide-gray-200">
-            {filteredProjects.length > 0 ? (
+        {filteredProjects.length > 0 ? (
               filteredProjects.map((project) => (
                 <TableRow 
                   key={project.id}
@@ -142,7 +142,7 @@ export default function ClientProjectsPage() {
                     <div className="text-sm font-medium text-gray-900">{project.title}</div>
                   </TableCell>
                   <TableCell className="px-6 py-4 whitespace-nowrap">
-                    <StatusBadge status={project.status} />
+                      <StatusBadge status={project.status} />
                   </TableCell>
                   <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {new Date(project.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
@@ -169,11 +169,11 @@ export default function ClientProjectsPage() {
               <TableRow>
                 <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                   No projects found.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
       </div>
     </div>
   );
