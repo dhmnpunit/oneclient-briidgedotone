@@ -7,7 +7,6 @@ export default function AgencyMemberLayout({
   children: React.ReactNode
 }) {
   // Using mock data for now - will be replaced with real data from auth and DB
-  // Just using the first member for demonstration
   const memberData = mockAgencyMembers[0];
 
   return (
