@@ -19,9 +19,24 @@ export function DashboardLayout({
   userName,
 }: DashboardLayoutProps) {
   const pathname = usePathname();
-  const isMessagesPage = pathname === '/agency-owner/messages';
-  const isSettingsPage = pathname === '/agency-owner/settings';
-  const shouldShowHeader = !(userRole === 'agency-owner' && (isMessagesPage || isSettingsPage));
+
+  // Paths where the header should be hidden
+  const agencyOwnerMessagesPath = '/agency-owner/messages';
+  const agencyOwnerSettingsPath = '/agency-owner/settings';
+  const agencyMemberMessagesPath = '/agency-member/messages'; // Added for agency member
+  const clientMessagesPath = '/client/messages'; // Added for client
+
+  // Determine if the header should be shown based on role and path
+  const shouldShowHeader = !((
+    userRole === 'agency-owner' && 
+    (pathname === agencyOwnerMessagesPath || pathname === agencyOwnerSettingsPath)
+  ) || (
+    userRole === 'agency-member' && 
+    pathname === agencyMemberMessagesPath
+  ) || (
+    userRole === 'client' && 
+    pathname === clientMessagesPath
+  ));
 
   return (
     <div className="h-screen flex bg-[#E0E0E0] overflow-hidden">
