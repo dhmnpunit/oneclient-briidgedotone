@@ -19,9 +19,9 @@ export function DashboardLayout({
   userName,
 }: DashboardLayoutProps) {
   const pathname = usePathname();
-  const isMessagesPage = pathname === '/agency-owner/messages';
+  const isMessagesPage = pathname === '/agency-owner/messages' || pathname === '/client/messages';
   const isSettingsPage = pathname === '/agency-owner/settings';
-  const shouldShowHeader = !(userRole === 'agency-owner' && (isMessagesPage || isSettingsPage));
+  const shouldShowHeader = !(isMessagesPage || (userRole === 'agency-owner' && isSettingsPage));
 
   return (
     <div className="h-screen flex bg-[#E0E0E0] overflow-hidden">
