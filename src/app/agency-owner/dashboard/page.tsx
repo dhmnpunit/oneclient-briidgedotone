@@ -1,10 +1,9 @@
 "use client"
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { mockClients, mockProjects } from "@/lib/mock-data";
-import { calculateProgress, formatCurrency } from "@/lib/utils";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowDown, ArrowUp, MoreHorizontal } from "lucide-react";
+import { ArrowDown, ArrowUp, MoreHorizontal, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -44,13 +43,15 @@ export default function AgencyOwnerDashboard() {
     { month: "Dec", value: 267900 }
   ];
   
-  // Project status data
+  // Project status data - Commented out as it's currently unused
+  /*
   const projectStatusData = [
     { name: "Completed", value: 24, color: "#E67E63" },
     { name: "In Progress", value: 13, color: "#32A893" },
     { name: "On Hold", value: 5, color: "#1E293B" },
     { name: "Planning", value: 8, color: "#F4CE6A" }
   ];
+  */
   
   // Revenue by service data
   const serviceRevenueData = [
@@ -60,30 +61,32 @@ export default function AgencyOwnerDashboard() {
     { name: "Branding", value: 12, color: "#A9B0BC" }
   ];
   
+  // Define a more specific type for team members
+  interface TeamMember {
+    id: string;
+    name: string;
+    avatar: string;
+  }
+
   // Projects with calculated progress and client names
-  const [projectsWithProgress, setProjectsWithProgress] = useState<Array<Project & { progress: number; clientName: string; teamMembers: any[] }>>([]);
+  const [projectsWithProgress, setProjectsWithProgress] = useState<Array<Project & { progress: number; clientName: string; teamMembers: TeamMember[] }>>([]);
   
   useEffect(() => {
-    // Calculate progress for each project (mocked for this example)
-    // In a real app, this would be based on completed tasks vs total tasks
     const enhancedProjects = mockProjects.slice(0, 5).map(project => {
-      // Get client name
       const client = mockClients.find(c => c.id === project.clientId);
       
-      // Create mock team members
-      const teamMembers = Array(3).fill(0).map((_, i) => ({
+      const teamMembers: TeamMember[] = Array(3).fill(0).map((_, i) => ({
         id: `member-${i}`,
         name: `Team Member ${i + 1}`,
         avatar: `/avatars/placeholder.svg`
       }));
       
-      // Create a complete Project object with additional properties
       return {
         ...project,
-        createdBy: project.assignedToId, // Use assigned ID as creator for demo
-        createdAt: new Date(), // Use current date for demo
-        updatedAt: new Date(), // Use current date for demo
-        progress: Math.floor(Math.random() * 100), // Random progress for demo
+        createdBy: project.assignedToId, 
+        createdAt: new Date(), 
+        updatedAt: new Date(), 
+        progress: Math.floor(Math.random() * 100),
         clientName: client?.company || 'Unknown Client',
         teamMembers
       };
@@ -92,10 +95,9 @@ export default function AgencyOwnerDashboard() {
     setProjectsWithProgress(enhancedProjects);
   }, []);
   
-  // Handle opening project details
-  const handleOpenDrawer = (project: any) => {
+  // Define a more specific type for the project in handleOpenDrawer
+  const handleOpenDrawer = (project: Project & { progress: number; clientName: string; teamMembers: TeamMember[] }) => {
     console.log("Opening project details:", project);
-    // Implementation for opening project details drawer would go here
   };
   
   // Status badge component
@@ -115,19 +117,13 @@ export default function AgencyOwnerDashboard() {
   };
   
   // Team avatars component
-  const TeamAvatars = ({ members }: { members: any[] }) => {
+  const TeamAvatars = ({ members }: { members: TeamMember[] }) => {
     return (
       <div className="flex -space-x-2 overflow-hidden">
         {members.map((member, index) => (
           <Avatar key={index} className="inline-block h-6 w-6 rounded-full border-2 border-white">
-            {typeof member === 'string' ? (
-              <AvatarImage src={member} alt="Team member" />
-            ) : (
-              <>
-                <AvatarImage src={member.avatar} alt={member.name} />
-                <AvatarFallback>{member.name?.charAt(0) || 'U'}</AvatarFallback>
-              </>
-            )}
+            <AvatarImage src={member.avatar} alt={member.name} />
+            <AvatarFallback>{member.name?.charAt(0) || 'U'}</AvatarFallback>
           </Avatar>
         ))}
       </div>
@@ -151,9 +147,11 @@ export default function AgencyOwnerDashboard() {
       <div className="flex justify-between items-center mb-2">
         <div>
           <h1 className="text-2xl font-bold">Overview</h1>
-          <p className="text-muted-foreground">Welcome back! Here's an overview of your agency.</p>
+          <p className="text-muted-foreground">Welcome back! Here&apos;s an overview of your agency.</p>
         </div>
-        <Button variant="default">New Project</Button>
+        <Button variant="outline" size="icon">
+          <RefreshCw className="h-4 w-4" />
+        </Button>
       </div>
 
       {/* Stats cards */}
