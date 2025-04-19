@@ -152,54 +152,54 @@ export default function ClientDashboardPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
               <div className="flex items-center justify-between">
-              <div>
+            <div>
                   <p className="text-sm text-[#707070]">Active Projects</p>
                   <p className="text-2xl font-medium text-[#333333]">{clientActiveProjectsCount}</p>
                 </div>
                 <div className="bg-[#F5F5F5] p-3 rounded-full">
                   <Package className="w-6 h-6 text-[#333333]" />
-                </div>
-              </div>
+            </div>
+            </div>
               <div className="mt-2 flex items-center text-xs text-[#707070]">
                 <Link href="/client/projects" className="bg-blue-50 text-blue-700 px-2 py-1 rounded-full border border-blue-100 hover:bg-blue-100">
                   View all projects
                 </Link>
-              </div>
             </div>
-          
+            </div>
+        
             <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
               <div className="flex items-center justify-between">
-              <div>
+            <div>
                   <p className="text-sm text-[#707070]">Unread Messages</p>
                   <p className="text-2xl font-medium text-[#333333]">{clientUnreadMessages}</p>
                 </div>
                 <div className="bg-[#F5F5F5] p-3 rounded-full">
                   <MessageSquare className="w-6 h-6 text-[#333333]" />
-                </div>
-              </div>
+            </div>
+            </div>
               <div className="mt-2 flex items-center text-xs text-[#707070]">
                 <Link href="/client/messages" className="bg-purple-50 text-purple-700 px-2 py-1 rounded-full border border-purple-100 hover:bg-purple-100">
                   Go to inbox
                  </Link>
-              </div>
             </div>
-          
+      </div>
+
              <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
-              <div className="flex items-center justify-between">
-              <div>
+                    <div className="flex items-center justify-between">
+                      <div>
                   <p className="text-sm text-[#707070]">Pending Invoices</p>
                   <p className="text-2xl font-medium text-[#333333]">{clientPendingInvoices}</p>
-                </div>
+                      </div>
                 <div className="bg-[#F5F5F5] p-3 rounded-full">
                   <DollarSign className="w-6 h-6 text-[#333333]" />
-                </div>
-              </div>
+                      </div>
+                    </div>
               <div className="mt-2 flex items-center text-xs text-[#707070]">
                 <Link href="/client/billing" className="bg-amber-50 text-amber-700 px-2 py-1 rounded-full border border-amber-100 hover:bg-amber-100">
                   View billing
                  </Link>
-              </div>
-            </div>
+                    </div>
+                  </div>
           
             <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
               <div className="flex items-center justify-between">
@@ -287,8 +287,8 @@ export default function ClientDashboardPage() {
               )}
             </TableBody>
           </Table>
-        </div>
-
+            </div>
+            
         <h2 className="text-xl font-semibold">Recent Activity</h2>
         <div className="bg-white overflow-hidden border border-gray-200 rounded-lg shadow-sm">
           <Table>
@@ -336,8 +336,8 @@ export default function ClientDashboardPage() {
                       {activity.timestamp}
                     </TableCell>
                   </TableRow>
-                ))
-              ) : (
+                  ))
+                ) : (
                 <TableRow>
                   <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
                     No recent activity.
@@ -346,7 +346,7 @@ export default function ClientDashboardPage() {
               )}
             </TableBody>
           </Table>
-        </div>
+              </div>
 
       </div>
   )
