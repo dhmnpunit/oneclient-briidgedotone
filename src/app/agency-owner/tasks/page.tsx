@@ -626,7 +626,7 @@ export default function TasksTablePage() {
                 {areFiltersActive && (
                   <span className="absolute -top-1 -right-1 block h-2 w-2 rounded-full bg-blue-600 ring-2 ring-white" />
                 )}
-              </Button>
+          </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>Filter Tasks</DropdownMenuLabel>
@@ -701,7 +701,7 @@ export default function TasksTablePage() {
               <Button size="sm" className="h-9">
                 <Plus className="h-4 w-4 mr-2" />
                 Add Task
-              </Button>
+          </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {projects.map(project => (
@@ -888,8 +888,8 @@ export default function TasksTablePage() {
                   <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTaskDetailPanelOpen(false)} title="Close Panel">
                     <X className="h-5 w-5 text-gray-500" />
                   </Button>
-                </div>
-              </div>
+        </div>
+      </div>
 
               {/* Row 2: "At a Glance" Info */}
               <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-gray-600">
@@ -918,11 +918,11 @@ export default function TasksTablePage() {
                    <span className={`${isOverdue(selectedTask) ? 'text-red-600' : 'text-gray-800'}`}>
                       {formatDate(selectedTask.dueDate)}
                       {selectedTask.dueDate && <span className="text-xs text-gray-500 ml-1">({getDaysRemaining(selectedTask.dueDate)})</span>}
-                   </span>
+              </span>
                 </div>
               </div>
             </div>
-            
+
             {/* Scrollable Content with Tabs */} 
             <div className="flex-1 overflow-y-auto p-6 space-y-6 pb-20">
               <Tabs defaultValue="details" variant="folder" className="w-full">
@@ -1140,7 +1140,7 @@ export default function TasksTablePage() {
                                </Button>
                             </div>
                          </div>
-                       </div>
+                      </div>
                     </div>
                   </div>
                 </TabsContent>
@@ -1166,7 +1166,7 @@ export default function TasksTablePage() {
                                     <a href={file.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-blue-600 hover:underline">{file.name}</a>
                                     <p className="text-xs text-gray-500">{file.type}</p>
                                 </div>
-                                </div>
+                </div>
                                 <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-gray-600" onClick={() => alert('Download triggered')}> 
                                    <Download className="h-4 w-4"/>
                                 </Button>
