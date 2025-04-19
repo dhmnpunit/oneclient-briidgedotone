@@ -587,12 +587,10 @@ export default function TeamPage() {
               
               {/* Tabbed content */}
               <Tabs defaultValue="info" className="w-full">
-                <TabsList className="grid grid-cols-5 mb-4">
+                <TabsList className="grid grid-cols-3 mb-4">
                   <TabsTrigger value="info" className="text-xs py-2">Basic Info</TabsTrigger>
                   <TabsTrigger value="performance" className="text-xs py-2">Performance</TabsTrigger>
                   <TabsTrigger value="projects" className="text-xs py-2">Projects</TabsTrigger>
-                  <TabsTrigger value="skills" className="text-xs py-2">Skills</TabsTrigger>
-                  <TabsTrigger value="history" className="text-xs py-2">History</TabsTrigger>
                 </TabsList>
                 
                 {/* Basic Info Tab */}
@@ -847,138 +845,6 @@ export default function TeamPage() {
                           </Button>
                         </div>
                       )}
-                    </div>
-                  </div>
-                </TabsContent>
-                
-                {/* Skills Tab */}
-                <TabsContent value="skills" className="space-y-4">
-                  {/* Skills & Expertise */}
-                  <div className="bg-white rounded-lg p-4 border border-[#E0E0E0]">
-                    <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                      <Award className="h-4 w-4 mr-2 text-gray-500" />
-                      Skills & Expertise
-                    </h4>
-                    
-                    <div className="space-y-4">
-                      <div>
-                        <h5 className="text-xs font-medium text-gray-700 mb-2">Primary Skills</h5>
-                        <div className="flex flex-wrap gap-2">
-                          {selectedTeamMember.role.includes("Frontend") && (
-                            <>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">React</span>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">TypeScript</span>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">TailwindCSS</span>
-                            </>
-                          )}
-                          {selectedTeamMember.role.includes("Backend") && (
-                            <>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">Node.js</span>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">Express</span>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">PostgreSQL</span>
-                            </>
-                          )}
-                          {selectedTeamMember.role.includes("Full") && (
-                            <>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">React</span>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">Node.js</span>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">TypeScript</span>
-                            </>
-                          )}
-                          {selectedTeamMember.role.includes("Designer") && (
-                            <>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">Figma</span>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">Adobe XD</span>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">UI/UX</span>
-                            </>
-                          )}
-                          {selectedTeamMember.role.includes("QA") && (
-                            <>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">Jest</span>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">Cypress</span>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">Test Automation</span>
-                            </>
-                          )}
-                          {selectedTeamMember.role.includes("DevOps") && (
-                            <>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">Docker</span>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">Kubernetes</span>
-                              <span className="px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-full">CI/CD</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                      
-                      <div>
-                        <h5 className="text-xs font-medium text-gray-700 mb-2">Secondary Skills</h5>
-                        <div className="flex flex-wrap gap-2">
-                          <span className="px-2 py-1 text-xs bg-gray-100 text-gray-700 rounded-full">Git</span>
-                          <span className="px-2 py-1 text-xs bg-gray-100 text-gray-700 rounded-full">Agile</span>
-                          <span className="px-2 py-1 text-xs bg-gray-100 text-gray-700 rounded-full">Jira</span>
-                        </div>
-                      </div>
-                      
-                      <div>
-                        <h5 className="text-xs font-medium text-gray-700 mb-2">Certifications</h5>
-                        <ul className="text-sm text-gray-600 space-y-1 pl-5 list-disc">
-                          <li>AWS Certified Developer</li>
-                          <li>Certified Scrum Master</li>
-                        </ul>
-                      </div>
-                      
-                      <div>
-                        <h5 className="text-xs font-medium text-gray-700 mb-2">Experience</h5>
-                        <div className="divide-y divide-gray-100">
-                          <div className="py-2 flex">
-                            <span className="w-2/3 text-sm text-gray-500">Years in current role</span>
-                            <span className="w-1/3 text-sm font-medium">2.5 years</span>
-                          </div>
-                          <div className="py-2 flex">
-                            <span className="w-2/3 text-sm text-gray-500">Total professional experience</span>
-                            <span className="w-1/3 text-sm font-medium">5+ years</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </TabsContent>
-                
-                {/* Work History Tab */}
-                <TabsContent value="history" className="space-y-4">
-                  {/* Work History */}
-                  <div className="bg-white rounded-lg p-4 border border-[#E0E0E0]">
-                    <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                      <Briefcase className="h-4 w-4 mr-2 text-gray-500" />
-                      Work History
-                    </h4>
-                    
-                    <div className="space-y-4">
-                      <div className="relative pl-6 pb-6 border-l-2 border-gray-200">
-                        <div className="absolute w-4 h-4 rounded-full bg-blue-500 -left-[9px] top-0"></div>
-                        <div>
-                          <h5 className="text-sm font-medium">E-commerce Platform Redesign</h5>
-                          <p className="text-xs text-gray-500 mt-1">Jan 2023 - Mar 2023</p>
-                          <p className="text-xs mt-2">Implemented responsive design and improved user experience, resulting in 30% increase in mobile conversions.</p>
-                        </div>
-                      </div>
-                      
-                      <div className="relative pl-6 pb-6 border-l-2 border-gray-200">
-                        <div className="absolute w-4 h-4 rounded-full bg-green-500 -left-[9px] top-0"></div>
-                        <div>
-                          <h5 className="text-sm font-medium">CRM Integration Project</h5>
-                          <p className="text-xs text-gray-500 mt-1">Sep 2022 - Dec 2022</p>
-                          <p className="text-xs mt-2">Developed API integrations between client&apos;s website and CRM system, improving lead management efficiency by 45%.</p>
-                        </div>
-                      </div>
-                      
-                      <div className="relative pl-6">
-                        <div className="absolute w-4 h-4 rounded-full bg-purple-500 -left-[9px] top-0"></div>
-                        <div>
-                          <h5 className="text-sm font-medium">Analytics Dashboard</h5>
-                          <p className="text-xs text-gray-500 mt-1">May 2022 - Aug 2022</p>
-                          <p className="text-xs mt-2">Created interactive data visualization dashboard for marketing team, providing real-time insights on campaign performance.</p>
-                        </div>
-                      </div>
                     </div>
                   </div>
                 </TabsContent>
