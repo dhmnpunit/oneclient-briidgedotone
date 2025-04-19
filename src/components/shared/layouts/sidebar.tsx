@@ -9,7 +9,7 @@ import {
   HomeIcon, 
   UsersIcon, 
   BriefcaseIcon, 
-  ClipboardDocumentCheckIcon, 
+  ClipboardDocumentCheckIcon,
   DocumentTextIcon, 
   ChatBubbleLeftRightIcon, 
   Cog6ToothIcon,
@@ -59,11 +59,11 @@ const navigationItems: Record<UserRole, Array<{
     { name: 'Settings', href: '/freelancer/settings', icon: Cog6ToothIcon },
   ],
   'client': [
-    { name: 'Overview', href: '/client/dashboard', icon: HomeIcon },
+    { name: 'Dashboard', href: '/client/dashboard', icon: HomeIcon },
     { name: 'Projects', href: '/client/projects', icon: BriefcaseIcon },
-    { name: 'Tasks', href: '/client/tasks', icon: ClipboardDocumentCheckIcon },
-    { name: 'Invoices', href: '/client/invoices', icon: DocumentTextIcon },
     { name: 'Messages', href: '/client/messages', icon: ChatBubbleLeftRightIcon },
+    { name: 'Documents', href: '/client/documents', icon: DocumentIcon },
+    { name: 'Invoices', href: '/client/billing', icon: CreditCardIcon },
     { name: 'Settings', href: '/client/settings', icon: Cog6ToothIcon },
   ],
 };

@@ -1,330 +1,353 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { mockClients, mockProjects, mockTasks, mockInvoices } from "@/lib/mock-data";
-import { calculateProgress, formatCurrency, formatDate } from "@/lib/utils";
-import { Briefcase, FileText, CheckSquare, ClipboardCheck, CreditCard } from "lucide-react";
-import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
+"use client"
 
-export default function ClientDashboard() {
-  // Get the first client for demonstration (in a real app, we'd get the logged-in client)
-  const client = mockClients[0];
-  
-  // Get this client's projects, tasks, and invoices
-  const clientProjects = mockProjects.filter(project => project.clientId === client.id);
-  const clientInvoices = mockInvoices.filter(invoice => invoice.clientId === client.id);
-  
-  const clientTasks = mockTasks.filter(task => 
-    clientProjects.some(p => p.id === task.projectId)
-  );
-  
-  // Dashboard statistics
-  const stats = {
-    totalProjects: clientProjects.length,
-    activeProjects: clientProjects.filter(p => p.status === 'in-progress').length,
-    completedProjects: clientProjects.filter(p => p.status === 'completed').length,
-    
-    totalTasks: clientTasks.length,
-    completedTasks: clientTasks.filter(t => t.status === 'completed').length,
-    
-    totalInvoices: clientInvoices.length,
-    paidInvoices: clientInvoices.filter(inv => inv.status === 'paid').length,
-    outstandingInvoices: clientInvoices.filter(inv => inv.status === 'sent' || inv.status === 'overdue').length,
-    totalPaid: clientInvoices
-      .filter(inv => inv.status === 'paid')
-      .reduce((sum, inv) => sum + inv.total, 0),
-    totalOutstanding: clientInvoices
-      .filter(inv => inv.status === 'sent' || inv.status === 'overdue')
-      .reduce((sum, inv) => sum + inv.total, 0),
+import React from 'react';
+import { useRouter } from 'next/navigation';
+import { Badge } from "@/components/ui/badge"
+import { Progress } from "@/components/ui/progress"
+import { List, MessageSquare, FileText, Package, DollarSign, MoreHorizontal } from "lucide-react"
+import Link from "next/link"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
+
+interface ClientProject {
+  id: string;
+  title: string;
+  status: 'Planned' | 'In Progress' | 'Completed' | 'On Hold';
+  dueDate: string;
+  teamMembers: string[];
+  progress: number;
+  description?: string;
+  startDate?: string;
+  tasks?: { id: string; title: string; completed: boolean }[];
+  documents?: { id: string; name: string; url: string; size: string }[];
+}
+
+const clientProjects: ClientProject[] = [
+  {
+    id: "p1", title: "E-commerce Platform", status: "In Progress", dueDate: "2024-09-15", 
+    teamMembers: ["Alice Smith", "Bob Johnson", "Charlie Brown"], progress: 75,
+    description: "Full-featured e-commerce platform with custom checkout.", startDate: "2024-06-01",
+    tasks: [{id:"t1", title:"Setup project", completed: true}, {id:"t2", title:"Design homepage", completed: true}, {id:"t3", title:"Develop cart", completed: false}],
+    documents: [{id: "d1", name: "Project Brief v1.pdf", url: "#", size: "1.2MB"}, {id: "d2", name: "Wireframes.fig", url: "#", size: "3.5MB"}]
+  },
+  {
+    id: "p2", title: "Mobile App Design", status: "Planned", dueDate: "2024-11-01", 
+    teamMembers: ["David Williams", "Eve Davis"], progress: 30,
+    description: "UI/UX design phase for a new iOS and Android application.", startDate: "2024-08-01",
+    tasks: [],
+    documents: []
+  },
+  {
+    id: "p3", title: "Brand Identity Refresh", status: "Completed", dueDate: "2024-06-30", 
+    teamMembers: [],
+     progress: 100,
+    description: "Complete overhaul of brand assets and guidelines.", startDate: "2024-04-15",
+    tasks: [{id:"t7", title:"Logo concepts", completed: true}, {id:"t8", title:"Style guide", completed: true}, {id:"t9", title:"Asset delivery", completed: true}],
+    documents: [{id: "d3", name: "Final Logo Pack.zip", url: "#", size: "15MB"}, {id: "d4", name: "Brand Guidelines.pdf", url: "#", size: "4.1MB"}]
+  },
+];
+
+const recentActivity = [
+  { id: "a1", type: "task_completed", description: "Task 'User Authentication' marked complete.", project: "E-commerce Platform", projectId: "p1", timestamp: "2 hours ago" },
+  { id: "a2", type: "file_uploaded", description: "Document 'Initial Wireframes v2' uploaded.", project: "Mobile App Design", projectId: "p2", timestamp: "1 day ago" },
+  { id: "a3", type: "message_received", description: "New message from John Doe.", project: "E-commerce Platform", projectId: "p1", timestamp: "2 days ago" },
+  { id: "a4", type: "project_status", description: "Project status changed to In Progress.", project: "Mobile App Design", projectId: "p2", timestamp: "3 days ago" },
+];
+
+interface StatusBadgeProps {
+  status: string;
+}
+
+const StatusBadge = ({ status }: StatusBadgeProps) => {
+  const getStatusStyles = () => {
+    switch (status) {
+      case "In Progress":
+        return "bg-blue-100 text-blue-800";
+      case "Completed":
+        return "bg-green-100 text-green-800";
+      case "On Hold":
+        return "bg-amber-100 text-amber-800";
+      case "Planned":
+        return "bg-purple-100 text-purple-800";
+      default:
+        return "bg-gray-100 text-gray-800";
+    }
   };
-  
-  // Projects with progress
-  const projectsWithProgress = clientProjects.map(project => {
-    const projectTasks = clientTasks.filter(task => task.projectId === project.id);
-    const completedTasks = projectTasks.filter(task => task.status === 'completed').length;
-    const progress = calculateProgress(completedTasks, projectTasks.length);
-    
-    return {
-      ...project,
-      progress,
-      tasksCompleted: completedTasks,
-      totalTasks: projectTasks.length,
-    };
-  }).sort((a, b) => {
-    // Sort by status first (in-progress first)
-    if (a.status === 'in-progress' && b.status !== 'in-progress') return -1;
-    if (a.status !== 'in-progress' && b.status === 'in-progress') return 1;
-    // Then by update date
-    return b.updatedAt.getTime() - a.updatedAt.getTime();
-  });
-  
-  // Get upcoming tasks
-  const upcomingTasks = [...clientTasks]
-    .filter(task => task.status !== 'completed')
-    .sort((a, b) => {
-      if (!a.dueDate) return 1;
-      if (!b.dueDate) return -1;
-      return a.dueDate.getTime() - b.dueDate.getTime();
-    })
-    .slice(0, 5);
-
-  // Recent invoices
-  const recentInvoices = [...clientInvoices]
-    .sort((a, b) => b.issueDate.getTime() - a.issueDate.getTime())
-    .slice(0, 3);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-3xl font-bold">Welcome, {client.name}</h1>
-        <p className="text-muted-foreground">Your project dashboard and updates.</p>
-      </div>
+    <Badge className={`${getStatusStyles()} font-medium hover:brightness-95`}>
+      {status}
+    </Badge>
+  );
+};
 
-      {/* Stats cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-6 flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Active Projects</p>
-              <p className="text-3xl font-bold">{stats.activeProjects}</p>
-            </div>
-            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <Briefcase className="h-6 w-6 text-primary" />
-            </div>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardContent className="p-6 flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Completed Projects</p>
-              <p className="text-3xl font-bold">{stats.completedProjects}</p>
-            </div>
-            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <CheckSquare className="h-6 w-6 text-primary" />
-            </div>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardContent className="p-6 flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Total Invoices</p>
-              <p className="text-3xl font-bold">{stats.totalInvoices}</p>
-            </div>
-            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <FileText className="h-6 w-6 text-primary" />
-            </div>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardContent className="p-6 flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Outstanding</p>
-              <p className="text-3xl font-bold">{formatCurrency(stats.totalOutstanding)}</p>
-            </div>
-            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <CreditCard className="h-6 w-6 text-primary" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+interface TeamAvatarsProps {
+  members: string[];
+}
 
-      {/* Main content */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Project progress */}
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <div>
-              <CardTitle>Project Status</CardTitle>
-              <CardDescription>
-                Current progress on your active projects
-              </CardDescription>
-            </div>
-            <Button variant="outline" size="sm">View All</Button>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-6">
-              {projectsWithProgress.length > 0 ? (
-                projectsWithProgress.slice(0, 3).map((project) => (
-                  <div key={project.id} className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="font-medium">{project.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {project.status === 'completed' 
-                            ? `Completed on ${formatDate(project.completedDate || project.updatedAt)}`
-                            : `Due ${project.dueDate ? formatDate(project.dueDate) : 'Not set'}`}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-xs font-medium text-muted-foreground capitalize">
-                          {project.status.replace('-', ' ')}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Progress value={project.progress} className="h-2 flex-1" />
-                      <span className="text-xs font-medium">{project.progress}%</span>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="text-center py-6 text-muted-foreground">
-                  <p>No projects found</p>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+const TeamAvatars = ({ members }: TeamAvatarsProps) => {
+  const getAvatarUrl = (member: string) => {
+    return `https://api.dicebear.com/7.x/micah/svg?seed=${member.toLowerCase().replace(/\s+/g, '-')}`;
+  };
 
-        {/* Recent invoices */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Invoices</CardTitle>
-            <CardDescription>
-              Your latest invoices
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {recentInvoices.length > 0 ? (
-                recentInvoices.map(invoice => {
-                  const statusStyles = {
-                    paid: "text-green-600",
-                    sent: "text-amber-600",
-                    overdue: "text-red-600",
-                    draft: "text-gray-500",
-                  };
-                  
-                  return (
-                    <div key={invoice.id} className="flex items-center justify-between p-3 bg-muted/40 rounded-lg">
-                      <div>
-                        <div className="font-medium">{invoice.number}</div>
-                        <div className="text-xs text-muted-foreground">
-                          Issued: {formatDate(invoice.issueDate)}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="font-medium">{formatCurrency(invoice.total)}</div>
-                        <div className={`text-xs capitalize ${statusStyles[invoice.status as keyof typeof statusStyles]}`}>
-                          {invoice.status}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  No invoices found
-                </p>
-              )}
-              
-              {stats.outstandingInvoices > 0 && (
-                <div className="pt-4">
-                  <Button size="sm" className="w-full">Pay Outstanding Invoices</Button>
-                </div>
-              )}
-            </div>
-            
-            <div className="mt-6 pt-4 border-t">
-              <div className="flex items-center justify-between mb-4">
-                <h4 className="text-sm font-medium">Upcoming Tasks</h4>
-              </div>
-              
-              <div className="space-y-3">
-                {upcomingTasks.length > 0 ? (
-                  upcomingTasks.slice(0, 3).map(task => (
-                    <div key={task.id} className="flex items-start space-x-3">
-                      <div className="pt-1">
-                        <ClipboardCheck className="h-5 w-5 text-muted-foreground" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium line-clamp-1">{task.title}</p>
-                        <p className="text-xs text-muted-foreground">
-                          Due {task.dueDate ? formatDate(task.dueDate) : 'Not set'}
-                        </p>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No upcoming tasks
-                  </p>
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Project summary */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <div>
-            <CardTitle>Project Summary</CardTitle>
-            <CardDescription>
-              Overview of all your projects
-            </CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b [&_th]:px-4 [&_th]:py-3 [&_th]:text-left [&_th]:font-medium [&_th]:text-muted-foreground">
-                  <th>Project</th>
-                  <th>Status</th>
-                  <th>Tasks</th>
-                  <th>Progress</th>
-                  <th>Deadline</th>
-                </tr>
-              </thead>
-              <tbody>
-                {clientProjects.length > 0 ? (
-                  clientProjects.map(project => {
-                    const projectTasks = clientTasks.filter(t => t.projectId === project.id);
-                    const completedTasks = projectTasks.filter(t => t.status === 'completed').length;
-                    const progress = calculateProgress(completedTasks, projectTasks.length);
-                    
-                    const statusColors = {
-                      'completed': 'text-green-600',
-                      'in-progress': 'text-blue-600',
-                      'on-hold': 'text-amber-600',
-                      'not-started': 'text-gray-500',
-                    };
-                    
-                    return (
-                      <tr key={project.id} className="border-b [&_td]:px-4 [&_td]:py-3">
-                        <td className="font-medium">{project.name}</td>
-                        <td>
-                          <span className={`inline-flex items-center ${statusColors[project.status as keyof typeof statusColors]}`}>
-                            <span className="capitalize">{project.status.replace('-', ' ')}</span>
-                          </span>
-                        </td>
-                        <td>{completedTasks}/{projectTasks.length}</td>
-                        <td>
-                          <div className="flex items-center gap-2">
-                            <Progress value={progress} className="h-2 w-20" />
-                            <span>{progress}%</span>
-                          </div>
-                        </td>
-                        <td>{project.dueDate ? formatDate(project.dueDate) : 'Not set'}</td>
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
-                      No projects found
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+  return (
+    <div className="flex -space-x-3">
+      {members.slice(0, 3).map((member) => (
+        <Avatar key={member} className="h-10 w-10 border-2 border-white">
+          <AvatarImage src={getAvatarUrl(member)} alt={member} />
+          <AvatarFallback>{member.charAt(0)}</AvatarFallback>
+        </Avatar>
+      ))}
+      {members.length > 3 && (
+        <Avatar className="h-10 w-10 border-2 border-white">
+           <AvatarFallback className="flex h-full w-full items-center justify-center rounded-full bg-gray-100 text-xs font-medium">
+              +{members.length - 3}
+           </AvatarFallback>
+        </Avatar>
+      )}
     </div>
   );
+};
+
+interface ProgressBarProps {
+  percentage: number;
+}
+
+const ProgressBar = ({ percentage }: ProgressBarProps) => {
+  return (
+    <div className="w-full">
+      <div className="flex justify-between text-xs text-gray-500 mb-1">
+        <span>{percentage}%</span>
+      </div>
+      <Progress value={percentage} className="h-2" />
+    </div>
+  );
+};
+
+export default function ClientDashboardPage() {
+  
+  const router = useRouter();
+
+  const clientActiveProjectsCount = clientProjects.filter(p => p.status === 'In Progress' || p.status === 'Planned').length; 
+  const clientUnreadMessages = 3;
+  const clientPendingInvoices = 1;
+  const clientFilesShared = recentActivity.filter(a => a.type === 'file_uploaded').length;
+
+  const handleRowClick = (projectId: string) => {
+    router.push(`/client/projects?projectId=${projectId}`);
+  };
+
+  return (
+      <div className="flex flex-col gap-6 p-6">
+        <h1 className="text-2xl font-bold">Dashboard</h1>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
+              <div className="flex items-center justify-between">
+            <div>
+                  <p className="text-sm text-[#707070]">Active Projects</p>
+                  <p className="text-2xl font-medium text-[#333333]">{clientActiveProjectsCount}</p>
+                </div>
+                <div className="bg-[#F5F5F5] p-3 rounded-full">
+                  <Package className="w-6 h-6 text-[#333333]" />
+            </div>
+            </div>
+              <div className="mt-2 flex items-center text-xs text-[#707070]">
+                <Link href="/client/projects" className="bg-blue-50 text-blue-700 px-2 py-1 rounded-full border border-blue-100 hover:bg-blue-100">
+                  View all projects
+                </Link>
+            </div>
+            </div>
+        
+            <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
+              <div className="flex items-center justify-between">
+            <div>
+                  <p className="text-sm text-[#707070]">Unread Messages</p>
+                  <p className="text-2xl font-medium text-[#333333]">{clientUnreadMessages}</p>
+            </div>
+                <div className="bg-[#F5F5F5] p-3 rounded-full">
+                  <MessageSquare className="w-6 h-6 text-[#333333]" />
+            </div>
+            </div>
+              <div className="mt-2 flex items-center text-xs text-[#707070]">
+                <Link href="/client/messages" className="bg-purple-50 text-purple-700 px-2 py-1 rounded-full border border-purple-100 hover:bg-purple-100">
+                  Go to inbox
+                 </Link>
+            </div>
+      </div>
+
+             <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
+                    <div className="flex items-center justify-between">
+                      <div>
+                  <p className="text-sm text-[#707070]">Pending Invoices</p>
+                  <p className="text-2xl font-medium text-[#333333]">{clientPendingInvoices}</p>
+                      </div>
+                <div className="bg-[#F5F5F5] p-3 rounded-full">
+                  <DollarSign className="w-6 h-6 text-[#333333]" />
+                      </div>
+                    </div>
+              <div className="mt-2 flex items-center text-xs text-[#707070]">
+                <Link href="/client/billing" className="bg-amber-50 text-amber-700 px-2 py-1 rounded-full border border-amber-100 hover:bg-amber-100">
+                  View billing
+                 </Link>
+                    </div>
+                  </div>
+          
+            <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
+              <div className="flex items-center justify-between">
+              <div>
+                  <p className="text-sm text-[#707070]">Files Shared</p>
+                  <p className="text-2xl font-medium text-[#333333]">{clientFilesShared}</p>
+                </div>
+                <div className="bg-[#F5F5F5] p-3 rounded-full">
+                  <FileText className="w-6 h-6 text-[#333333]" />
+                </div>
+              </div>
+              <div className="mt-2 flex items-center text-xs text-[#707070]">
+                <Link href="/client/documents" className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100 hover:bg-green-100">
+                  View documents
+                 </Link>
+              </div>
+            </div>
+          </div>
+
+        <h2 className="text-xl font-semibold">Project Overview</h2>
+        <div className="bg-white overflow-hidden border border-gray-200 rounded-lg shadow-sm">
+          <Table>
+            <TableHeader className="bg-gray-50">
+              <TableRow>
+                <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Project Name
+                </TableHead>
+                <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Status
+                </TableHead>
+                <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Deadline
+                </TableHead>
+                <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Team
+                </TableHead>
+                <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Progress
+                </TableHead>
+                <TableHead className="relative px-6 py-3">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="bg-white divide-y divide-gray-200">
+            {clientProjects.map((project) => (
+                <TableRow 
+                  key={project.id}
+                  className="hover:bg-gray-50 cursor-pointer"
+                  onClick={() => handleRowClick(project.id)}
+                >
+                  <TableCell className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center">
+                      <div>
+                        <div className="text-sm font-medium text-gray-900">{project.title}</div>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="px-6 py-4 whitespace-nowrap">
+                    <StatusBadge status={project.status} />
+                  </TableCell>
+                  <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {new Date(project.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  </TableCell>
+                  <TableCell className="px-6 py-4 whitespace-nowrap">
+                    <TeamAvatars members={project.teamMembers} />
+                  </TableCell>
+                  <TableCell className="px-6 py-4 whitespace-nowrap">
+                    <ProgressBar percentage={project.progress} />
+                  </TableCell>
+                  <TableCell className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                     <Button variant="ghost" size="icon" tabIndex={-1} aria-hidden="true"> 
+                        <MoreHorizontal className="h-4 w-4 text-gray-400" />
+                        <span className="sr-only">View Details (navigates)</span>
+                      </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {clientProjects.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                    No projects found.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+            </div>
+            
+        <h2 className="text-xl font-semibold">Recent Activity</h2>
+        <div className="bg-white overflow-hidden border border-gray-200 rounded-lg shadow-sm">
+          <Table>
+            <TableHeader className="bg-gray-50">
+              <TableRow>
+                <TableHead className="px-4 py-3 w-[50px] text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                   <span className="sr-only">Type</span>
+                </TableHead>
+                <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Description
+                </TableHead>
+                <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Project
+                </TableHead>
+                <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Timestamp
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="bg-white divide-y divide-gray-200">
+              {recentActivity.length > 0 ? (
+                recentActivity.map((activity) => (
+                  <TableRow key={activity.id} className="hover:bg-gray-50">
+                    <TableCell className="px-4 py-4 whitespace-nowrap">
+                      <div className="flex items-center justify-center">
+                         {activity.type === 'task_completed' && <List className="h-4 w-4 text-green-600" />}
+                         {activity.type === 'file_uploaded' && <FileText className="h-4 w-4 text-blue-600" />}
+                         {activity.type === 'message_received' && <MessageSquare className="h-4 w-4 text-purple-600" />}
+                         {activity.type === 'project_status' && <Package className="h-4 w-4 text-orange-600" />}
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-800">
+                      {activity.description}
+                    </TableCell>
+                    <TableCell className="px-6 py-4 whitespace-nowrap">
+                      {activity.project ? (
+                          <Link href={`/client/projects?projectId=${activity.projectId}`} className="text-sm text-blue-600 hover:underline font-medium">
+                             {activity.project}
+                           </Link>
+                      ) : (
+                         <span className="text-sm text-gray-500">-</span> 
+                      )}
+                    </TableCell>
+                    <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {activity.timestamp}
+                    </TableCell>
+                  </TableRow>
+                  ))
+                ) : (
+                <TableRow>
+                  <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                    No recent activity.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+              </div>
+
+      </div>
+  )
 } 
