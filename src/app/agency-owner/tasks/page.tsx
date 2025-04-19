@@ -3,9 +3,10 @@
 import React, { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Search, Plus, Download, Calendar } from "lucide-react";
+import { MoreHorizontal, Search, Plus, Download, Calendar, TableProperties } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import Image from "next/image";
+import Link from "next/link";
 
 // Interface for task data
 interface Task {
@@ -139,9 +140,14 @@ export default function TasksPage() {
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Tasks</h1>
-          <p className="text-gray-500 mt-1">Manage your team's tasks and track progress</p>
+          <p className="text-gray-500 mt-1">Manage your team&apos;s tasks and track progress</p>
         </div>
         <div className="flex space-x-2">
+          <Link href="/agency-owner/tasks-table">
+            <Button variant="outline" className="border-gray-300 text-gray-700">
+              <TableProperties className="h-4 w-4 mr-2" /> Table View
+            </Button>
+          </Link>
           <Button variant="outline" className="border-gray-300 text-gray-700">
             <Calendar className="h-4 w-4 mr-2" /> Calendar View
           </Button>
