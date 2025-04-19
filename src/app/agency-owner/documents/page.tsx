@@ -14,8 +14,9 @@ import {
   PhotoIcon,
   TableCellsIcon,
   CodeBracketIcon,
-  ArchiveBoxIcon
-} from "@heroicons/react/24/outline";
+  ArchiveBoxIcon,
+  FolderIcon
+} from "@heroicons/react/24/solid";
 import { 
   Select, 
   SelectContent, 
@@ -323,32 +324,19 @@ function getTeamMemberAvatar(name: string) {
 function getFileIcon(type: Document['type']) {
   switch (type) {
     case 'pdf':
-      return <DocumentTextIcon className="h-10 w-10 text-red-500" />;
+      return <DocumentTextIcon className="h-6 w-6 text-red-400" />;
     case 'doc':
-      return <DocumentTextIcon className="h-10 w-10 text-blue-500" />;
+      return <DocumentIcon className="h-6 w-6 text-blue-400" />;
     case 'image':
-      return <PhotoIcon className="h-10 w-10 text-purple-500" />;
+      return <PhotoIcon className="h-6 w-6 text-purple-400" />;
     case 'spreadsheet':
-      return <TableCellsIcon className="h-10 w-10 text-green-500" />;
+      return <TableCellsIcon className="h-6 w-6 text-green-400" />;
     case 'code':
-      return <CodeBracketIcon className="h-10 w-10 text-yellow-500" />;
+      return <CodeBracketIcon className="h-6 w-6 text-yellow-400" />;
     case 'archive':
-      return <ArchiveBoxIcon className="h-10 w-10 text-orange-500" />;
+      return <ArchiveBoxIcon className="h-6 w-6 text-orange-400" />;
     default:
-      return <DocumentIcon className="h-10 w-10 text-gray-500" />;
-  }
-}
-
-// Get file type label
-function getFileTypeLabel(type: Document['type']) {
-  switch (type) {
-    case 'pdf': return 'PDF';
-    case 'doc': return 'Document';
-    case 'image': return 'Image';
-    case 'spreadsheet': return 'Spreadsheet';
-    case 'code': return 'Code';
-    case 'archive': return 'Archive';
-    default: return 'File';
+      return <DocumentIcon className="h-6 w-6 text-gray-400" />;
   }
 }
 
@@ -394,7 +382,19 @@ export default function DocumentsPage() {
       groupedDocuments[document.projectId].push(document);
     });
     
-    return groupedDocuments;
+    // Sort projects alphabetically by name for consistent order
+    return Object.entries(groupedDocuments)
+      .sort(([projectIdA], [projectIdB]) => {
+        const nameA = getProjectName(projectIdA).toLowerCase();
+        const nameB = getProjectName(projectIdB).toLowerCase();
+        if (nameA < nameB) return -1;
+        if (nameA > nameB) return 1;
+        return 0;
+      })
+      .reduce((acc, [key, value]) => {
+        acc[key] = value;
+        return acc;
+      }, {} as Record<string, Document[]>);
   }, [filteredDocuments]);
 
   // Handle document preview
@@ -404,10 +404,10 @@ export default function DocumentsPage() {
     window.open(document.url, '_blank');
   };
 
-  // Handle document download
+  // Handle document download (Reverted to simple log, download simulation removed)
   const handleDownloadDocument = (document: Document) => {
     console.log("Downloading document:", document);
-    // In a real app, this would trigger a download
+    // In a real app, this would trigger a download via backend or direct link
   };
 
   return (
@@ -491,68 +491,104 @@ export default function DocumentsPage() {
           {Object.entries(documentsByProject).map(([projectId, docs]) => (
             <div key={projectId} className="space-y-4">
               <div className="flex justify-between items-center">
-                <h2 className="text-xl font-bold">{getProjectName(projectId)}</h2>
+                <div className="flex items-center gap-2 text-gray-700">
+                  <FolderIcon className="h-5 w-5 text-gray-400 flex-shrink-0" />
+                  <h2 className="text-base font-semibold text-black">{getProjectName(projectId)}</h2>
+                </div>
                 <Badge variant="outline">
                   {docs.length} {docs.length === 1 ? 'document' : 'documents'}
                 </Badge>
               </div>
               
-              <div className="rounded-md border overflow-hidden">
-                <table className="min-w-full divide-y divide-gray-200">
+              <div className="rounded-md border overflow-hidden bg-white shadow-sm">
+                <table className="min-w-full divide-y divide-gray-200 table-fixed">
                   <thead className="bg-gray-50">
                     <tr>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">File</th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Size</th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Uploaded By</th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                      <th scope="col" className="relative px-6 py-3">
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[40%]">File</th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[10%]">Size</th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[20%]">Uploaded By</th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[15%]">Date</th>
+                      <th scope="col" className="relative px-6 py-3 w-[15%]">
                         <span className="sr-only">Actions</span>
                       </th>
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
-                    {docs.map(doc => (
-                      <tr key={doc.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <div className="flex-shrink-0 h-10 w-10">
-                              {getFileIcon(doc.type)}
-                            </div>
-                            <div className="ml-4">
-                              <div className="text-sm font-medium text-gray-900">{doc.name}</div>
-                              <div className="text-sm text-gray-500">
-                                <Badge variant="outline" className="mt-1">{getFileTypeLabel(doc.type)}</Badge>
+                    {docs.map(doc => {
+                      // Define badge classes based on type using softer colors
+                      let badgeClasses = "text-xs font-medium px-2 py-0.5 rounded-full";
+                      let typeLabel = "File";
+                      switch (doc.type) {
+                        case 'pdf':
+                          badgeClasses += " bg-red-50 text-red-700";
+                          typeLabel = 'PDF';
+                          break;
+                        case 'doc':
+                          badgeClasses += " bg-blue-50 text-blue-700";
+                          typeLabel = 'Document';
+                          break;
+                        case 'image':
+                          badgeClasses += " bg-purple-50 text-purple-700";
+                          typeLabel = 'Image';
+                          break;
+                        case 'spreadsheet':
+                          badgeClasses += " bg-green-50 text-green-700";
+                          typeLabel = 'Spreadsheet';
+                          break;
+                        case 'code':
+                          badgeClasses += " bg-yellow-50 text-yellow-700";
+                          typeLabel = 'Code';
+                          break;
+                        case 'archive':
+                          badgeClasses += " bg-orange-50 text-orange-700";
+                          typeLabel = 'Archive';
+                          break;
+                        default:
+                          badgeClasses += " bg-gray-100 text-gray-700";
+                          typeLabel = 'File';
+                      }
+                      
+                      return (
+                        <tr key={doc.id} className="hover:bg-gray-50">
+                          <td className="px-6 py-2 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <div className="flex-shrink-0 h-6 w-6 mr-3">
+                                {getFileIcon(doc.type)}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <div className="text-sm font-medium text-gray-900 truncate" title={doc.name}>{doc.name}</div>
+                                <Badge className={badgeClasses}>{typeLabel}</Badge>
                               </div>
                             </div>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{doc.size}</td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <Avatar className="h-10 w-10">
-                              <AvatarImage src={teamMembers.find(m => m.id === doc.uploadedBy)?.avatar} />
-                              <AvatarFallback>{getUploaderName(doc.uploadedBy).charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <span className="ml-2 text-sm text-gray-900">{getUploaderName(doc.uploadedBy)}</span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {new Date(doc.uploadDate).toLocaleDateString()}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                          <div className="flex gap-2 justify-end">
-                            <Button variant="ghost" size="sm" onClick={() => handlePreviewDocument(doc)}>
-                              <Eye className="h-4 w-4 mr-1" />
-                              View
-                            </Button>
-                            <Button variant="ghost" size="sm" onClick={() => handleDownloadDocument(doc)}>
-                              <Download className="h-4 w-4 mr-1" />
-                              Download
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                          </td>
+                          <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-500">{doc.size}</td>
+                          <td className="px-6 py-2 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <Avatar className="h-8 w-8">
+                                <AvatarImage src={teamMembers.find(m => m.id === doc.uploadedBy)?.avatar} />
+                                <AvatarFallback>{getUploaderName(doc.uploadedBy).charAt(0)}</AvatarFallback>
+                              </Avatar>
+                              <span className="ml-2 text-sm text-gray-900">{getUploaderName(doc.uploadedBy)}</span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-2 whitespace-nowrap text-sm text-gray-500">
+                            {new Date(doc.uploadDate).toLocaleDateString()}
+                          </td>
+                          <td className="px-6 py-2 whitespace-nowrap text-right text-sm font-medium">
+                            <div className="flex gap-2 justify-end">
+                              <Button variant="ghost" size="sm" onClick={() => handlePreviewDocument(doc)} title="Preview File">
+                                <Eye className="h-4 w-4 mr-1" />
+                                View
+                              </Button>
+                              <Button variant="ghost" size="sm" onClick={() => handleDownloadDocument(doc)} title="Download File">
+                                <Download className="h-4 w-4 mr-1" />
+                                Download
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

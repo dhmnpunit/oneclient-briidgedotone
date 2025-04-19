@@ -231,15 +231,15 @@ export default function ClientDocumentsPage() {
               </div>
               
               <div className="rounded-md border overflow-hidden bg-white shadow-sm">
-                {/* Reusing table structure from agency page */}
-                <table className="min-w-full divide-y divide-gray-200">
+                {/* Add table-fixed and define column widths */}
+                <table className="min-w-full divide-y divide-gray-200 table-fixed">
                   <thead className="bg-gray-50">
                     <tr>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">File</th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Size</th>
-                      {/* Removed Uploaded By column for client view */}
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date Uploaded</th>
-                      <th scope="col" className="relative px-6 py-3">
+                      {/* Define approximate column widths for client view */}
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[55%]">File</th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[15%]">Size</th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[15%]">Date Uploaded</th>
+                      <th scope="col" className="relative px-6 py-3 w-[15%]">
                         <span className="sr-only">Actions</span>
                       </th>
                     </tr>
