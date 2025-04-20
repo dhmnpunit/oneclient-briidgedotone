@@ -1,124 +1,78 @@
-import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import Link from "next/link";
+"use client"; // Mark this as a Client Component
 
-export default function Home() {
+import React, { useEffect, Suspense } from "react";
+import dynamic from 'next/dynamic';
+import Navbar from "../components/landing/Navbar";
+import HeroSection from "../components/landing/HeroSection";
+import { deferAfterInteractive, prefetchResources } from "../lib/performance";
+import PageLoader from "../components/landing/PageLoader";
+
+// Lazy load non-critical sections using next/dynamic
+const FeatureSection = dynamic(() => import("../components/landing/FeatureSection"));
+const PricingSection = dynamic(() => import("../components/landing/PricingSection"));
+const CtaSection = dynamic(() => import("../components/landing/CtaSection"));
+const FaqSection = dynamic(() => import("../components/landing/FaqSection"));
+
+const Index = () => {
+  // Smooth scroll function for anchor links
+  useEffect(() => {
+    const handleAnchorClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      const anchor = target.closest('a[href^="#"]');
+      
+      if (anchor) {
+        e.preventDefault();
+        const targetId = anchor.getAttribute('href');
+        
+        if (targetId && targetId !== '#') {
+          const targetElement = document.querySelector(targetId);
+          if (targetElement) {
+            window.scrollTo({
+              top: targetElement.getBoundingClientRect().top + window.pageYOffset - 80,
+              behavior: 'smooth'
+            });
+          }
+        }
+      }
+    };
+
+    document.addEventListener('click', handleAnchorClick);
+    
+    // Prefetch resources for better performance
+    deferAfterInteractive(() => {
+      prefetchResources([
+        // Add critical resources here
+        // '/assets/fonts.css', // This likely needs to be handled differently in Next.js (e.g., via _document or layout)
+      ]);
+    });
+    
+    return () => {
+      document.removeEventListener('click', handleAnchorClick);
+    };
+  }, []);
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-4 md:p-24">
-      <div className="text-center mb-12">
-        <h1 className="text-4xl font-bold mb-4">OneClient</h1>
-        <p className="text-xl text-muted-foreground max-w-3xl">
-          The all-in-one client management solution for agencies and freelancers
-        </p>
-      </div>
-
-      <div className="w-full max-w-5xl">
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold mb-4">User Dashboards</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <DashboardCard
-              title="Agency Owner"
-              description="Manage your agency, team members, and clients"
-              href="/agency-owner/dashboard"
-              color="bg-emerald-500"
-            />
-            <DashboardCard
-              title="Agency Member"
-              description="Manage your assigned clients and projects"
-              href="/agency-member/dashboard"
-              color="bg-amber-500"
-            />
-            <DashboardCard
-              title="Freelancer"
-              description="Manage your clients and projects as a solo freelancer"
-              href="/freelancer/dashboard"
-              color="bg-purple-500"
-            />
-            <DashboardCard
-              title="Client"
-              description="View project progress, tasks, and invoices"
-              href="/client/dashboard"
-              color="bg-blue-500"
-            />
-          </div>
+    <div className="min-h-screen flex flex-col bg-white">
+      <Navbar />
+      <main className="flex-1">
+        <HeroSection />
+        <div className="pt-20">
+          <Suspense fallback={<div className="h-40 flex items-center justify-center"><PageLoader /></div>}>
+            <FeatureSection />
+          </Suspense>
+          <Suspense fallback={<div className="h-40 flex items-center justify-center"><PageLoader /></div>}>
+            <PricingSection />
+          </Suspense>
+          <Suspense fallback={<div className="h-40 flex items-center justify-center"><PageLoader /></div>}>
+            <FaqSection />
+          </Suspense>
+          <Suspense fallback={<div className="h-40 flex items-center justify-center"><PageLoader /></div>}>
+            <CtaSection />
+          </Suspense>
         </div>
-
-        <div>
-          <h2 className="text-2xl font-bold mb-4">Authentication</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <AuthCard
-              title="Login"
-              description="Access your existing account"
-              href="/login"
-            />
-            <AuthCard
-              title="Sign Up"
-              description="Create a new account"
-              href="/signup"
-            />
-          </div>
-        </div>
-
-        <div className="mt-12 text-center text-sm text-muted-foreground">
-          <p>
-            Built with Next.js App Router, TailwindCSS, and ShadCN UI
-          </p>
-          <p className="mt-2">
-            Note: This is a frontend-only demo with mock data. Backend integration coming soon.
-          </p>
-        </div>
-      </div>
-    </main>
-  );
-}
-
-function DashboardCard({ 
-  title, 
-  description, 
-  href, 
-  color 
-}: { 
-  title: string; 
-  description: string; 
-  href: string; 
-  color: string;
-}) {
-  return (
-    <Card className="overflow-hidden">
-      <div className={`h-2 ${color}`} />
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <div className="p-6 pt-0">
-        <Link href={href}>
-          <Button className="w-full">View Dashboard</Button>
-        </Link>
-      </div>
-    </Card>
-  );
-}
-
-function AuthCard({ 
-  title, 
-  description, 
-  href 
-}: { 
-  title: string; 
-  description: string; 
-  href: string;
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <div className="p-6 pt-0">
-        <Link href={href}>
-          <Button variant="outline" className="w-full">{title}</Button>
-        </Link>
+      </main>
     </div>
-    </Card>
   );
-}
+};
+
+export default Index;

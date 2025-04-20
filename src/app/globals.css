@@ -117,6 +117,7 @@
   }
   body {
     @apply bg-[#E0E0E0] text-foreground;
+    font-family: 'Rethink Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 }
 
@@ -129,4 +130,119 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;  /* Chrome, Safari and Opera */
   }
+}
+
+/* ===== Copied Custom Styles & Keyframes from one-client ===== */
+
+/* Modern clean UI styles inspired by the reference image */
+.hero-text {
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  background: linear-gradient(to right, #000000, #434343);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-fill-color: transparent;
+  padding-bottom: 0.2em;
+}
+
+.product-window {
+  @apply rounded-lg border border-gray-200 shadow-lg bg-white overflow-hidden;
+}
+
+.product-window-header {
+  @apply bg-gray-50 p-3 border-b border-gray-200 flex items-center gap-2;
+}
+
+.window-dot {
+  @apply h-3 w-3 rounded-full;
+}
+
+.window-dot-red {
+  @apply bg-red-400;
+}
+
+.window-dot-yellow {
+  @apply bg-yellow-400;
+}
+
+.window-dot-green {
+  @apply bg-green-400;
+}
+
+.feature-card {
+  @apply bg-white rounded-xl shadow-sm border border-gray-100 p-5 transition-all duration-300;
+}
+
+.feature-card:hover {
+  @apply shadow-md border-gray-200;
+  transform: translateY(-2px);
+}
+
+.gradient-text {
+  @apply bg-clip-text text-transparent bg-gradient-to-r from-black to-gray-600 dark:from-white dark:to-gray-400;
+}
+
+/* Custom waitlist button styling to match image */
+.waitlist-button {
+  @apply bg-black text-white px-6 py-3 font-medium text-base;
+  border-radius: 28px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  position: relative;
+  overflow: hidden;
+}
+
+.waitlist-button::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 40%;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0));
+  border-radius: 28px 28px 0 0;
+}
+
+/* Simple background stripes */
+.bg-stripes {
+  background-image: linear-gradient(90deg, rgba(0, 0, 0, 0.01) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Hero section gradient background */
+.hero-gradient {
+  background: linear-gradient(to bottom right, #f3f4f6, #e5e7eb);
+  position: relative;
+}
+
+/* Remove the before and after pseudo-elements since we don't need them anymore */
+.hero-gradient::before, .hero-gradient::after {
+  content: none;
+}
+
+/* We can also remove this since we don't need the z-index stacking anymore */
+.hero-gradient > * {
+  position: relative;
+}
+
+/* Scroll animation styling */
+.scroll-animation-container {
+  perspective: 1000px;
+}
+
+/* Add container scroll animations */
+@keyframes float {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0); }
+}
+
+.floating-icon {
+  animation: float 3s ease-in-out infinite;
+}
+
+/* Container scroll animation card styles */
+.card-shadow {
+  box-shadow: 0 0 #0000004d, 0 9px 20px #0000004a, 0 37px 37px #00000042, 0 84px 50px #00000026, 0 149px 60px #0000000a, 0 233px 65px #00000003;
 }
