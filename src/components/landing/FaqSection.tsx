@@ -1,7 +1,7 @@
 import React, { useRef } from "react";
-import { FaqAccordion } from "../ui/faq-accordion";
+import { FaqAccordion } from "@/components/ui/faq-accordion";
 import { motion, useAnimation, useInView } from "framer-motion";
-import { Grid } from "../shared/GridPattern";
+import { Grid } from "@/components/shared/GridPattern";
 
 const faqData = [
   {
@@ -57,7 +57,7 @@ const FaqSection = () => {
             Frequently Asked <span className="font-bold">Questions</span>
           </h2>
           <p className="text-gray-600 text-sm md:text-lg text-center max-w-2xl mx-auto px-2">
-            Get answers to common questions about OneClient&apos;s features and capabilities
+            Get answers to common questions about OneClient's features and capabilities
           </p>
         </motion.div>
         

@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useId } from "react"
 import { motion, useAnimation, useInView, AnimatePresence } from "framer-motion"
 import { Check, Sparkles, Zap, ArrowRight } from "lucide-react"
-import { cn } from "../../lib/utils"
+import { cn } from "@/lib/utils"
 
 // Import the Grid and GridPattern components from FeatureSection
 export const Grid = ({ pattern, size }: { pattern?: number[][]; size?: number }) => {
@@ -249,220 +249,220 @@ const defaultTiers: PricingTier[] = [
           included: true,
         },
         {
-          name: "API access & integrations",
-          description: "Connect OneClient to your existing tools",
+          name: "Advanced analytics and reporting",
+          description: "Get deep insights into your business",
           included: true,
         },
         {
-          name: "Advanced security features",
-          description: "Enhanced protection for sensitive data",
+          name: "Team collaboration",
+          description: "Work efficiently with your team",
           included: true,
         },
         {
-          name: "Custom training & onboarding",
-          description: "Ensure your team hits the ground running",
-          included: true,
-        },
-        {
-          name: "Tailored for enterprises and high-growth companies",
-          description: "Scalable solutions for large organizations",
+          name: "Tailored for enterprise agencies, consultancies, and SaaS providers",
+          description: "Enterprise-grade solution",
           included: true,
         },
       ],
     },
-  ];
+  ]
 
 const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps) => {
-  const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
-  const containerRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(containerRef, { once: true, margin: "-100px" });
-  const controls = useAnimation();
+  const [isYearly, setIsYearly] = useState(false)
+  const controls = useAnimation()
+  const ref = useRef(null)
+  const isInView = useInView(ref, { once: false, amount: 0.3 })
 
   useEffect(() => {
     if (isInView) {
-      controls.start("visible");
+      controls.start("visible")
     }
-  }, [isInView, controls]);
+  }, [controls, isInView])
+
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.2,
+      },
+    },
+  }
+
+  const cardVariants = {
+    hidden: { y: 50, opacity: 0 },
+    visible: {
+      y: 0,
+      opacity: 1,
+      transition: {
+        type: "spring",
+        stiffness: 100,
+        damping: 15,
+      },
+    },
+  }
 
   return (
     <section
-      className={cn("py-12 lg:py-32 px-3 sm:px-4 bg-white", className)}
+      className={cn(
+        "relative bg-white",
+        "py-12 px-3 sm:px-4 md:py-24 lg:py-32",
+        "overflow-hidden",
+        className,
+      )}
       id="pricing"
-      ref={containerRef}
-      aria-labelledby="pricing-heading"
+      ref={ref}
     >
-      <div className="max-w-7xl mx-auto">
-        <motion.div
-          className="text-center mb-10 md:mb-16"
+      <div className="w-full max-w-7xl mx-auto">
+        <motion.div 
+          className="flex flex-col items-center gap-2 sm:gap-4 mb-10 md:mb-16"
           initial={{ opacity: 0, y: -20 }}
-          animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: -20 }}
-          transition={{ duration: 0.6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
         >
-          <h2 id="pricing-heading" className="hero-text text-2xl md:text-3xl lg:text-5xl font-bold mb-3 md:mb-4">
-            Simple, Transparent Pricing
+          <h2 className="hero-text text-2xl md:text-3xl lg:text-5xl font-bold mb-2 md:mb-4 text-center">
+            Simple, transparent <span className="font-bold">pricing</span>
           </h2>
-          <p className="text-gray-600 max-w-2xl mx-auto text-sm md:text-lg px-2">
-            Choose the plan that fits your needs. No hidden fees, cancel anytime.
+          <p className="text-gray-600 text-sm md:text-lg text-center max-w-2xl px-2">
+            Choose the plan that's right for your business
           </p>
-        </motion.div>
-
-        {/* Billing Cycle Toggle */}
-        <motion.div
-          className="flex justify-center mb-10 md:mb-12"
-          initial={{ opacity: 0 }}
-          animate={isInView ? { opacity: 1 } : { opacity: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-        >
-          <div className="inline-flex bg-gray-100 rounded-full p-1 items-center">
-            <button
-              onClick={() => setBillingCycle("monthly")}
-              className={cn(
-                "px-4 py-2 rounded-full text-sm font-medium transition-colors",
-                billingCycle === "monthly"
-                  ? "bg-white text-black shadow-sm"
-                  : "text-gray-500 hover:text-gray-700"
-              )}
-            >
-              Monthly
-            </button>
-            <button
-              onClick={() => setBillingCycle("yearly")}
-              className={cn(
-                "px-4 py-2 rounded-full text-sm font-medium transition-colors relative",
-                billingCycle === "yearly"
-                  ? "bg-white text-black shadow-sm"
-                  : "text-gray-500 hover:text-gray-700"
-              )}
-            >
-              Yearly
-              <span className="absolute -top-2 -right-3 bg-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
-                Save 20%
-              </span>
-            </button>
+          
+          <div className="relative inline-flex items-center p-1 sm:p-1.5 mt-4 sm:mt-6 bg-white rounded-full border border-gray-200 shadow-sm">
+            {/* Sliding background element */}
+            <motion.div 
+              className="absolute top-1 sm:top-1.5 left-1 sm:left-1.5 h-[calc(100%-8px)] rounded-full bg-black"
+              animate={{
+                x: isYearly ? 'calc(100%)' : 0
+              }}
+              transition={{
+                type: "spring",
+                stiffness: 300,
+                damping: 30
+              }}
+              style={{ 
+                width: 'calc(50% - 4px)'
+              }}
+            />
+            
+            {["Monthly", "Yearly"].map((period) => (
+              <button
+                key={period}
+                onClick={() => setIsYearly(period === "Yearly")}
+                className={cn(
+                  "px-4 sm:px-8 py-2 sm:py-2.5 text-xs sm:text-sm font-medium rounded-full transition-all duration-300 ease-in-out z-10 relative",
+                  (period === "Yearly") === isYearly
+                    ? "text-white"
+                    : "text-gray-600 hover:text-gray-900",
+                )}
+              >
+                {period}
+              </button>
+            ))}
           </div>
+ 
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <motion.div 
+          className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 md:gap-8"
+          variants={containerVariants}
+          initial="hidden"
+          animate={controls}
+        >
           {tiers.map((tier, index) => (
             <motion.div
               key={tier.name}
-              initial="hidden"
-              animate={controls}
-              variants={{
-                hidden: { opacity: 0, y: 50 },
-                visible: {
-                  opacity: 1,
-                  y: 0,
-                  transition: { duration: 0.6, delay: 0.2 + index * 0.1, ease: "easeOut" },
-                },
+              variants={cardVariants}
+              className="relative bg-gradient-to-b from-neutral-100 to-white p-4 sm:p-6 rounded-3xl overflow-hidden"
+              whileHover={{ 
+                scale: 1.03,
+                transition: { duration: 0.2 }
               }}
-              whileHover={{ scale: 1.03, transition: { duration: 0.2 } }}
-              className={cn(
-                "relative rounded-3xl overflow-hidden shadow-md border flex flex-col",
-                tier.highlight
-                  ? "border-blue-500 bg-blue-50"
-                  : "border-gray-200 bg-white"
-              )}
             >
-              <div className="p-6 flex flex-col flex-grow">
-                {/* Highlight Badge */}
-                {tier.highlight && (
-                  <span className="absolute top-0 right-6 bg-blue-500 text-white text-xs font-bold px-3 py-1 rounded-b-lg">
-                    Most Popular
-                  </span>
+              <Grid />
+              
+              <div className="relative z-10">
+                {tier.badge && (
+                  <div className={`absolute -top-2 -right-2 z-20 ${tier.highlight ? 'translate-y-0' : 'translate-y-0'}`}>
+                    <span className={`px-3 sm:px-4 py-1 sm:py-1.5 text-xs sm:text-sm font-medium rounded-full shadow-lg ${tier.highlight ? 'bg-black text-white' : 'bg-gray-100 text-gray-800'}`}>
+                      {tier.badge}
+                    </span>
+                  </div>
                 )}
 
-                {/* Header */}
-                <div className="mb-4 flex items-center space-x-3">
-                  <div
-                    className={cn(
-                      "p-2 rounded-lg",
-                      tier.highlight ? "bg-blue-100" : `bg-${tier.color}-100`
-                    )}
-                  >
-                    <div className={cn(tier.highlight ? "text-blue-600" : `text-${tier.color}-600`)}>{tier.icon}</div>
-                  </div>
-                  <h3 className="text-xl font-semibold text-gray-900">
-                    {tier.name}
-                  </h3>
+                <div className="mb-3 sm:mb-4 text-primary">
+                  {tier.icon}
                 </div>
 
-                {/* Price */}
-                <div className="mb-4">
-                  <AnimatePresence mode="wait">
-                    <motion.p
-                      key={billingCycle}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="text-4xl font-bold text-gray-900"
-                    >
-                      {tier.price[billingCycle] > 0
-                        ? `$${tier.price[billingCycle]}`
-                        : "Custom"}
-                    </motion.p>
-                  </AnimatePresence>
-                  <p className="text-sm text-gray-500 mt-1">
-                    {tier.price[billingCycle] > 0
-                      ? billingCycle === "monthly"
-                        ? "per month"
-                        : "per year (billed annually)"
-                      : "Contact us for pricing"}
+                <h3 className="text-lg sm:text-xl font-bold mb-1 sm:mb-2 text-gray-900">
+                  {tier.name}
+                </h3>
+
+                <div className="mb-4 sm:mb-6">
+                  <div className="flex items-baseline gap-1 sm:gap-2">
+                    {tier.name === "Enterprise" ? (
+                      <span className="text-2xl sm:text-3xl font-bold text-gray-900">
+                        Custom
+                      </span>
+                    ) : (
+                      <>
+                        <AnimatePresence mode="wait">
+                          <motion.span 
+                            key={`${tier.name}-${isYearly ? 'yearly' : 'monthly'}`}
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -10 }}
+                            transition={{ duration: 0.3 }}
+                            className="text-2xl sm:text-4xl font-bold text-gray-900"
+                          >
+                            ${isYearly ? Math.round(tier.price.yearly / 12) : tier.price.monthly}
+                          </motion.span>
+                        </AnimatePresence>
+                        <AnimatePresence mode="wait">
+                          <motion.span 
+                            key={`${tier.name}-suffix-${isYearly ? 'yearly' : 'monthly'}`}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ duration: 0.3 }}
+                            className="text-xs sm:text-sm text-gray-500"
+                          >
+                            {tier.name === "Agency" ? 
+                              `/member/month${isYearly ? ", billed annually" : ""}` : 
+                              `/month${isYearly ? ", billed annually" : ""}`}
+                          </motion.span>
+                        </AnimatePresence>
+                      </>
+                    )}
+                  </div>
+                  <p className="mt-1 sm:mt-2 text-xs sm:text-sm text-gray-600">
+                    {tier.description}
                   </p>
                 </div>
 
-                <p className="text-sm text-gray-600 mb-6 h-10">
-                  {tier.description}
-                </p>
-
-                {/* Features List */}
-                <ul className="space-y-3 mb-8 flex-grow">
+                <div className="space-y-3 sm:space-y-4 mb-6 sm:mb-8">
                   {tier.features.map((feature) => (
-                    <li key={feature.name} className="flex items-start">
-                      <Check
-                        className={cn(
-                          "flex-shrink-0 w-5 h-5 mt-0.5",
-                          tier.highlight ? "text-blue-500" : `text-${tier.color}-500`
-                        )}
-                        aria-hidden="true"
-                      />
-                      <span className="ml-3 text-sm text-gray-600">
-                        {feature.name}
-                      </span>
-                    </li>
+                    <div key={feature.name} className="flex gap-2 sm:gap-4">
+                      <div className="mt-0.5 sm:mt-1 p-0.5 rounded-full text-black">
+                        <Check className="w-3 h-3 sm:w-4 sm:h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs sm:text-sm font-medium text-gray-900">
+                          {feature.name}
+                        </div>
+                        <div className="text-xs sm:text-sm text-gray-500">
+                          {feature.description}
+                        </div>
+                      </div>
+                    </div>
                   ))}
-                </ul>
+                </div>
 
-                {/* Action Button */}
-                <div className="mt-auto">
-                  <button
-                    className={cn(
-                      "w-full text-center px-6 py-3 rounded-xl text-sm font-medium transition-colors flex items-center justify-center",
-                      tier.highlight
-                        ? "bg-blue-600 text-white hover:bg-blue-700"
-                        : "bg-black text-white hover:bg-gray-800"
-                    )}
-                  >
-                    {tier.price[billingCycle] > 0
-                      ? "Get Started"
-                      : "Contact Sales"}
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </button>
-                </div>
               </div>
-              {/* Background Grid - reuse from FeatureCard if needed */}
-              {tier.highlight && (
-                <div className="absolute inset-0 pointer-events-none opacity-10 [mask-image:linear-gradient(transparent,white)]">
-                    <Grid size={30} />
-                </div>
-              )}
             </motion.div>
           ))}
-        </div>
+        </motion.div>
       </div>
     </section>
   );
 };
 
-export default PricingSection; 
+export default PricingSection;
