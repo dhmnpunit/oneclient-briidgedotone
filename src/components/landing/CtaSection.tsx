@@ -1,18 +1,9 @@
-import React, { useState } from "react";
+import React from "react";
 import { ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
 import { Grid } from "../shared/GridPattern";
 
 const CtaSection = () => {
-  const [email, setEmail] = useState("");
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log("CTA Waitlist form submitted (dummy) with email:", email);
-    alert(`CTA Waitlist form submitted (dummy) with email: ${email}`);
-    setEmail("");
-  };
-
   return (
     <section className="pt-6 md:pt-12 pb-0 bg-white">
       <div 
@@ -54,33 +45,13 @@ const CtaSection = () => {
               </p>
             </div>
             
-            <form 
-              onSubmit={handleSubmit} 
-              className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-xl mx-auto px-4"
-              aria-label="Waitlist signup"
+            <button 
+              className="bg-black text-white px-6 sm:px-8 py-3 sm:py-4 rounded-full text-sm sm:text-base font-medium flex items-center whitespace-nowrap w-full sm:w-auto justify-center mx-auto"
+              aria-label="Get Started"
             >
-              <div className="relative flex-1 w-full">
-                <label htmlFor="cta-email-input" className="sr-only">Email address</label>
-                <input
-                  id="cta-email-input"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email"
-                  required
-                  className="w-full px-4 sm:px-6 py-3 sm:py-4 rounded-full bg-gray-100 border border-gray-300 shadow-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent text-gray-500 text-sm sm:text-base"
-                  aria-label="Email address"
-                />
-              </div>
-              <button 
-                type="submit"
-                className="bg-black text-white px-6 sm:px-8 py-3 sm:py-4 rounded-full text-sm sm:text-base font-medium flex items-center whitespace-nowrap w-full sm:w-auto justify-center mt-2 sm:mt-0"
-                aria-label="Join waitlist"
-              >
-                <span>Join waitlist</span>
-                <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
-              </button>
-            </form>
+              <span>Get Started</span>
+              <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+            </button>
           </div>
         </motion.div>
       </div>

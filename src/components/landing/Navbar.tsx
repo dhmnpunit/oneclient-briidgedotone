@@ -59,7 +59,7 @@ const Navbar = () => {
             className="flex items-center space-x-2 bg-white text-black hover:bg-gray-100 px-4 py-2 rounded-xl text-sm font-medium transition-colors"
             onClick={handleWaitlistClick}
           >
-            <span>Join the waitlist</span>
+            <span>Login</span>
           </button>
         </div>
         
@@ -92,7 +92,7 @@ const Navbar = () => {
                   className="flex items-center justify-center space-x-2 bg-black text-white hover:bg-gray-800 px-4 py-2 rounded-xl text-sm font-medium w-full"
                   onClick={handleWaitlistClick}
                 >
-                  <span>Join the waitlist</span>
+                  <span>Login</span>
                 </button>
               </div>
             </nav>
