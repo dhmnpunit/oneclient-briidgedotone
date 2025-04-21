@@ -1,17 +1,13 @@
 "use client"; // Mark this as a Client Component
 
-import React, { useEffect, Suspense } from "react";
-import dynamic from 'next/dynamic';
+import React, { useEffect } from "react";
 import Navbar from "../components/landing/Navbar";
 import HeroSection from "../components/landing/HeroSection";
 import { deferAfterInteractive, prefetchResources } from "../lib/performance";
-import PageLoader from "../components/landing/PageLoader";
-
-// Lazy load non-critical sections using next/dynamic
-const FeatureSection = dynamic(() => import("../components/landing/FeatureSection"));
-const PricingSection = dynamic(() => import("../components/landing/PricingSection"));
-const CtaSection = dynamic(() => import("../components/landing/CtaSection"));
-const FaqSection = dynamic(() => import("../components/landing/FaqSection"));
+import FeatureSection from "../components/landing/FeatureSection";
+import PricingSection from "../components/landing/PricingSection";
+import CtaSection from "../components/landing/CtaSection";
+import FaqSection from "../components/landing/FaqSection";
 
 const Index = () => {
   // Smooth scroll function for anchor links
@@ -57,18 +53,10 @@ const Index = () => {
       <main className="flex-1">
         <HeroSection />
         <div className="pt-20">
-          <Suspense fallback={<div className="h-40 flex items-center justify-center"><PageLoader /></div>}>
-            <FeatureSection />
-          </Suspense>
-          <Suspense fallback={<div className="h-40 flex items-center justify-center"><PageLoader /></div>}>
-            <PricingSection />
-          </Suspense>
-          <Suspense fallback={<div className="h-40 flex items-center justify-center"><PageLoader /></div>}>
-            <FaqSection />
-          </Suspense>
-          <Suspense fallback={<div className="h-40 flex items-center justify-center"><PageLoader /></div>}>
-            <CtaSection />
-          </Suspense>
+          <FeatureSection />
+          <PricingSection />
+          <FaqSection />
+          <CtaSection />
         </div>
       </main>
     </div>
