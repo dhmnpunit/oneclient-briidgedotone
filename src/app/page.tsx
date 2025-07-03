@@ -8,6 +8,7 @@ import FeatureSection from "../components/landing/FeatureSection";
 import PricingSection from "../components/landing/PricingSection";
 import CtaSection from "../components/landing/CtaSection";
 import FaqSection from "../components/landing/FaqSection";
+import { ConvexTest } from "../components/convex-test";
 
 const Index = () => {
   // Smooth scroll function for anchor links
@@ -53,6 +54,7 @@ const Index = () => {
       <main className="flex-1">
         <HeroSection />
         <div className="pt-20">
+          <ConvexTest />
           <FeatureSection />
           <PricingSection />
           <FaqSection />
