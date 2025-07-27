@@ -2,6 +2,8 @@
 import { useUser, useOrganizationList } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useMutation } from "convex/react";
+import { api } from "../../../convex/_generated/api";
 
 export default function CreateAgencyPage() {
   const { user } = useUser();
@@ -9,20 +11,40 @@ export default function CreateAgencyPage() {
   const router = useRouter();
   const [agencyName, setAgencyName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const syncUser = useMutation(api.users.syncUserFromClerk);
+  const syncAgency = useMutation(api.agencies.syncAgencyFromClerk);
 
   const handleCreateAgency = async () => {
-    if (!agencyName || !createOrganization) return;
+    if (!agencyName || !createOrganization || !user) return;
 
     setIsLoading(true);
     try {
+      // Create Clerk organization
       const organization = await createOrganization({ name: agencyName });
       
       // Update user metadata with agency info
-      await user?.update({
+      await user.update({
         unsafeMetadata: {
           role: "agency_owner",
           agencyId: organization.id,
         },
+      });
+
+      // Sync agency to Convex
+      await syncAgency({
+        clerkOrgId: organization.id,
+        name: agencyName,
+        ownerId: user.id,
+      });
+
+      // Sync updated user to Convex
+      await syncUser({
+        clerkId: user.id,
+        email: user.emailAddresses[0]?.emailAddress || "",
+        name: user.fullName || "",
+        avatar: user.imageUrl,
+        businessRole: "agency_owner",
+        agencyId: organization.id,
       });
 
       router.push("/agency-owner/dashboard");

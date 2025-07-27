@@ -3,22 +3,35 @@ import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ROLES } from "@/lib/clerk-roles";
+import { useMutation } from "convex/react";
+import { api } from "../../../convex/_generated/api";
 
 export default function OnboardingPage() {
   const { user } = useUser();
   const router = useRouter();
   const [selectedRole, setSelectedRole] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
+  const syncUser = useMutation(api.users.syncUserFromClerk);
 
   const handleRoleSelection = async () => {
     if (!user || !selectedRole) return;
 
     setIsLoading(true);
     try {
+      // Update Clerk metadata
       await user.update({
         unsafeMetadata: {
           role: selectedRole,
         },
+      });
+
+      // Sync user to Convex
+      await syncUser({
+        clerkId: user.id,
+        email: user.emailAddresses[0]?.emailAddress || "",
+        name: user.fullName || "",
+        avatar: user.imageUrl,
+        businessRole: selectedRole as any,
       });
 
       // Redirect based on role
