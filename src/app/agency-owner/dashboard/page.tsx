@@ -10,18 +10,43 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { useState, useEffect } from "react";
 import { Project } from "@/types/project";
+import { useQuery } from "convex/react";
+import { api } from "../../../../convex/_generated/api";
+import { useUser } from "@clerk/nextjs";
 
 export default function AgencyOwnerDashboard() {
-  // Revenue data
+  const { user, isLoaded } = useUser();
+  const currentUser = useQuery(api.users.getCurrentUser);
+  
+  // Only query agency members if we have an agencyId
+  const agencyMembers = useQuery(
+    api.agencies.getAgencyMembers,
+    currentUser?.agencyId ? { agencyId: currentUser.agencyId } : "skip"
+  );
+
+  // Show loading state
+  if (!isLoaded || !user) {
+    return (
+      <div className="flex items-center justify-center min-h-96">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-2 text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Revenue data (mock for now)
   const totalRevenue = 267900;
   const revenueChangePercent = 12.5;
   
-  // Active projects
+  // Active projects (mock for now)
   const activeProjects = 13;
   const projectChangePercent = 8.2;
   
-  // Team utilization
-  const teamUtilization = 87;
+  // Team utilization (calculated from real data)
+  const teamCount = agencyMembers?.length ?? 0;
+  const teamUtilization = 87; // Keep mock for now
   const utilizationChangePercent = 3.1;
   
   // Client satisfaction
@@ -177,13 +202,12 @@ export default function AgencyOwnerDashboard() {
         <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)] rounded-md">
           <CardContent>
             <div className="flex flex-col gap-3">
-              <p className="text-xs font-bold text-[#565656] uppercase">Active Projects</p>
+              <p className="text-xs font-bold text-[#565656] uppercase">Team Members</p>
               <div>
-                <p className="text-3xl font-bold text-[#1b1a1a]">{activeProjects}</p>
+                <p className="text-3xl font-bold text-[#1b1a1a]">{teamCount}</p>
                 <div className="flex items-center gap-1 text-xs mt-2">
-                  <div className="flex items-center text-green-500">
-                    <ArrowUp className="h-3 w-3" />
-                    <span>{projectChangePercent}%</span>
+                  <div className="flex items-center text-blue-500">
+                    <span>Active members</span>
                   </div>
                   <span className="text-muted-foreground">from last month</span>
                 </div>
