@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Rethink_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ConvexClientProvider } from "@/components/providers/convex-provider";
+import { ClerkProvider } from "@clerk/nextjs";
 
 const rethinkSans = Rethink_Sans({
   variable: "--font-rethink-sans",
@@ -26,13 +27,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        suppressHydrationWarning
-        className={`${rethinkSans.variable} ${geistMono.variable} antialiased font-sans`}
-      >
-        <ConvexClientProvider>{children}</ConvexClientProvider>
-      </body>
-    </html>
+    <ClerkProvider>
+      <html lang="en">
+        <body
+          suppressHydrationWarning
+          className={`${rethinkSans.variable} ${geistMono.variable} antialiased font-sans`}
+        >
+          <ConvexClientProvider>{children}</ConvexClientProvider>
+        </body>
+      </html>
+    </ClerkProvider>
   );
 }
