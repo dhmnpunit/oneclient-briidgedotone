@@ -24,6 +24,33 @@ export default function AgencyOwnerDashboard() {
     currentUser?.agencyId ? { agencyId: currentUser.agencyId } : "skip"
   );
 
+  // Projects with calculated progress and client names
+  const [projectsWithProgress, setProjectsWithProgress] = useState<Array<Project & { progress: number; clientName: string; teamMembers: TeamMember[] }>>([]);
+  
+  useEffect(() => {
+    const enhancedProjects = mockProjects.slice(0, 5).map(project => {
+      const client = mockClients.find(c => c.id === project.clientId);
+      
+      const teamMembers: TeamMember[] = Array(3).fill(0).map((_, i) => ({
+        id: `member-${i}`,
+        name: `Team Member ${i + 1}`,
+        avatar: `/avatars/placeholder.svg`
+      }));
+      
+      return {
+        ...project,
+        createdBy: project.assignedToId, 
+        createdAt: new Date(), 
+        updatedAt: new Date(), 
+        progress: Math.floor(Math.random() * 100),
+        clientName: client?.company || 'Unknown Client',
+        teamMembers
+      };
+    });
+    
+    setProjectsWithProgress(enhancedProjects);
+  }, []);
+
   // Show loading state
   if (!isLoaded || !user) {
     return (
@@ -92,33 +119,6 @@ export default function AgencyOwnerDashboard() {
     name: string;
     avatar: string;
   }
-
-  // Projects with calculated progress and client names
-  const [projectsWithProgress, setProjectsWithProgress] = useState<Array<Project & { progress: number; clientName: string; teamMembers: TeamMember[] }>>([]);
-  
-  useEffect(() => {
-    const enhancedProjects = mockProjects.slice(0, 5).map(project => {
-      const client = mockClients.find(c => c.id === project.clientId);
-      
-      const teamMembers: TeamMember[] = Array(3).fill(0).map((_, i) => ({
-        id: `member-${i}`,
-        name: `Team Member ${i + 1}`,
-        avatar: `/avatars/placeholder.svg`
-      }));
-      
-      return {
-        ...project,
-        createdBy: project.assignedToId, 
-        createdAt: new Date(), 
-        updatedAt: new Date(), 
-        progress: Math.floor(Math.random() * 100),
-        clientName: client?.company || 'Unknown Client',
-        teamMembers
-      };
-    });
-    
-    setProjectsWithProgress(enhancedProjects);
-  }, []);
   
   // Define a more specific type for the project in handleOpenDrawer
   const handleOpenDrawer = (project: Project & { progress: number; clientName: string; teamMembers: TeamMember[] }) => {
