@@ -14,6 +14,7 @@ import type {
   FunctionReference,
 } from "convex/server";
 import type * as agencies from "../agencies.js";
+import type * as auth from "../auth.js";
 import type * as users from "../users.js";
 
 /**
@@ -26,6 +27,7 @@ import type * as users from "../users.js";
  */
 declare const fullApi: ApiFromModules<{
   agencies: typeof agencies;
+  auth: typeof auth;
   users: typeof users;
 }>;
 export declare const api: FilterApi<
