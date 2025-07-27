@@ -8,9 +8,12 @@ import {
   SheetTrigger,
 } from "../ui/sheet";
 import { heroEmailInputRef } from "./HeroSection";
+import { UserButton, useUser } from "@clerk/nextjs";
+import Link from "next/link";
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
+  const { isSignedIn } = useUser();
   
   useEffect(() => {
     const handleScroll = () => {
@@ -55,12 +58,16 @@ const Navbar = () => {
         </nav>
         
         <div className="hidden md:flex items-center">
-          <button 
-            className="flex items-center space-x-2 bg-white text-black hover:bg-gray-100 px-4 py-2 rounded-xl text-sm font-medium transition-colors"
-            onClick={handleWaitlistClick}
-          >
-            <span>Login</span>
-          </button>
+          {isSignedIn ? (
+            <UserButton afterSignOutUrl="/" />
+          ) : (
+            <Link
+              href="/sign-in"
+              className="flex items-center space-x-2 bg-white text-black hover:bg-gray-100 px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+            >
+              <span>Login</span>
+            </Link>
+          )}
         </div>
         
         {/* Mobile Navigation */}
@@ -88,12 +95,16 @@ const Navbar = () => {
                 </a>
               ))}
               <div className="flex flex-col mt-4">
-                <button 
-                  className="flex items-center justify-center space-x-2 bg-black text-white hover:bg-gray-800 px-4 py-2 rounded-xl text-sm font-medium w-full"
-                  onClick={handleWaitlistClick}
-                >
-                  <span>Login</span>
-                </button>
+                {isSignedIn ? (
+                  <UserButton afterSignOutUrl="/" />
+                ) : (
+                  <Link
+                    href="/sign-in"
+                    className="flex items-center justify-center space-x-2 bg-black text-white hover:bg-gray-800 px-4 py-2 rounded-xl text-sm font-medium w-full"
+                  >
+                    <span>Login</span>
+                  </Link>
+                )}
               </div>
             </nav>
           </SheetContent>
