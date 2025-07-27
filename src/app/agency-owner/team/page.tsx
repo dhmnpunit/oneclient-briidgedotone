@@ -3,15 +3,13 @@
 import React, { useState } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Plus, X, Mail, Calendar, Briefcase, Award, Clock, Download, Send } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MoreHorizontal, Plus, X, Briefcase, Mail, Clock, Award, Calendar, Download } from "lucide-react";
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useOrganization } from '@clerk/nextjs';
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
+import { InvitationForm, PendingInvitations } from '@/components/invitations';
 
 // Define the team member type
 interface TeamMember {
@@ -106,29 +104,10 @@ const availableRoles = [
 type Role = "All" | "Designers" | "Developers" | "Managers";
 
 export default function TeamPage() {
-  const { organization, invitations } = useOrganization({
-    invitations: {
-      pageSize: 10,
-      keepPreviousData: true,
-    },
-  });
-  
   const [filter, setFilter] = useState<Role>("All");
   const [showActionMenu, setShowActionMenu] = useState<string | null>(null);
-  const [showAddMemberSlider, setShowAddMemberSlider] = useState(false);
+  const [showInvitationForm, setShowInvitationForm] = useState(false);
   const [teamMembersList, setTeamMembersList] = useState<TeamMember[]>(teamMembers);
-  const [invitationForm, setInvitationForm] = useState({
-    name: "",
-    email: "",
-    message: ""
-  });
-  const [formErrors, setFormErrors] = useState({
-    name: "",
-    email: "",
-    message: ""
-  });
-  const [isInviting, setIsInviting] = useState(false);
-  // Add new state variables for the team member profile details slider
   const [showProfileDetailSlider, setShowProfileDetailSlider] = useState(false);
   const [selectedTeamMember, setSelectedTeamMember] = useState<TeamMember | null>(null);
 
@@ -137,72 +116,6 @@ export default function TeamPage() {
     return `https://api.dicebear.com/7.x/micah/svg?seed=${encodeURIComponent(seed)}`;
   };
 
-  // Form validation
-  const validateInvitationForm = () => {
-    let valid = true;
-    const errors = {
-      name: "",
-      email: "",
-      message: ""
-    };
-
-    if (!invitationForm.name.trim()) {
-      errors.name = "Name is required";
-      valid = false;
-    }
-
-    if (!invitationForm.email.trim()) {
-      errors.email = "Email is required";
-      valid = false;
-    } else if (!/^\S+@\S+\.\S+$/.test(invitationForm.email)) {
-      errors.email = "Email is invalid";
-      valid = false;
-    }
-
-    setFormErrors(errors);
-    return valid;
-  };
-
-  // Handle form input changes
-  const handleInvitationInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setInvitationForm({
-      ...invitationForm,
-      [name]: value
-    });
-  };
-
-  // Send invitation
-  const handleSendInvitation = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!validateInvitationForm() || !organization) {
-      return;
-    }
-
-    setIsInviting(true);
-    
-    try {
-      await organization.inviteMember({
-        emailAddress: invitationForm.email,
-        role: "basic_member",
-      });
-      
-      // Reset form and close slider
-      setInvitationForm({ name: "", email: "", message: "" });
-      setShowAddMemberSlider(false);
-      setFormErrors({ name: "", email: "", message: "" });
-      
-      // You could add a success toast here
-      alert("Invitation sent successfully!");
-      
-    } catch (error) {
-      console.error("Failed to send invitation:", error);
-      alert("Failed to send invitation. Please try again.");
-    } finally {
-      setIsInviting(false);
-    }
-  };
 
   // Filter team members
   const filteredTeamMembers = teamMembersList
@@ -238,7 +151,7 @@ export default function TeamPage() {
         <div className="flex items-center gap-2">
           <Button 
             variant="default"
-            onClick={() => setShowAddMemberSlider(true)}
+            onClick={() => setShowInvitationForm(true)}
           >
             <Plus className="h-4 w-4 mr-2" /> Add Team Member
           </Button>
@@ -268,40 +181,7 @@ export default function TeamPage() {
       </div>
 
       {/* Pending Invitations */}
-      {invitations?.data && invitations.data.length > 0 && (
-        <div className="mb-6">
-          <h3 className="text-lg font-semibold mb-4">Pending Invitations</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {invitations.data.map((invitation) => (
-              <Card key={invitation.id} className="overflow-hidden border-dashed border-orange-200 bg-orange-50">
-                <CardContent>
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center">
-                      <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center mr-3">
-                        <Send className="h-6 w-6 text-orange-600" />
-                      </div>
-                      <div>
-                        <h3 className="font-semibold text-base">{invitation.emailAddress}</h3>
-                        <p className="text-sm text-orange-600">Invitation Pending</p>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Status</span>
-                      <span className="text-sm capitalize">{invitation.status}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Sent</span>
-                      <span className="text-sm">{new Date(invitation.createdAt).toLocaleDateString()}</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
+      <PendingInvitations />
 
       {/* Team members grid */}
       {filteredTeamMembers.length === 0 ? (
@@ -428,136 +308,11 @@ export default function TeamPage() {
         </div>
       )}
 
-      {/* Add Team Member Slider */}
-      <div 
-        className={`fixed top-0 right-0 w-full md:w-[500px] h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
-          showAddMemberSlider ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
-        <div className="p-6 h-full flex flex-col">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-bold">Invite Team Member</h2>
-            <button onClick={() => setShowAddMemberSlider(false)} className="text-gray-500 hover:text-gray-700">
-              <X className="h-6 w-6" />
-            </button>
-          </div>
-          
-          <form onSubmit={handleSendInvitation} className="flex-1 overflow-y-auto">
-            {/* Avatar Preview */}
-            <div className="flex flex-col items-center mb-6">
-              <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
-                {invitationForm.name ? (
-                  <Image 
-                    src={getAvatarUrl(invitationForm.name.replace(/\s+/g, '-'))}
-                    alt="Avatar preview"
-                    width={96}
-                    height={96}
-                    style={{ width: '100%', height: 'auto' }}
-                    className="object-cover"
-                  />
-                ) : (
-                  <div className="flex items-center justify-center h-full w-full bg-gray-100 text-gray-400 text-2xl">
-                    <Send className="h-8 w-8" />
-                  </div>
-                )}
-              </div>
-              <p className="text-xs text-gray-500">Team member will be invited via email</p>
-            </div>
-
-            {/* Invitation Information */}
-            <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-              <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                <Send className="h-4 w-4 mr-2 text-gray-500" />
-                Invitation Details
-              </h4>
-              
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="name" className="text-sm text-gray-500 mb-1.5 block">
-                    Full Name <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="name"
-                    name="name"
-                    placeholder="Enter full name"
-                    value={invitationForm.name}
-                    onChange={handleInvitationInputChange}
-                    className="w-full"
-                  />
-                  {formErrors.name && (
-                    <p className="text-xs text-red-500 mt-1">{formErrors.name}</p>
-                  )}
-                </div>
-                
-                <div>
-                  <Label htmlFor="email" className="text-sm text-gray-500 mb-1.5 block">
-                    Email Address <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    placeholder="Enter email address"
-                    value={invitationForm.email}
-                    onChange={handleInvitationInputChange}
-                    className="w-full"
-                  />
-                  {formErrors.email && (
-                    <p className="text-xs text-red-500 mt-1">{formErrors.email}</p>
-                  )}
-                </div>
-                
-                <div>
-                  <Label htmlFor="message" className="text-sm text-gray-500 mb-1.5 block">
-                    Personal Message (Optional)
-                  </Label>
-                  <textarea
-                    id="message"
-                    name="message"
-                    placeholder="Add a personal message to the invitation..."
-                    value={invitationForm.message}
-                    onChange={handleInvitationInputChange}
-                    className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                    rows={3}
-                  />
-                  {formErrors.message && (
-                    <p className="text-xs text-red-500 mt-1">{formErrors.message}</p>
-                  )}
-                </div>
-              </div>
-            </div>
-            
-            <div className="mt-6 space-y-3">
-              <Button 
-                type="submit" 
-                disabled={isInviting}
-                className="w-full bg-black hover:bg-gray-800 text-white h-10 disabled:opacity-50"
-              >
-                {isInviting ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Sending Invitation...
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4 mr-2" />
-                    Send Invitation
-                  </>
-                )}
-              </Button>
-              <Button 
-                type="button" 
-                variant="outline" 
-                className="w-full h-10"
-                onClick={() => setShowAddMemberSlider(false)}
-                disabled={isInviting}
-              >
-                Cancel
-              </Button>
-            </div>
-          </form>
-        </div>
-      </div>
+      {/* Invitation Form */}
+      <InvitationForm 
+        isOpen={showInvitationForm}
+        onClose={() => setShowInvitationForm(false)}
+      />
       
       {/* Team Member Profile Details Slider */}
       <div 
@@ -922,11 +677,10 @@ export default function TeamPage() {
       </div>
       
       {/* Overlay for sliders */}
-      {(showAddMemberSlider || showProfileDetailSlider) && (
+      {showProfileDetailSlider && (
         <div 
           className="fixed inset-0 bg-black/10 z-40"
           onClick={() => {
-            if (showAddMemberSlider) setShowAddMemberSlider(false);
             if (showProfileDetailSlider) setShowProfileDetailSlider(false);
           }}
         />
