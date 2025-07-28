@@ -14,6 +14,8 @@ export default defineSchema({
       v.literal("client")
     ),
     agencyId: v.optional(v.string()), // Reference to Clerk organization ID
+    invitedByUserId: v.optional(v.string()), // Who invited this client
+    invitedByAgencyId: v.optional(v.string()), // Which agency invited them
     createdAt: v.number(),
     updatedAt: v.number(),
   })
@@ -40,4 +42,27 @@ export default defineSchema({
     .index("by_clerk_id", ["clerkId"])
     .index("by_assigned_to", ["assignedToId"])
     .index("by_assigned_member", ["assignedMemberId"]),
+
+  clientInvitations: defineTable({
+    email: v.string(),
+    inviterUserId: v.string(), // Agency owner/freelancer Clerk ID
+    inviterAgencyId: v.optional(v.string()), // Agency Clerk org ID (if agency)
+    token: v.string(), // Unique invitation token
+    companyName: v.optional(v.string()),
+    personalMessage: v.optional(v.string()),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("accepted"), 
+      v.literal("expired"),
+      v.literal("cancelled")
+    ),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+    acceptedAt: v.optional(v.number()),
+  })
+    .index("by_email", ["email"])
+    .index("by_token", ["token"])
+    .index("by_inviter", ["inviterUserId"])
+    .index("by_agency", ["inviterAgencyId"])
+    .index("by_status", ["status"]),
 });

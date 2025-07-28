@@ -1,0 +1,176 @@
+import { v } from "convex/values";
+import { mutation, query } from "./_generated/server";
+import { Id } from "./_generated/dataModel";
+
+// Generate a secure random token
+function generateInvitationToken(): string {
+  return Math.random().toString(36).substring(2) + Date.now().toString(36);
+}
+
+// Send client invitation
+export const sendClientInvitation = mutation({
+  args: {
+    email: v.string(),
+    inviterUserId: v.string(),
+    inviterAgencyId: v.optional(v.string()),
+    companyName: v.optional(v.string()),
+    personalMessage: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    // Check if there's already a pending invitation for this email
+    const existingInvitation = await ctx.db
+      .query("clientInvitations")
+      .withIndex("by_email", (q) => q.eq("email", args.email))
+      .filter((q) => q.eq(q.field("status"), "pending"))
+      .first();
+
+    if (existingInvitation) {
+      throw new Error("An invitation is already pending for this email");
+    }
+
+    // Generate unique token
+    const token = generateInvitationToken();
+    
+    // Set expiration to 7 days from now
+    const expiresAt = Date.now() + (7 * 24 * 60 * 60 * 1000);
+
+    // Create invitation
+    const invitationId = await ctx.db.insert("clientInvitations", {
+      email: args.email,
+      inviterUserId: args.inviterUserId,
+      inviterAgencyId: args.inviterAgencyId,
+      token,
+      companyName: args.companyName,
+      personalMessage: args.personalMessage,
+      status: "pending",
+      expiresAt,
+      createdAt: Date.now(),
+    });
+
+    return { invitationId, token };
+  },
+});
+
+// Validate invitation token
+export const validateInvitationToken = query({
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    const invitation = await ctx.db
+      .query("clientInvitations")
+      .withIndex("by_token", (q) => q.eq("token", args.token))
+      .first();
+
+    if (!invitation) {
+      return { valid: false, error: "Invalid invitation token" };
+    }
+
+    if (invitation.status !== "pending") {
+      return { valid: false, error: "Invitation is no longer valid" };
+    }
+
+    if (invitation.expiresAt < Date.now()) {
+      // Mark as expired
+      await ctx.db.patch(invitation._id, { status: "expired" });
+      return { valid: false, error: "Invitation has expired" };
+    }
+
+    // Get inviter details
+    const inviter = await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", invitation.inviterUserId))
+      .first();
+
+    let agencyName = null;
+    if (invitation.inviterAgencyId) {
+      const agency = await ctx.db
+        .query("agencies")
+        .withIndex("by_clerk_org_id", (q) => q.eq("clerkOrgId", invitation.inviterAgencyId))
+        .first();
+      agencyName = agency?.name;
+    }
+
+    return {
+      valid: true,
+      invitation: {
+        email: invitation.email,
+        companyName: invitation.companyName,
+        personalMessage: invitation.personalMessage,
+        inviterName: inviter?.name,
+        agencyName,
+        createdAt: invitation.createdAt,
+      },
+    };
+  },
+});
+
+// Accept invitation
+export const acceptInvitation = mutation({
+  args: {
+    token: v.string(),
+    clerkUserId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const invitation = await ctx.db
+      .query("clientInvitations")
+      .withIndex("by_token", (q) => q.eq("token", args.token))
+      .first();
+
+    if (!invitation) {
+      throw new Error("Invalid invitation token");
+    }
+
+    if (invitation.status !== "pending") {
+      throw new Error("Invitation is no longer valid");
+    }
+
+    if (invitation.expiresAt < Date.now()) {
+      await ctx.db.patch(invitation._id, { status: "expired" });
+      throw new Error("Invitation has expired");
+    }
+
+    // Mark invitation as accepted
+    await ctx.db.patch(invitation._id, {
+      status: "accepted",
+      acceptedAt: Date.now(),
+    });
+
+    // Update user with invitation relationship
+    const existingUser = await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", args.clerkUserId))
+      .first();
+
+    if (existingUser) {
+      await ctx.db.patch(existingUser._id, {
+        invitedByUserId: invitation.inviterUserId,
+        invitedByAgencyId: invitation.inviterAgencyId,
+        updatedAt: Date.now(),
+      });
+    }
+
+    return { success: true };
+  },
+});
+
+// Get pending invitations for an inviter
+export const getPendingInvitations = query({
+  args: { inviterUserId: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("clientInvitations")
+      .withIndex("by_inviter", (q) => q.eq("inviterUserId", args.inviterUserId))
+      .filter((q) => q.eq(q.field("status"), "pending"))
+      .collect();
+  },
+});
+
+// Cancel invitation
+export const cancelInvitation = mutation({
+  args: { invitationId: v.id("clientInvitations") },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.invitationId, {
+      status: "cancelled",
+    });
+    return { success: true };
+  },
+});
