@@ -5,7 +5,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MoreHorizontal, Plus, X, Briefcase, Mail, Clock, Award, Calendar, Download } from "lucide-react";
-import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
@@ -85,6 +84,20 @@ export default function TeamPage() {
     setShowProfileDetailSlider(false);
   };
 
+  // Show loading state while data is being fetched
+  if (!isLoaded || !currentUser) {
+    return (
+      <div className="p-6">
+        <div className="flex items-center justify-center min-h-96">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+            <p className="mt-2 text-gray-600">Loading team members...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-6">
       {/* Add Team Member Modal - Replace with Slider */}
@@ -142,16 +155,12 @@ export default function TeamPage() {
                 <div className="flex items-start justify-between mb-6">
                   <div className="flex items-center">
                     <div className="w-12 h-12 rounded-full overflow-hidden mr-3 bg-muted flex items-center justify-center">
-                      {member.avatar ? (
-                        <Image 
+                      {member.avatar && member.avatar.trim() && member.avatar.startsWith('http') ? (
+                        <img 
                           src={member.avatar} 
                           alt={member.name || 'Team Member'}
-                          width={48}
-                          height={48}
-                          style={{ width: '100%', height: 'auto' }}
-                          className="object-cover"
+                          className="w-full h-full object-cover"
                           onError={(e) => {
-                            // Fallback to first letter of name if image fails
                             const target = e.target as HTMLImageElement;
                             target.style.display = 'none';
                             target.parentElement!.innerHTML = `<div class="flex items-center justify-center w-full h-full text-lg font-semibold">${(member.name || 'U').charAt(0)}</div>`;
@@ -286,16 +295,12 @@ export default function TeamPage() {
               {/* Member profile header */}
               <div className="flex flex-col items-center mb-6">
                 <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
-                  {selectedTeamMember.avatar ? (
-                    <Image 
+                  {selectedTeamMember.avatar && selectedTeamMember.avatar.trim() && selectedTeamMember.avatar.startsWith('http') ? (
+                    <img 
                       src={selectedTeamMember.avatar} 
                       alt={selectedTeamMember.name || 'Team Member'}
-                      width={96}
-                      height={96}
-                      style={{ width: '100%', height: 'auto' }}
-                      className="object-cover"
+                      className="w-full h-full object-cover"
                       onError={(e) => {
-                        // Fallback to first letter of name if image fails
                         const target = e.target as HTMLImageElement;
                         target.style.display = 'none';
                         target.parentElement!.innerHTML = `<div class="flex items-center justify-center w-full h-full text-lg font-semibold">${(selectedTeamMember.name || 'U').charAt(0)}</div>`;
@@ -351,14 +356,14 @@ export default function TeamPage() {
                       </div>
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Position</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.role}</span>
+                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.businessRole || 'Team Member'}</span>
                       </div>
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Department</span>
                         <span className="w-2/3 text-sm font-medium">
-                          {selectedTeamMember.role.includes("Developer") || selectedTeamMember.role.includes("Engineer") 
+                          {selectedTeamMember.businessRole?.includes("Developer") || selectedTeamMember.businessRole?.includes("Engineer") 
                             ? "Engineering" 
-                            : selectedTeamMember.role.includes("Designer") 
+                            : selectedTeamMember.businessRole?.includes("Designer") 
                               ? "Design" 
                               : "Operations"}
                         </span>
