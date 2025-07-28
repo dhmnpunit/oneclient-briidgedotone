@@ -81,7 +81,7 @@ export const useInvitations = () => {
     try {
       await organization.inviteMember({
         emailAddress: invitationForm.email,
-        role: "basic_member",
+        role: "org:agency_member",
       });
       
       // Reset form
