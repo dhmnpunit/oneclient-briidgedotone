@@ -109,10 +109,20 @@ async function handleUserEvent(userData: any) {
 async function handleMembershipCreated(membershipData: any) {
   const { organization, public_user_data } = membershipData;
   
+  // Debug: Log the webhook payload to understand the structure
+  console.log('Membership created webhook payload:', JSON.stringify(membershipData, null, 2));
+  console.log('Public user data:', JSON.stringify(public_user_data, null, 2));
+  
+  // Try multiple possible email field names
+  const email = public_user_data.email_address || 
+                public_user_data.email || 
+                public_user_data.primary_email_address || 
+                '';
+  
   // Update user with agency information
   await convex.mutation(api.users.syncUserFromClerk, {
     clerkId: public_user_data.user_id,
-    email: public_user_data.email_address || '',
+    email: email,
     name: `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim(),
     avatar: public_user_data.image_url,
     businessRole: 'agency_member', // New members are agency_member by default
