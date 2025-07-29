@@ -69,8 +69,6 @@ export const validateInvitationToken = query({
     }
 
     if (invitation.expiresAt < Date.now()) {
-      // Mark as expired
-      await ctx.db.patch(invitation._id, { status: "expired" });
       return { valid: false, error: "Invitation has expired" };
     }
 
@@ -84,7 +82,7 @@ export const validateInvitationToken = query({
     if (invitation.inviterAgencyId) {
       const agency = await ctx.db
         .query("agencies")
-        .withIndex("by_clerk_org_id", (q) => q.eq("clerkOrgId", invitation.inviterAgencyId))
+        .withIndex("by_clerk_org_id", (q) => q.eq("clerkOrgId", invitation.inviterAgencyId!))
         .first();
       agencyName = agency?.name;
     }
@@ -124,7 +122,6 @@ export const acceptInvitation = mutation({
     }
 
     if (invitation.expiresAt < Date.now()) {
-      await ctx.db.patch(invitation._id, { status: "expired" });
       throw new Error("Invitation has expired");
     }
 

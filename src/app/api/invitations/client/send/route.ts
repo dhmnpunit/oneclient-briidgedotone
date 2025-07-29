@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@clerk/nextjs/server';
+import { auth, currentUser } from '@clerk/nextjs/server';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '../../../../../../convex/_generated/api';
 import { sendClientInvitationEmail } from '../../../../../lib/email';
@@ -8,10 +8,22 @@ const convex = new ConvexHttpClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
 
 export async function POST(req: NextRequest) {
   try {
-    // Check authentication
+    // Check authentication using currentUser
+    const user = await currentUser();
     const { userId, orgId } = auth();
     
-    if (!userId) {
+    console.log('Auth check:', { 
+      userId, 
+      orgId, 
+      hasUserId: !!userId, 
+      currentUserId: user?.id,
+      hasCurrentUser: !!user 
+    });
+    
+    const authenticatedUserId = userId || user?.id;
+    
+    if (!authenticatedUserId) {
+      console.log('No authenticated user found, returning 401');
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -27,14 +39,14 @@ export async function POST(req: NextRequest) {
     // Send invitation via Convex
     const result = await convex.mutation(api.clientInvitations.sendClientInvitation, {
       email,
-      inviterUserId: userId,
+      inviterUserId: authenticatedUserId,
       inviterAgencyId: orgId || undefined,
       companyName: companyName || undefined,
       personalMessage: personalMessage || undefined,
     });
 
-    // Get inviter details for email  
-    const inviter = await convex.query(api.users.getCurrentUser);
+    // Get inviter details for email using their Clerk ID
+    const inviter = await convex.query(api.users.getUserByClerkId, { clerkId: authenticatedUserId });
     let agencyName = null;
     if (orgId) {
       const agency = await convex.query(api.agencies.getAgencyByClerkOrgId, { clerkOrgId: orgId });
@@ -42,14 +54,20 @@ export async function POST(req: NextRequest) {
     }
 
     // Send invitation email
-    await sendClientInvitationEmail({
-      recipientEmail: email,
-      inviterName: inviter?.name,
-      agencyName,
-      companyName,
-      personalMessage,
-      invitationToken: result.token,
-    });
+    try {
+      await sendClientInvitationEmail({
+        recipientEmail: email,
+        inviterName: inviter?.name || 'Someone',
+        agencyName,
+        companyName,
+        personalMessage,
+        invitationToken: result.token,
+      });
+    } catch (emailError) {
+      console.error('Failed to send invitation email:', emailError);
+      // Still return success since the invitation was created in the database
+      // The user can resend the email later
+    }
 
     return NextResponse.json({ 
       success: true, 
