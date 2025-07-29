@@ -14,6 +14,8 @@ export const syncUserFromClerk = mutation({
       v.literal("client")
     ),
     agencyId: v.optional(v.string()),
+    invitedByUserId: v.optional(v.string()),
+    invitedByAgencyId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const existingUser = await ctx.db
@@ -29,6 +31,8 @@ export const syncUserFromClerk = mutation({
         avatar: args.avatar,
         businessRole: args.businessRole,
         agencyId: args.agencyId,
+        invitedByUserId: args.invitedByUserId,
+        invitedByAgencyId: args.invitedByAgencyId,
         updatedAt: Date.now(),
       });
       return existingUser._id;
@@ -41,6 +45,8 @@ export const syncUserFromClerk = mutation({
         avatar: args.avatar,
         businessRole: args.businessRole,
         agencyId: args.agencyId,
+        invitedByUserId: args.invitedByUserId,
+        invitedByAgencyId: args.invitedByAgencyId,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       });

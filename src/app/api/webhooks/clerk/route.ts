@@ -93,11 +93,40 @@ export async function POST(req: NextRequest) {
 async function handleUserEvent(userData: any) {
   const role = userData.unsafe_metadata?.role || userData.public_metadata?.role;
   const agencyId = userData.unsafe_metadata?.agencyId || userData.public_metadata?.agencyId;
+  const userEmail = userData.email_addresses?.[0]?.email_address || '';
 
+  // Check if this user signed up via a client invitation
+  if (!role && userEmail) {
+    // Look for pending client invitations for this email
+    const pendingInvitations = await convex.query(api.clientInvitations.getInvitationsByEmail, {
+      email: userEmail
+    });
+
+    if (pendingInvitations && pendingInvitations.length > 0) {
+      // User signed up via client invitation - assign client role
+      const invitation = pendingInvitations[0]; // Take the first/latest invitation
+      
+      await convex.mutation(api.users.syncUserFromClerk, {
+        clerkId: userData.id,
+        email: userEmail,
+        name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
+        avatar: userData.image_url,
+        businessRole: 'client',
+        agencyId: invitation.inviterAgencyId,
+        invitedByUserId: invitation.inviterUserId,
+        invitedByAgencyId: invitation.inviterAgencyId,
+      });
+      
+      console.log(`User ${userData.id} assigned client role via invitation`);
+      return;
+    }
+  }
+
+  // Handle regular user creation/update with explicit role
   if (role) {
     await convex.mutation(api.users.syncUserFromClerk, {
       clerkId: userData.id,
-      email: userData.email_addresses?.[0]?.email_address || '',
+      email: userEmail,
       name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
       avatar: userData.image_url,
       businessRole: role,

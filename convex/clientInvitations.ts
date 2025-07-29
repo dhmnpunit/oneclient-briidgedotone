@@ -171,3 +171,15 @@ export const cancelInvitation = mutation({
     return { success: true };
   },
 });
+
+// Get invitations by email (for webhook processing)
+export const getInvitationsByEmail = query({
+  args: { email: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("clientInvitations")
+      .withIndex("by_email", (q) => q.eq("email", args.email))
+      .filter((q) => q.eq(q.field("status"), "pending"))
+      .collect();
+  },
+});
