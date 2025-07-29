@@ -60,6 +60,7 @@ export default function ProjectsPage() {
     handleEditProject,
     handleSaveEdit,
     handleCancelEdit,
+    handleDeleteProject,
     handleInputChange,
     handleStatusChange,
     handleClientChange,
@@ -98,6 +99,15 @@ export default function ProjectsPage() {
     const success = await handleSaveEdit(selectedProject);
     if (success) {
       // Optionally refresh or update UI
+    }
+  };
+
+  const handleProjectDelete = async () => {
+    if (!selectedProject) return;
+    const success = await handleDeleteProject(selectedProject._id);
+    if (success) {
+      setProjectDetailPanelOpen(false);
+      setSelectedProject(null);
     }
   };
 
@@ -482,6 +492,7 @@ export default function ProjectsPage() {
         onEditProject={handleEditProject}
         onSaveEdit={handleProjectSaveEdit}
         onCancelEdit={handleCancelEdit}
+        onDeleteProject={handleProjectDelete}
         getClientName={getClientName}
         getClientAvatar={getClientAvatar}
       />

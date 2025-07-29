@@ -40,6 +40,7 @@ export const useProjects = () => {
   
   const createProject = useMutation(api.projects.createProject);
   const updateProject = useMutation(api.projects.updateProject);
+  const deleteProject = useMutation(api.projects.deleteProject);
 
   // Helper functions
   const getClientName = (clientId: string) => {
@@ -89,6 +90,21 @@ export const useProjects = () => {
 
   const handleCancelEdit = () => {
     setIsEditMode(false);
+  };
+
+  const handleDeleteProject = async (projectId: string) => {
+    if (!window.confirm("Are you sure you want to delete this project? This action cannot be undone.")) {
+      return false;
+    }
+    
+    try {
+      await deleteProject({ projectId });
+      return true;
+    } catch (error) {
+      console.error("Failed to delete project:", error);
+      alert("Failed to delete project");
+      return false;
+    }
   };
 
   // Create project handlers
@@ -167,6 +183,7 @@ export const useProjects = () => {
     handleEditProject,
     handleSaveEdit,
     handleCancelEdit,
+    handleDeleteProject,
     handleInputChange,
     handleStatusChange,
     handleClientChange,

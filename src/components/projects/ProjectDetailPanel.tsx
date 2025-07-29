@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { X, Calendar, Users as UsersIcon, CheckCircle, Clock, Info, ListTodo, Building, FileText, Plus } from "lucide-react";
+import { X, Calendar, Users as UsersIcon, CheckCircle, Clock, Info, ListTodo, Building, FileText, Plus, Trash2 } from "lucide-react";
 import { PencilSquareIcon, ShareIcon, EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -20,6 +20,7 @@ interface ProjectDetailPanelProps {
   onEditProject: (project: any) => void;
   onSaveEdit: () => void;
   onCancelEdit: () => void;
+  onDeleteProject: () => void;
   getClientName: (clientId: string) => string;
   getClientAvatar: (clientName: string) => string;
 }
@@ -34,6 +35,7 @@ export const ProjectDetailPanel = ({
   onEditProject,
   onSaveEdit,
   onCancelEdit,
+  onDeleteProject,
   getClientName,
   getClientAvatar,
 }: ProjectDetailPanelProps) => {
@@ -70,8 +72,13 @@ export const ProjectDetailPanel = ({
                 <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100">
                   <ShareIcon className="h-5 w-5" />
                 </Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100">
-                  <EllipsisHorizontalIcon className="h-5 w-5" />
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-8 w-8 rounded-md text-red-500 hover:text-red-700 hover:bg-red-50"
+                  onClick={onDeleteProject}
+                >
+                  <Trash2 className="h-5 w-5" />
                 </Button>
               </div>
             </div>

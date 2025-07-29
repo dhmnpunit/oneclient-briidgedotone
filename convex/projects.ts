@@ -83,6 +83,16 @@ export const updateProject = mutation({
   },
 });
 
+// Delete a project
+export const deleteProject = mutation({
+  args: {
+    projectId: v.id("projects"),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.delete(args.projectId);
+  },
+});
+
 // Get projects by owner (agency owner or freelancer)
 export const getProjectsByOwner = query({
   args: { ownerId: v.string() },
