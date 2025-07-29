@@ -44,6 +44,45 @@ export const createProject = mutation({
   },
 });
 
+// Update an existing project
+export const updateProject = mutation({
+  args: {
+    projectId: v.id("projects"),
+    title: v.optional(v.string()),
+    description: v.optional(v.string()),
+    status: v.optional(v.union(
+      v.literal("planned"),
+      v.literal("in_progress"), 
+      v.literal("on_hold"),
+      v.literal("completed"),
+      v.literal("cancelled")
+    )),
+    priority: v.optional(v.union(
+      v.literal("low"),
+      v.literal("medium"),
+      v.literal("high"),
+      v.literal("urgent")
+    )),
+    dueDate: v.optional(v.number()),
+    budget: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const { projectId, ...updates } = args;
+    
+    // Only update fields that are provided
+    const updateData: any = { updatedAt: Date.now() };
+    
+    if (updates.title !== undefined) updateData.title = updates.title;
+    if (updates.description !== undefined) updateData.description = updates.description;
+    if (updates.status !== undefined) updateData.status = updates.status;
+    if (updates.priority !== undefined) updateData.priority = updates.priority;
+    if (updates.dueDate !== undefined) updateData.dueDate = updates.dueDate;
+    if (updates.budget !== undefined) updateData.budget = updates.budget;
+    
+    return await ctx.db.patch(projectId, updateData);
+  },
+});
+
 // Get projects by owner (agency owner or freelancer)
 export const getProjectsByOwner = query({
   args: { ownerId: v.string() },
