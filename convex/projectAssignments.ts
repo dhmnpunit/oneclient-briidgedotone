@@ -51,3 +51,29 @@ export const getUserAssignments = query({
       .collect();
   },
 });
+
+// Get all project assignments for projects owned by a user (for showing team avatars)
+export const getAllProjectAssignments = query({
+  args: { ownerId: v.string() },
+  handler: async (ctx, args) => {
+    // First get all projects owned by this user
+    const projects = await ctx.db
+      .query("projects")
+      .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
+      .collect();
+    
+    const projectIds = projects.map(p => p._id);
+    
+    // Then get all assignments for these projects
+    const assignments = [];
+    for (const projectId of projectIds) {
+      const projectAssignments = await ctx.db
+        .query("projectAssignments")
+        .withIndex("by_project", (q) => q.eq("projectId", projectId))
+        .collect();
+      assignments.push(...projectAssignments);
+    }
+    
+    return assignments;
+  },
+});

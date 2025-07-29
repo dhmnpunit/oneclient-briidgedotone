@@ -38,10 +38,16 @@ export const useProjects = () => {
     user?.id ? { ownerId: user.id } : "skip"
   ) || [];
 
-  // Get agency members for team assignment (we'll need to create this query)
+  // Get agency members for team assignment
   const agencyMembers = useQuery(
     api.projects.getAgencyMembers,
     user?.organizationMemberships?.[0]?.organization?.id ? { agencyId: user.organizationMemberships[0].organization.id } : "skip"
+  ) || [];
+
+  // Get all project assignments for team avatar display
+  const allProjectAssignments = useQuery(
+    api.projectAssignments.getAllProjectAssignments,
+    user?.id ? { ownerId: user.id } : "skip"
   ) || [];
   
   const createProject = useMutation(api.projects.createProject);
@@ -59,6 +65,19 @@ export const useProjects = () => {
   const getClientAvatar = (clientName: string) => {
     const seed = clientName.replace(/\s+/g, '-').toLowerCase();
     return `https://api.dicebear.com/7.x/lorelei/svg?seed=${seed}`;
+  };
+
+  const getProjectTeamMembers = (projectId: string) => {
+    const assignments = allProjectAssignments.filter(a => a.projectId === projectId);
+    return assignments.map(assignment => {
+      const member = agencyMembers.find(m => m.clerkId === assignment.userId);
+      return {
+        id: assignment.userId,
+        name: member?.name || member?.email || 'Unknown',
+        role: assignment.role,
+        email: member?.email,
+      };
+    }).filter(member => member.name !== 'Unknown');
   };
 
   // Edit handlers
@@ -233,5 +252,6 @@ export const useProjects = () => {
     // Helpers
     getClientName,
     getClientAvatar,
+    getProjectTeamMembers,
   };
 };

@@ -71,6 +71,7 @@ export default function ProjectsPage() {
     handleSubmit,
     getClientName,
     getClientAvatar,
+    getProjectTeamMembers,
   } = useProjects();
   
   // Filter projects based on status
@@ -241,7 +242,7 @@ export default function ProjectsPage() {
                   }) : 'No due date'}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <TeamAvatars members={project.teamMembers || []} />
+                  <TeamAvatars members={getProjectTeamMembers(project._id).map(m => m.name)} />
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <ProgressBar percentage={project.progress} />
