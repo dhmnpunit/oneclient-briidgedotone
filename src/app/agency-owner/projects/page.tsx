@@ -161,6 +161,12 @@ export default function ProjectsPage() {
     user?.id ? { ownerId: user.id } : "skip"
   ) || [];
   
+  // Get clients for dropdown
+  const clients = useQuery(
+    api.projects.getClientsForOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
+  
   // Mutation to create project
   const createProject = useMutation(api.projects.createProject);
   const [newProject, setNewProject] = useState({
@@ -201,10 +207,20 @@ export default function ProjectsPage() {
     setNewProject(prev => ({ ...prev, status }));
   };
 
+  const handleClientChange = (clientId: string) => {
+    setNewProject(prev => ({ ...prev, clientId }));
+  };
+
+  // Helper function to get client name by ID
+  const getClientName = (clientId: string) => {
+    const client = clients.find(c => c.id === clientId);
+    return client ? `${client.name} (${client.email})` : clientId;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!user?.id || !newProject.title || !newProject.clientId) {
+    if (!user?.id || !newProject.title || !newProject.clientId || newProject.clientId === "no-clients") {
       alert("Please fill in all required fields");
       return;
     }
@@ -213,7 +229,7 @@ export default function ProjectsPage() {
       await createProject({
         title: newProject.title,
         description: newProject.description,
-        clientId: newProject.clientId,
+        clientId: newProject.clientId, // This is the clerkId from the dropdown
         ownerId: user.id,
         agencyId: user.publicMetadata?.agencyId as string,
         status: newProject.status,
@@ -340,7 +356,7 @@ export default function ProjectsPage() {
                   </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {project.clientId}
+                  {getClientName(project.clientId)}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <StatusBadge status={project.status} />
@@ -353,7 +369,7 @@ export default function ProjectsPage() {
                   }) : 'No due date'}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <TeamAvatars members={[]} />
+                  <TeamAvatars members={project.teamMembers || []} />
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <ProgressBar percentage={project.progress} />
@@ -406,16 +422,16 @@ export default function ProjectsPage() {
                 </div>
               </div>
               
-              {newProject.client && (
+              {newProject.clientId && (
                 <div className="flex items-center mt-1 mb-2">
                   <div className="flex items-center">
                     <Avatar className="h-9 w-9 mr-2 border border-gray-200 bg-white">
-                      <AvatarImage src={getClientAvatar(newProject.client)} alt={newProject.client} />
+                      <AvatarImage src={getClientAvatar(getClientName(newProject.clientId))} alt={getClientName(newProject.clientId)} />
                       <AvatarFallback className="bg-blue-100 text-blue-600">
                         <Building className="h-4 w-4" />
                       </AvatarFallback>
                     </Avatar>
-                    <span className="text-sm font-medium text-gray-700">{newProject.client}</span>
+                    <span className="text-sm font-medium text-gray-700">{getClientName(newProject.clientId)}</span>
                   </div>
                 </div>
               )}
@@ -457,15 +473,23 @@ export default function ProjectsPage() {
                       Client
                     </Label>
                     <div className="w-2/3">
-                      <Input
-                        type="text"
-                        id="clientId"
-                        name="clientId"
-                        value={newProject.clientId}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                        required
-                      />
+                      <Select value={newProject.clientId} onValueChange={handleClientChange}>
+                        <SelectTrigger className="w-full border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium">
+                          <SelectValue placeholder="Select client" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {clients.map((client) => (
+                            <SelectItem key={client.id} value={client.id}>
+                              {client.name} ({client.email}) {client.type === 'pending' && '- Pending'}
+                            </SelectItem>
+                          ))}
+                          {clients.length === 0 && (
+                            <SelectItem value="no-clients" disabled>
+                              No clients available - Invite clients first
+                            </SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
 
@@ -596,12 +620,12 @@ export default function ProjectsPage() {
                 <div className="flex items-center mt-1 mb-2">
                         <div className="flex items-center">
                     <Avatar className="h-9 w-9 mr-2 border border-gray-200 bg-white">
-                      <AvatarImage src={getClientAvatar(selectedProject.client)} alt={selectedProject.client} />
+                      <AvatarImage src={getClientAvatar(getClientName(selectedProject.clientId))} alt={getClientName(selectedProject.clientId)} />
                       <AvatarFallback className="bg-blue-100 text-blue-600">
                         <Building className="h-4 w-4" />
                               </AvatarFallback>
                             </Avatar>
-                    <span className="text-sm font-medium text-gray-700">{selectedProject.client}</span>
+                    <span className="text-sm font-medium text-gray-700">{getClientName(selectedProject.clientId)}</span>
                   </div>
                 </div>
                 
@@ -666,11 +690,11 @@ export default function ProjectsPage() {
                             month: 'short', 
                             day: 'numeric', 
                             year: 'numeric' 
-                          }) : "Not set"} - {new Date(selectedProject.dueDate).toLocaleDateString('en-US', { 
+                          }) : "Not set"} - {selectedProject.dueDate ? new Date(selectedProject.dueDate).toLocaleDateString('en-US', { 
                             month: 'short', 
                             day: 'numeric', 
                             year: 'numeric' 
-                          })}
+                          }) : "No due date"}
                         </div>
                       </div>
                     </div>
@@ -682,7 +706,7 @@ export default function ProjectsPage() {
                   <div className="bg-white rounded-lg p-4 border border-gray-200">
                     <h4 className="text-sm font-medium text-gray-700 mb-3">Team Members</h4>
                     
-                    {selectedProject.teamMembers.length > 0 ? (
+                    {selectedProject.teamMembers && selectedProject.teamMembers.length > 0 ? (
                       <div className="space-y-3">
                         {selectedProject.teamMembers.map((member) => (
                           <div key={member} className="flex items-center p-2 hover:bg-gray-50 rounded-md">

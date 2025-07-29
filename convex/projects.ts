@@ -65,3 +65,54 @@ export const getProject = query({
     return await ctx.db.get(args.projectId);
   },
 });
+
+// Get clients for project assignment (both accepted and pending)
+export const getClientsForOwner = query({
+  args: { ownerId: v.string() },
+  handler: async (ctx, args) => {
+    // Get accepted clients from users table
+    const acceptedClients = await ctx.db
+      .query("users")
+      .filter((q) => 
+        q.and(
+          q.eq(q.field("businessRole"), "client"),
+          q.or(
+            q.eq(q.field("invitedByUserId"), args.ownerId),
+            q.eq(q.field("invitedByAgencyId"), args.ownerId)
+          )
+        )
+      )
+      .collect();
+
+    // Get pending invitations
+    const pendingInvitations = await ctx.db
+      .query("clientInvitations")
+      .filter((q) => 
+        q.and(
+          q.eq(q.field("inviterUserId"), args.ownerId),
+          q.eq(q.field("status"), "pending")
+        )
+      )
+      .collect();
+
+    // Combine both sources into a unified format
+    const allClients = [
+      // Accepted clients
+      ...acceptedClients.map(client => ({
+        id: client.clerkId,
+        name: client.name,
+        email: client.email,
+        type: "accepted" as const,
+      })),
+      // Pending invitations
+      ...pendingInvitations.map(invitation => ({
+        id: `invitation-${invitation._id}`,
+        name: invitation.email.split('@')[0] || 'Unknown',
+        email: invitation.email,
+        type: "pending" as const,
+      }))
+    ];
+
+    return allClients;
+  },
+});
