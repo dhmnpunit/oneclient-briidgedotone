@@ -65,4 +65,137 @@ export default defineSchema({
     .index("by_inviter", ["inviterUserId"])
     .index("by_agency", ["inviterAgencyId"])
     .index("by_status", ["status"]),
+
+  projects: defineTable({
+    title: v.string(),
+    description: v.optional(v.string()),
+    
+    // Client & Agency Relations
+    clientId: v.string(), // Reference to users table (client)
+    agencyId: v.optional(v.string()), // Reference to agencies table
+    ownerId: v.string(), // Project owner (agency_owner or freelancer)
+    
+    // Project Details
+    status: v.union(
+      v.literal("planned"),
+      v.literal("in_progress"), 
+      v.literal("on_hold"),
+      v.literal("completed"),
+      v.literal("cancelled")
+    ),
+    priority: v.optional(v.union(
+      v.literal("low"),
+      v.literal("medium"),
+      v.literal("high"),
+      v.literal("urgent")
+    )),
+    
+    // Timeline
+    startDate: v.optional(v.number()),
+    dueDate: v.optional(v.number()),
+    completedAt: v.optional(v.number()),
+    
+    // Progress & Budget
+    progress: v.number(), // 0-100
+    budget: v.optional(v.number()),
+    
+    // Timestamps
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_client", ["clientId"])
+    .index("by_agency", ["agencyId"])
+    .index("by_owner", ["ownerId"])
+    .index("by_status", ["status"])
+    .index("by_due_date", ["dueDate"]),
+
+  projectAssignments: defineTable({
+    projectId: v.id("projects"),
+    userId: v.string(), // Agency member assigned to project
+    role: v.optional(v.string()), // "lead", "developer", "designer", etc.
+    assignedAt: v.number(),
+    assignedBy: v.string(), // Who assigned them
+  })
+    .index("by_project", ["projectId"])
+    .index("by_user", ["userId"])
+    .index("by_assignee", ["projectId", "userId"]),
+
+  tasks: defineTable({
+    projectId: v.id("projects"),
+    title: v.string(),
+    description: v.optional(v.string()),
+    
+    // Assignment
+    assignedTo: v.optional(v.string()), // User ID
+    assignedBy: v.optional(v.string()), // Who assigned it
+    
+    // Status & Priority
+    status: v.union(
+      v.literal("todo"),
+      v.literal("in_progress"),
+      v.literal("completed"),
+      v.literal("blocked")
+    ),
+    priority: v.union(
+      v.literal("low"),
+      v.literal("medium"), 
+      v.literal("high")
+    ),
+    
+    // Timeline
+    dueDate: v.optional(v.number()),
+    completedAt: v.optional(v.number()),
+    estimatedHours: v.optional(v.number()),
+    actualHours: v.optional(v.number()),
+    
+    // Order for display
+    order: v.number(),
+    
+    // Timestamps
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_project", ["projectId"])
+    .index("by_assigned_to", ["assignedTo"])
+    .index("by_status", ["status"])
+    .index("by_project_status", ["projectId", "status"]),
+
+  projectDocuments: defineTable({
+    projectId: v.id("projects"),
+    name: v.string(),
+    fileUrl: v.string(), // Convex file storage URL
+    fileSize: v.number(),
+    fileType: v.string(), // "pdf", "image", "document", etc.
+    uploadedBy: v.string(), // User ID
+    uploadedAt: v.number(),
+    
+    // Visibility
+    visibleToClient: v.boolean(), // Whether client can see this
+    tags: v.optional(v.array(v.string())), // "contract", "wireframe", etc.
+  })
+    .index("by_project", ["projectId"])
+    .index("by_uploaded_by", ["uploadedBy"])
+    .index("by_client_visible", ["projectId", "visibleToClient"]),
+
+  projectComments: defineTable({
+    projectId: v.id("projects"),
+    taskId: v.optional(v.id("tasks")), // Optional: comment on specific task
+    authorId: v.string(), // User ID
+    content: v.string(),
+    
+    // Thread support
+    parentCommentId: v.optional(v.id("projectComments")),
+    
+    // Mentions and notifications
+    mentions: v.optional(v.array(v.string())), // User IDs mentioned
+    
+    // Timestamps
+    createdAt: v.number(),
+    updatedAt: v.optional(v.number()),
+    deletedAt: v.optional(v.number()),
+  })
+    .index("by_project", ["projectId"])
+    .index("by_task", ["taskId"])
+    .index("by_author", ["authorId"])
+    .index("by_parent", ["parentCommentId"]),
 });
