@@ -173,3 +173,19 @@ export const getClientsForOwner = query({
     return allClients;
   },
 });
+
+// Get agency members for team assignment
+export const getAgencyMembers = query({
+  args: { agencyId: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("users")
+      .filter((q) => 
+        q.and(
+          q.eq(q.field("agencyId"), args.agencyId),
+          q.neq(q.field("businessRole"), "client")
+        )
+      )
+      .collect();
+  },
+});

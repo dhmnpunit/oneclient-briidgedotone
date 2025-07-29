@@ -52,6 +52,7 @@ export default function ProjectsPage() {
   const {
     projects,
     clients,
+    agencyMembers,
     user,
     isEditMode,
     editProject,
@@ -61,6 +62,8 @@ export default function ProjectsPage() {
     handleSaveEdit,
     handleCancelEdit,
     handleDeleteProject,
+    handleAssignTeamMember,
+    handleRemoveTeamMember,
     handleInputChange,
     handleStatusChange,
     handleClientChange,
@@ -109,6 +112,15 @@ export default function ProjectsPage() {
       setProjectDetailPanelOpen(false);
       setSelectedProject(null);
     }
+  };
+
+  const handleProjectAssignTeamMember = async (userId: string, role?: string) => {
+    if (!selectedProject) return false;
+    return await handleAssignTeamMember(selectedProject._id, userId, role);
+  };
+
+  const handleProjectRemoveTeamMember = async (assignmentId: string) => {
+    return await handleRemoveTeamMember(assignmentId);
   };
 
   return (
@@ -493,6 +505,9 @@ export default function ProjectsPage() {
         onSaveEdit={handleProjectSaveEdit}
         onCancelEdit={handleCancelEdit}
         onDeleteProject={handleProjectDelete}
+        agencyMembers={agencyMembers}
+        onAssignTeamMember={handleProjectAssignTeamMember}
+        onRemoveTeamMember={handleProjectRemoveTeamMember}
         getClientName={getClientName}
         getClientAvatar={getClientAvatar}
       />

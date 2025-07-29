@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { X, Calendar, Users as UsersIcon, CheckCircle, Clock, Info, ListTodo, Building, FileText, Plus, Trash2 } from "lucide-react";
 import { PencilSquareIcon, ShareIcon, EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
@@ -21,6 +24,9 @@ interface ProjectDetailPanelProps {
   onSaveEdit: () => void;
   onCancelEdit: () => void;
   onDeleteProject: () => void;
+  agencyMembers: any[];
+  onAssignTeamMember: (userId: string, role?: string) => Promise<boolean>;
+  onRemoveTeamMember: (assignmentId: string) => Promise<boolean>;
   getClientName: (clientId: string) => string;
   getClientAvatar: (clientName: string) => string;
 }
@@ -36,9 +42,33 @@ export const ProjectDetailPanel = ({
   onSaveEdit,
   onCancelEdit,
   onDeleteProject,
+  agencyMembers,
+  onAssignTeamMember,
+  onRemoveTeamMember,
   getClientName,
   getClientAvatar,
 }: ProjectDetailPanelProps) => {
+  const [showAddMember, setShowAddMember] = useState(false);
+  const [selectedMemberId, setSelectedMemberId] = useState("");
+  const [selectedRole, setSelectedRole] = useState("Team Member");
+
+  // Query project assignments to show current team
+  const projectAssignments = useQuery(
+    api.projectAssignments.getProjectAssignments,
+    selectedProject ? { projectId: selectedProject._id } : "skip"
+  ) || [];
+
+  const handleAddTeamMember = async () => {
+    if (!selectedMemberId) return;
+    
+    const success = await onAssignTeamMember(selectedMemberId, selectedRole);
+    if (success) {
+      setShowAddMember(false);
+      setSelectedMemberId("");
+      setSelectedRole("Team Member");
+    }
+  };
+
   if (!selectedProject) return null;
 
   return (
@@ -273,33 +303,100 @@ export const ProjectDetailPanel = ({
               <div className="bg-white rounded-lg p-4 border border-gray-200">
                 <h4 className="text-sm font-medium text-gray-700 mb-3">Team Members</h4>
                 
-                {selectedProject.teamMembers && selectedProject.teamMembers.length > 0 ? (
+                {projectAssignments.length > 0 ? (
                   <div className="space-y-3">
-                    {selectedProject.teamMembers.map((member) => (
-                      <div key={member} className="flex items-center p-2 hover:bg-gray-50 rounded-md">
-                        <Avatar className="h-10 w-10 mr-3 border border-gray-200">
-                          <AvatarImage 
-                            src={`https://api.dicebear.com/7.x/micah/svg?seed=${member.toLowerCase().replace(/\s+/g, '-')}`} 
-                            alt={member} 
-                          />
-                          <AvatarFallback>{member.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">{member}</p>
-                          <p className="text-xs text-gray-500">Team Member</p>
+                    {projectAssignments.map((assignment) => {
+                      const member = agencyMembers.find(m => m.clerkId === assignment.userId);
+                      if (!member) return null;
+                      
+                      return (
+                        <div key={assignment._id} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded-md">
+                          <div className="flex items-center">
+                            <Avatar className="h-10 w-10 mr-3 border border-gray-200">
+                              <AvatarImage 
+                                src={`https://api.dicebear.com/7.x/micah/svg?seed=${member.name?.toLowerCase().replace(/\s+/g, '-')}`} 
+                                alt={member.name} 
+                              />
+                              <AvatarFallback>{member.name?.[0] || member.email[0]}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <p className="text-sm font-medium text-gray-900">{member.name || member.email}</p>
+                              <p className="text-xs text-gray-500">{assignment.role}</p>
+                            </div>
+                          </div>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="text-red-500 hover:text-red-700"
+                            onClick={() => onRemoveTeamMember(assignment._id)}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <p className="text-sm text-gray-500 py-2">No team members assigned to this project yet.</p>
                 )}
               </div>
               
-              <Button className="w-full bg-primary hover:bg-primary/90 text-white h-10">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Team Member
-              </Button>
+              {showAddMember ? (
+                <div className="bg-white rounded-lg p-4 border border-gray-200 space-y-4">
+                  <h4 className="text-sm font-medium text-gray-700">Add Team Member</h4>
+                  
+                  <div className="space-y-3">
+                    <div>
+                      <Label className="text-sm text-gray-500">Team Member</Label>
+                      <Select value={selectedMemberId} onValueChange={setSelectedMemberId}>
+                        <SelectTrigger className="mt-1">
+                          <SelectValue placeholder="Select team member" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {agencyMembers.map((member) => (
+                            <SelectItem key={member.clerkId} value={member.clerkId}>
+                              {member.name || member.email}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div>
+                      <Label className="text-sm text-gray-500">Role</Label>
+                      <Select value={selectedRole} onValueChange={setSelectedRole}>
+                        <SelectTrigger className="mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Team Member">Team Member</SelectItem>
+                          <SelectItem value="Lead">Lead</SelectItem>
+                          <SelectItem value="Developer">Developer</SelectItem>
+                          <SelectItem value="Designer">Designer</SelectItem>
+                          <SelectItem value="Project Manager">Project Manager</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  
+                  <div className="flex gap-2">
+                    <Button variant="outline" onClick={() => setShowAddMember(false)} className="flex-1">
+                      Cancel
+                    </Button>
+                    <Button onClick={handleAddTeamMember} className="flex-1">
+                      Add Member
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button 
+                  className="w-full bg-primary hover:bg-primary/90 text-white h-10"
+                  onClick={() => setShowAddMember(true)}
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Team Member
+                </Button>
+              )}
             </TabsContent>
             
             {/* Tasks tab content */}

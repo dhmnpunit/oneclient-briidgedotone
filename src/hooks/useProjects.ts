@@ -37,10 +37,18 @@ export const useProjects = () => {
     api.projects.getClientsForOwner,
     user?.id ? { ownerId: user.id } : "skip"
   ) || [];
+
+  // Get agency members for team assignment (we'll need to create this query)
+  const agencyMembers = useQuery(
+    api.projects.getAgencyMembers,
+    user?.organizationMemberships?.[0]?.organization?.id ? { agencyId: user.organizationMemberships[0].organization.id } : "skip"
+  ) || [];
   
   const createProject = useMutation(api.projects.createProject);
   const updateProject = useMutation(api.projects.updateProject);
   const deleteProject = useMutation(api.projects.deleteProject);
+  const assignTeamMember = useMutation(api.projectAssignments.assignTeamMember);
+  const removeTeamMember = useMutation(api.projectAssignments.removeTeamMember);
 
   // Helper functions
   const getClientName = (clientId: string) => {
@@ -103,6 +111,35 @@ export const useProjects = () => {
     } catch (error) {
       console.error("Failed to delete project:", error);
       alert("Failed to delete project");
+      return false;
+    }
+  };
+
+  const handleAssignTeamMember = async (projectId: string, userId: string, role?: string) => {
+    if (!user?.id) return false;
+    
+    try {
+      await assignTeamMember({
+        projectId,
+        userId,
+        role,
+        assignedBy: user.id,
+      });
+      return true;
+    } catch (error) {
+      console.error("Failed to assign team member:", error);
+      alert("Failed to assign team member");
+      return false;
+    }
+  };
+
+  const handleRemoveTeamMember = async (assignmentId: string) => {
+    try {
+      await removeTeamMember({ assignmentId });
+      return true;
+    } catch (error) {
+      console.error("Failed to remove team member:", error);
+      alert("Failed to remove team member");
       return false;
     }
   };
@@ -171,6 +208,7 @@ export const useProjects = () => {
     // Data
     projects,
     clients,
+    agencyMembers,
     user,
     
     // State
@@ -184,6 +222,8 @@ export const useProjects = () => {
     handleSaveEdit,
     handleCancelEdit,
     handleDeleteProject,
+    handleAssignTeamMember,
+    handleRemoveTeamMember,
     handleInputChange,
     handleStatusChange,
     handleClientChange,
