@@ -97,6 +97,47 @@ export const deleteProject = mutation({
 export const getProjectsByOwner = query({
   args: { ownerId: v.string() },
   handler: async (ctx, args) => {
+    // First get the user to check their role
+    const user = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("clerkId"), args.ownerId))
+      .first();
+    
+    if (!user) {
+      return [];
+    }
+    
+    // If agency owner, return all agency projects
+    if (user.businessRole === "agency_owner") {
+      return await ctx.db
+        .query("projects")
+        .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
+        .collect();
+    }
+    
+    // If agency member, return only assigned projects
+    if (user.businessRole === "agency_member") {
+      // Get assignments for this user
+      const assignments = await ctx.db
+        .query("projectAssignments")
+        .withIndex("by_user", (q) => q.eq("userId", args.ownerId))
+        .collect();
+      
+      // Get the projects for these assignments
+      const projectIds = assignments.map(a => a.projectId);
+      const projects = [];
+      
+      for (const projectId of projectIds) {
+        const project = await ctx.db.get(projectId);
+        if (project) {
+          projects.push(project);
+        }
+      }
+      
+      return projects;
+    }
+    
+    // For freelancers and others, return their owned projects
     return await ctx.db
       .query("projects")
       .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))

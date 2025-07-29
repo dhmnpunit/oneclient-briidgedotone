@@ -52,19 +52,48 @@ export const getUserAssignments = query({
   },
 });
 
-// Get all project assignments for projects owned by a user (for showing team avatars)
+// Get all project assignments for projects visible to a user (for showing team avatars)
 export const getAllProjectAssignments = query({
   args: { ownerId: v.string() },
   handler: async (ctx, args) => {
-    // First get all projects owned by this user
-    const projects = await ctx.db
-      .query("projects")
-      .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
-      .collect();
+    // Get the user to check their role
+    const user = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("clerkId"), args.ownerId))
+      .first();
     
-    const projectIds = projects.map(p => p._id);
+    if (!user) {
+      return [];
+    }
     
-    // Then get all assignments for these projects
+    let projectIds = [];
+    
+    // If agency owner, get all owned projects
+    if (user.businessRole === "agency_owner") {
+      const projects = await ctx.db
+        .query("projects")
+        .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
+        .collect();
+      projectIds = projects.map(p => p._id);
+    }
+    // If agency member, get only assigned projects
+    else if (user.businessRole === "agency_member") {
+      const assignments = await ctx.db
+        .query("projectAssignments")
+        .withIndex("by_user", (q) => q.eq("userId", args.ownerId))
+        .collect();
+      projectIds = assignments.map(a => a.projectId);
+    }
+    // For freelancers and others, get owned projects
+    else {
+      const projects = await ctx.db
+        .query("projects")
+        .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
+        .collect();
+      projectIds = projects.map(p => p._id);
+    }
+    
+    // Get all assignments for the visible projects
     const assignments = [];
     for (const projectId of projectIds) {
       const projectAssignments = await ctx.db

@@ -81,15 +81,15 @@ Transform the OneClient projects page from mock data to a fully functional proje
 **Duration: 2-3 days**
 
 #### **4.1 Team Member Management**
-- [ ] Query real agency members for assignment
-- [ ] Replace mock team avatars with actual user data
-- [ ] Implement team member assignment/removal
-- [ ] Add role-based assignment (lead, developer, designer)
+- [x] Query real agency members for assignment ✅
+- [x] Replace mock team avatars with actual user data ✅
+- [x] Implement team member assignment/removal ✅
+- [x] Add role-based assignment (lead, developer, designer) ✅
 
 #### **4.2 Assignment Permissions**
-- [ ] Agency owners can assign any agency member
-- [ ] Agency members see only assigned projects
-- [ ] Freelancers manage projects independently
+- [x] Agency owners can assign any agency member ✅
+- [x] Agency members see only assigned projects ✅
+- [x] Freelancers manage projects independently ✅
 - [ ] Clients see assigned team contact info
 
 ### **Phase 5: Task Management System**
