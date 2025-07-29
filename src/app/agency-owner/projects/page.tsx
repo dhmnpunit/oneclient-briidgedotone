@@ -160,15 +160,15 @@ export default function ProjectsPage() {
     api.projects.getProjectsByOwner,
     user?.id ? { ownerId: user.id } : "skip"
   ) || [];
-  const [newProject, setNewProject] = useState<Partial<Project>>({
+  
+  // Mutation to create project
+  const createProject = useMutation(api.projects.createProject);
+  const [newProject, setNewProject] = useState({
     title: "",
-    client: "",
-    status: "Planned",
+    clientId: "",
+    status: "planned" as const,
     dueDate: "",
-    teamMembers: [],
-    progress: 0,
     description: "",
-    startDate: new Date().toISOString().split('T')[0]
   });
   
   // Filter projects based on status
@@ -197,42 +197,42 @@ export default function ProjectsPage() {
     }));
   };
 
-  const handleStatusChange = (status: 'Planned' | 'In Progress' | 'Completed' | 'On Hold') => {
+  const handleStatusChange = (status: 'planned' | 'in_progress' | 'on_hold' | 'completed' | 'cancelled') => {
     setNewProject(prev => ({ ...prev, status }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Create a new project with a generated ID
-    const newProjectComplete: Project = {
-      id: `p${projects.length + 1}`,
-      title: newProject.title || "",
-      client: newProject.client || "",
-      status: newProject.status || "Planned",
-      dueDate: newProject.dueDate || new Date().toISOString().split('T')[0],
-      teamMembers: [],
-      progress: 0,
-      description: newProject.description || "",
-      startDate: newProject.startDate || new Date().toISOString().split('T')[0],
-      tasks: []
-    };
+    if (!user?.id || !newProject.title || !newProject.clientId) {
+      alert("Please fill in all required fields");
+      return;
+    }
     
-    // In a real app, you would add the new project to the projects array
-    console.log("New project created:", newProjectComplete);
-    
-    // Reset form and close panel
-    setNewProject({
-      title: "",
-      client: "",
-      status: "Planned",
-      dueDate: "",
-      teamMembers: [],
-      progress: 0,
-      description: "",
-      startDate: new Date().toISOString().split('T')[0]
-    });
-    setSlidePanelOpen(false);
+    try {
+      await createProject({
+        title: newProject.title,
+        description: newProject.description,
+        clientId: newProject.clientId,
+        ownerId: user.id,
+        agencyId: user.publicMetadata?.agencyId as string,
+        status: newProject.status,
+        dueDate: newProject.dueDate ? new Date(newProject.dueDate).getTime() : undefined,
+      });
+      
+      // Reset form and close panel
+      setNewProject({
+        title: "",
+        clientId: "",
+        status: "planned" as const,
+        dueDate: "",
+        description: "",
+      });
+      setSlidePanelOpen(false);
+    } catch (error) {
+      console.error("Failed to create project:", error);
+      alert("Failed to create project");
+    }
   };
 
   return (
@@ -459,9 +459,9 @@ export default function ProjectsPage() {
                     <div className="w-2/3">
                       <Input
                         type="text"
-                        id="client"
-                        name="client"
-                        value={newProject.client}
+                        id="clientId"
+                        name="clientId"
+                        value={newProject.clientId}
                         onChange={handleInputChange}
                         className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
                         required
@@ -479,10 +479,10 @@ export default function ProjectsPage() {
                           <SelectValue placeholder="Select status" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Planned">Planned</SelectItem>
-                          <SelectItem value="In Progress">In Progress</SelectItem>
-                          <SelectItem value="On Hold">On Hold</SelectItem>
-                          <SelectItem value="Completed">Completed</SelectItem>
+                          <SelectItem value="planned">Planned</SelectItem>
+                          <SelectItem value="in_progress">In Progress</SelectItem>
+                          <SelectItem value="on_hold">On Hold</SelectItem>
+                          <SelectItem value="completed">Completed</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -516,22 +516,6 @@ export default function ProjectsPage() {
                 </div>
                 
                 <div className="p-4 divide-y divide-gray-100">
-                  <div className="py-3 flex items-center">
-                    <Label htmlFor="startDate" className="w-1/3 text-sm text-gray-500">
-                      Start Date
-                    </Label>
-                    <div className="w-2/3">
-                      <Input
-                        type="date"
-                        id="startDate"
-                        name="startDate"
-                        value={newProject.startDate}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      />
-                    </div>
-                  </div>
-
                   <div className="py-3 flex items-center">
                     <Label htmlFor="dueDate" className="w-1/3 text-sm text-gray-500">
                       Due Date
