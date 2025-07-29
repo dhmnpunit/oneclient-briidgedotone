@@ -21,7 +21,10 @@ import {
   CurrencyDollarIcon
 } from "@heroicons/react/24/outline";
 import Avatar from "boring-avatars";
-import { ClientInvitationForm, PendingClientInvitations } from "@/components/clients";
+import { ClientInvitationForm } from "@/components/clients";
+import { useQuery } from "convex/react";
+import { api } from "../../../../convex/_generated/api";
+import { useUser } from "@clerk/nextjs";
 
 // Define client data structure
 interface Client {
@@ -35,102 +38,65 @@ interface Client {
   joinedDate: string;
   avatar: string;
   avatarColors: string[];
+  isPendingInvitation?: boolean;
+  invitationId?: string;
+  personalMessage?: string;
 }
 
-// Mock data for clients
-const initialClientsData: Client[] = [
-  {
-    id: "c1",
-    name: "Ahmet Yilmaz",
-    company: "Tech Solutions Inc.",
-    email: "ahmet@techsolutions.com",
-    phone: "+90 555 123 4567",
-    status: "Active",
-    projects: 5,
-    joinedDate: "Feb 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Ahmet Yilmaz`,
-    avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"]
-  },
-  {
-    id: "c2",
-    name: "Zeynep Ozturk",
-    company: "Digital Marketing Co.",
-    email: "zeynep@digitalmarketing.com",
-    phone: "+90 555 234 5678",
-    status: "Active",
-    projects: 3,
-    joinedDate: "Apr 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Zeynep Ozturk`,
-    avatarColors: ["#A0B9C6", "#7A9CA5", "#6C7E8E", "#4B5A72", "#324267"]
-  },
-  {
-    id: "c3",
-    name: "Mehmet Kaya",
-    company: "Innovate Solutions",
-    email: "mehmet@innovate.com",
-    phone: "+90 555 345 6789",
-    status: "Inactive",
-    projects: 2,
-    joinedDate: "Jun 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Mehmet Kaya`,
-    avatarColors: ["#F5BB9C", "#EE9480", "#EB6877", "#D83F87", "#A91CF0"]
-  },
-  {
-    id: "c4",
-    name: "Ayse Demir",
-    company: "Creative Designs",
-    email: "ayse@creativedesigns.com",
-    phone: "+90 555 456 7890",
-    status: "Pending",
-    projects: 1,
-    joinedDate: "Aug 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Ayse Demir`,
-    avatarColors: ["#5E7CE2", "#72A1ED", "#7CCAED", "#92F2DA", "#B8F7D4"]
-  },
-  {
-    id: "c5",
-    name: "Mustafa Celik",
-    company: "Global Enterprises",
-    email: "mustafa@global.com",
-    phone: "+90 555 567 8901",
-    status: "Active",
-    projects: 4,
-    joinedDate: "Oct 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Mustafa Celik`,
-    avatarColors: ["#6FD08C", "#A2E665", "#CAF7CE", "#E2F6D3", "#F9F7D3"]
-  },
-  {
-    id: "c6",
-    name: "Elif Yildiz",
-    company: "Smart Solutions",
-    email: "elif@smartsolutions.com",
-    phone: "+90 555 678 9012",
-    status: "Active",
-    projects: 2,
-    joinedDate: "Dec 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Elif Yildiz`,
-    avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"]
-  }
-];
 
 export default function ClientsPage() {
+  const { user } = useUser();
   const [statusFilter, setStatusFilter] = useState("All");
   const [clientDetailPanelOpen, setClientDetailPanelOpen] = useState(false);
   const [inviteClientPanelOpen, setInviteClientPanelOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-  const [clientsData, setClientsData] = useState<Client[]>(initialClientsData);
+  const [clientsData, setClientsData] = useState<Client[]>([]);
+  
+  // Get pending client invitations
+  const pendingInvitations = useQuery(
+    api.clientInvitations.getPendingInvitations,
+    user?.id ? { inviterUserId: user.id } : "skip"
+  );
 
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
+  // Combine existing clients with pending invitations
+  const allClientsData = React.useMemo(() => {
+    const existingClients = [...clientsData];
+    
+    // Add pending invitations as "Pending" clients
+    if (pendingInvitations) {
+      const pendingClients: Client[] = pendingInvitations.map((invitation) => ({
+        id: `invitation-${invitation._id}`,
+        name: invitation.email.split('@')[0] || 'Unknown',
+        company: invitation.companyName || 'Not specified',
+        email: invitation.email,
+        phone: 'Not provided',
+        status: 'Pending' as const,
+        projects: 0,
+        joinedDate: new Date(invitation.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+        avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=${invitation.email}`,
+        avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"],
+        isPendingInvitation: true,
+        invitationId: invitation._id,
+        personalMessage: invitation.personalMessage,
+      }));
+      
+      return [...existingClients, ...pendingClients];
+    }
+    
+    return existingClients;
+  }, [clientsData, pendingInvitations]);
+  
   // Calculate stats
-  const totalClients = clientsData.length;
+  const totalClients = allClientsData.length;
   const maxClients = 10; // Maximum allowed clients
   const totalRevenue = 12500; // Placeholder for total revenue
   const teamMembers = 4; // Number of team members
   const clientsPerMember = (totalClients / teamMembers).toFixed(1); // Clients per member ratio
 
   // Filter clients based on search term and status
-  const filteredClients = clientsData.filter(client => {
+  const filteredClients = allClientsData.filter(client => {
     const matchesStatus = statusFilter === "All" || client.status === statusFilter;
     
     return matchesStatus;
@@ -155,7 +121,7 @@ export default function ClientsPage() {
 
   const handleInvitationSuccess = () => {
     // Callback for when invitation is sent successfully
-    // Could refresh pending invitations here if needed
+    // The pending invitations will automatically refresh via Convex query
   };
 
   // Close dropdown when clicking outside
@@ -251,14 +217,14 @@ export default function ClientsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-[#707070]">Active Clients</p>
-                <p className="text-2xl font-medium text-[#333333]">{clientsData.filter(c => c.status === 'Active').length}</p>
+                <p className="text-2xl font-medium text-[#333333]">{allClientsData.filter(c => c.status === 'Active').length}</p>
               </div>
               <div className="bg-[#F5F5F5] p-3 rounded-full">
                 <ShieldCheckIcon className="w-6 h-6 text-[#333333]" />
               </div>
             </div>
             <div className="mt-2 flex items-center text-xs text-[#707070]">
-              <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">{clientsData.filter(c => c.status === 'Active').length} of {totalClients} clients</span>
+              <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">{allClientsData.filter(c => c.status === 'Active').length} of {totalClients} clients</span>
             </div>
           </div>
           
@@ -293,10 +259,8 @@ export default function ClientsPage() {
           </div>
         </div>
 
-        {/* Pending Client Invitations */}
-        <PendingClientInvitations onInvitationUpdate={() => {}} />
 
-        {/* Clients Table */}
+        {/* Clients Table (includes pending invitations) */}
         <div className="bg-white rounded-lg border border-[#E0E0E0] overflow-hidden mb-6">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-[#F9F9F9]">
@@ -403,17 +367,42 @@ export default function ClientsPage() {
                             
                             <div className="border-t border-gray-100 my-1"></div>
                             
-                            <button
-                              className="px-4 py-2 text-sm text-red-600 hover:bg-gray-50 w-full text-left flex items-center"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteClient(client);
-                                setActiveDropdown(null);
-                              }}
-                            >
-                              <Trash2 className="h-4 w-4 mr-2 text-red-500" />
-                              <span>Delete Client</span>
-                            </button>
+                            {client.isPendingInvitation ? (
+                              <button
+                                className="px-4 py-2 text-sm text-red-600 hover:bg-gray-50 w-full text-left flex items-center"
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  if (client.invitationId && confirm(`Cancel invitation for ${client.email}?`)) {
+                                    try {
+                                      await fetch('/api/invitations/client/cancel', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ invitationId: client.invitationId }),
+                                      });
+                                      // The invitation will be removed from the list automatically
+                                    } catch (error) {
+                                      console.error('Failed to cancel invitation:', error);
+                                    }
+                                  }
+                                  setActiveDropdown(null);
+                                }}
+                              >
+                                <X className="h-4 w-4 mr-2 text-red-500" />
+                                <span>Cancel Invitation</span>
+                              </button>
+                            ) : (
+                              <button
+                                className="px-4 py-2 text-sm text-red-600 hover:bg-gray-50 w-full text-left flex items-center"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteClient(client);
+                                  setActiveDropdown(null);
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4 mr-2 text-red-500" />
+                                <span>Delete Client</span>
+                              </button>
+                            )}
                           </div>
                         )}
                       </div>
