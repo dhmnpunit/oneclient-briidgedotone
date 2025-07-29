@@ -16,7 +16,14 @@ export const createProject = mutation({
       v.literal("completed"),
       v.literal("cancelled")
     )),
+    priority: v.optional(v.union(
+      v.literal("low"),
+      v.literal("medium"),
+      v.literal("high"),
+      v.literal("urgent")
+    )),
     dueDate: v.optional(v.number()),
+    budget: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     return await ctx.db.insert("projects", {
@@ -26,9 +33,10 @@ export const createProject = mutation({
       ownerId: args.ownerId,
       agencyId: args.agencyId,
       status: args.status || "planned",
-      priority: "medium",
+      priority: args.priority || "medium",
       startDate: Date.now(),
       dueDate: args.dueDate,
+      budget: args.budget,
       progress: 0,
       createdAt: Date.now(),
       updatedAt: Date.now(),

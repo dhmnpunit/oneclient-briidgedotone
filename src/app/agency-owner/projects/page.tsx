@@ -173,8 +173,10 @@ export default function ProjectsPage() {
     title: "",
     clientId: "",
     status: "planned" as const,
+    priority: "medium" as const,
     dueDate: "",
     description: "",
+    budget: "",
   });
   
   // Filter projects based on status
@@ -211,6 +213,10 @@ export default function ProjectsPage() {
     setNewProject(prev => ({ ...prev, clientId }));
   };
 
+  const handlePriorityChange = (priority: 'low' | 'medium' | 'high' | 'urgent') => {
+    setNewProject(prev => ({ ...prev, priority }));
+  };
+
   // Helper function to get client name by ID
   const getClientName = (clientId: string) => {
     const client = clients.find(c => c.id === clientId);
@@ -231,9 +237,11 @@ export default function ProjectsPage() {
         description: newProject.description,
         clientId: newProject.clientId, // This is the clerkId from the dropdown
         ownerId: user.id,
-        agencyId: user.publicMetadata?.agencyId as string,
+        agencyId: user.organizationMemberships?.[0]?.organization?.id || undefined,
         status: newProject.status,
+        priority: newProject.priority,
         dueDate: newProject.dueDate ? new Date(newProject.dueDate).getTime() : undefined,
+        budget: newProject.budget ? parseFloat(newProject.budget) : undefined,
       });
       
       // Reset form and close panel
@@ -241,8 +249,10 @@ export default function ProjectsPage() {
         title: "",
         clientId: "",
         status: "planned" as const,
+        priority: "medium" as const,
         dueDate: "",
         description: "",
+        budget: "",
       });
       setSlidePanelOpen(false);
     } catch (error) {
@@ -509,6 +519,44 @@ export default function ProjectsPage() {
                           <SelectItem value="completed">Completed</SelectItem>
                         </SelectContent>
                       </Select>
+                    </div>
+                  </div>
+
+                  <div className="py-3 flex items-center">
+                    <Label htmlFor="priority" className="w-1/3 text-sm text-gray-500">
+                      Priority
+                    </Label>
+                    <div className="w-2/3">
+                      <Select value={newProject.priority} onValueChange={handlePriorityChange}>
+                        <SelectTrigger className="w-full border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium">
+                          <SelectValue placeholder="Select priority" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="low">Low</SelectItem>
+                          <SelectItem value="medium">Medium</SelectItem>
+                          <SelectItem value="high">High</SelectItem>
+                          <SelectItem value="urgent">Urgent</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="py-3 flex items-center">
+                    <Label htmlFor="budget" className="w-1/3 text-sm text-gray-500">
+                      Budget ($)
+                    </Label>
+                    <div className="w-2/3">
+                      <Input
+                        type="number"
+                        id="budget"
+                        name="budget"
+                        value={newProject.budget}
+                        onChange={handleInputChange}
+                        placeholder="0.00"
+                        step="0.01"
+                        min="0"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
+                      />
                     </div>
                   </div>
 
