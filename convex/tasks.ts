@@ -17,7 +17,8 @@ export const createTask = mutation({
     createdBy: v.string(),
   },
   handler: async (ctx, args) => {
-    return await ctx.db.insert("tasks", {
+    // Create the task
+    const taskId = await ctx.db.insert("tasks", {
       projectId: args.projectId,
       title: args.title,
       description: args.description,
@@ -30,6 +31,24 @@ export const createTask = mutation({
       createdAt: Date.now(),
       updatedAt: Date.now(),
     });
+    
+    // Recalculate project progress
+    const allTasks = await ctx.db
+      .query("tasks")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .collect();
+    
+    const completedTasks = allTasks.filter(t => t.status === "completed").length;
+    const totalTasks = allTasks.length;
+    const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+    
+    // Update project progress
+    await ctx.db.patch(args.projectId, {
+      progress,
+      updatedAt: Date.now(),
+    });
+    
+    return taskId;
   },
 });
 
@@ -45,6 +64,9 @@ export const updateTaskStatus = mutation({
     ),
   },
   handler: async (ctx, args) => {
+    const task = await ctx.db.get(args.taskId);
+    if (!task) throw new Error("Task not found");
+    
     const updateData: any = {
       status: args.status,
       updatedAt: Date.now(),
@@ -55,7 +77,24 @@ export const updateTaskStatus = mutation({
       updateData.completedAt = Date.now();
     }
     
+    // Update the task
     await ctx.db.patch(args.taskId, updateData);
+    
+    // Recalculate project progress
+    const allTasks = await ctx.db
+      .query("tasks")
+      .withIndex("by_project", (q) => q.eq("projectId", task.projectId))
+      .collect();
+    
+    const completedTasks = allTasks.filter(t => t.status === "completed").length;
+    const totalTasks = allTasks.length;
+    const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+    
+    // Update project progress
+    await ctx.db.patch(task.projectId, {
+      progress,
+      updatedAt: Date.now(),
+    });
   },
 });
 
@@ -74,6 +113,28 @@ export const getTasksByProject = query({
 export const deleteTask = mutation({
   args: { taskId: v.id("tasks") },
   handler: async (ctx, args) => {
+    const task = await ctx.db.get(args.taskId);
+    if (!task) throw new Error("Task not found");
+    
+    const projectId = task.projectId;
+    
+    // Delete the task
     await ctx.db.delete(args.taskId);
+    
+    // Recalculate project progress
+    const allTasks = await ctx.db
+      .query("tasks")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .collect();
+    
+    const completedTasks = allTasks.filter(t => t.status === "completed").length;
+    const totalTasks = allTasks.length;
+    const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+    
+    // Update project progress
+    await ctx.db.patch(projectId, {
+      progress,
+      updatedAt: Date.now(),
+    });
   },
 });
