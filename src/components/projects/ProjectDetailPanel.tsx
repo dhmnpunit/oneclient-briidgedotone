@@ -69,6 +69,7 @@ export const ProjectDetailPanel = ({
   // Task mutations
   const createTask = useMutation(api.tasks.createTask);
   const updateTaskStatus = useMutation(api.tasks.updateTaskStatus);
+  const updateTask = useMutation(api.tasks.updateTask);
 
   const handleAddTeamMember = async () => {
     if (!selectedMemberId) return;
@@ -109,6 +110,24 @@ export const ProjectDetailPanel = ({
       console.error("Failed to update task status:", error);
       alert("Failed to update task status");
     }
+  };
+
+  const handleTaskAssignment = async (taskId: string, assignedTo: string) => {
+    try {
+      await updateTask({
+        taskId,
+        assignedTo: assignedTo === "unassigned" ? undefined : assignedTo,
+      });
+    } catch (error) {
+      console.error("Failed to assign task:", error);
+      alert("Failed to assign task");
+    }
+  };
+
+  const getAssignedMemberName = (userId?: string) => {
+    if (!userId) return "Unassigned";
+    const member = agencyMembers.find(m => m.clerkId === userId);
+    return member?.name || member?.email?.split('@')[0] || "Unknown";
   };
 
   if (!selectedProject) return null;
@@ -509,6 +528,39 @@ export const ProjectDetailPanel = ({
                               {task.description}
                             </p>
                           )}
+                          {task.assignedTo && (
+                            <p className="text-xs text-blue-600 mt-1">
+                              Assigned to {getAssignedMemberName(task.assignedTo)}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Assignment Dropdown */}
+                        <div className="flex-shrink-0 mr-2">
+                          <Select 
+                            value={task.assignedTo || "unassigned"} 
+                            onValueChange={(value) => handleTaskAssignment(task._id, value)}
+                          >
+                            <SelectTrigger className="w-24 h-8 text-xs border-gray-200 bg-gray-50 hover:bg-white hover:border-gray-300 transition-colors">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="unassigned">
+                                <div className="flex items-center gap-2">
+                                  <UsersIcon className="h-3 w-3 text-gray-400" />
+                                  <span>Unassigned</span>
+                                </div>
+                              </SelectItem>
+                              {agencyMembers.map((member) => (
+                                <SelectItem key={member.clerkId} value={member.clerkId}>
+                                  <div className="flex items-center gap-2">
+                                    <div className="h-3 w-3 rounded-full bg-blue-100"></div>
+                                    <span>{member.name || member.email?.split('@')[0]}</span>
+                                  </div>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
 
                         {/* Status Dropdown */}

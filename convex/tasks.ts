@@ -52,6 +52,35 @@ export const createTask = mutation({
   },
 });
 
+// Update task (for assignment and other fields)
+export const updateTask = mutation({
+  args: {
+    taskId: v.id("tasks"),
+    assignedTo: v.optional(v.string()),
+    title: v.optional(v.string()),
+    description: v.optional(v.string()),
+    priority: v.optional(v.union(
+      v.literal("low"),
+      v.literal("medium"),
+      v.literal("high")
+    )),
+    dueDate: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const { taskId, ...updates } = args;
+    
+    const updateData: any = { updatedAt: Date.now() };
+    
+    if (updates.assignedTo !== undefined) updateData.assignedTo = updates.assignedTo;
+    if (updates.title !== undefined) updateData.title = updates.title;
+    if (updates.description !== undefined) updateData.description = updates.description;
+    if (updates.priority !== undefined) updateData.priority = updates.priority;
+    if (updates.dueDate !== undefined) updateData.dueDate = updates.dueDate;
+    
+    await ctx.db.patch(taskId, updateData);
+  },
+});
+
 // Update task status
 export const updateTaskStatus = mutation({
   args: {
