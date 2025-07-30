@@ -99,6 +99,18 @@ export const ProjectDetailPanel = ({
     }
   };
 
+  const handleTaskStatusChange = async (taskId: string, newStatus: string) => {
+    try {
+      await updateTaskStatus({
+        taskId,
+        status: newStatus as "todo" | "in_progress" | "completed" | "blocked",
+      });
+    } catch (error) {
+      console.error("Failed to update task status:", error);
+      alert("Failed to update task status");
+    }
+  };
+
   if (!selectedProject) return null;
 
   return (
@@ -430,49 +442,125 @@ export const ProjectDetailPanel = ({
             </TabsContent>
             
             {/* Tasks tab content */}
-            <TabsContent value="tasks" className="space-y-4">
-              <div className="bg-white rounded-lg p-4 border border-gray-200">
-                <div className="flex justify-between items-center mb-3">
-                  <h4 className="text-sm font-medium text-gray-700">Tasks</h4>
-                  <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
-                    {`${projectTasks.filter(t => t.status === 'completed').length}/${projectTasks.length} Completed`}
+            <TabsContent value="tasks" className="space-y-6">
+              {/* Header Section */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <ListTodo className="h-5 w-5 text-gray-600" />
+                  <h3 className="text-lg font-semibold text-gray-900">Tasks</h3>
+                  <span className="text-sm text-gray-500">
+                    ({projectTasks.length} {projectTasks.length === 1 ? 'task' : 'tasks'})
                   </span>
                 </div>
-
-                {projectTasks.length > 0 ? (
-                  <div className="space-y-2">
-                    {projectTasks.map((task) => (
-                      <div key={task._id} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded-md">
-                        <div className="flex items-center">
-                          {task.status === 'completed' ? (
-                            <CheckCircle className="h-4 w-4 text-green-500 mr-2 flex-shrink-0" />
-                          ) : (
-                            <Clock className="h-4 w-4 text-amber-500 mr-2 flex-shrink-0" />
-                          )}
-                          <span className={`text-sm ${task.status === 'completed' ? 'text-gray-500 line-through' : 'text-gray-700'}`}>
-                            {task.title}
-                          </span>
-                        </div>
-                        <span className="text-xs text-gray-500">
-                          {task.status === 'completed' ? 'Completed' : 
-                           task.status === 'in_progress' ? 'In Progress' : 
-                           task.status === 'todo' ? 'To Do' : 'Blocked'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-gray-500 py-2">No tasks added to this project yet.</p>
-                )}
+                <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
+                  {projectTasks.length > 0 ? 
+                    `${projectTasks.filter(t => t.status === 'completed').length}/${projectTasks.length} completed` : 
+                    'No tasks yet'
+                  }
+                </div>
               </div>
 
+              {/* Add Task Button */}
               <Button 
                 onClick={handleCreateTask}
-                className="w-full bg-primary hover:bg-primary/90 text-white h-10"
+                variant="outline"
+                className="w-full h-12 border-2 border-dashed border-gray-300 hover:border-blue-400 hover:bg-blue-50 text-gray-600 hover:text-blue-600 transition-colors"
               >
                 <Plus className="h-4 w-4 mr-2" />
                 Add New Task
               </Button>
+
+              {/* Tasks List */}
+              {projectTasks.length > 0 ? (
+                <div className="space-y-2">
+                  {projectTasks.map((task, index) => (
+                    <div key={task._id} className="group relative">
+                      <div className="flex items-center gap-4 p-4 bg-white border border-gray-200 rounded-lg hover:shadow-sm transition-shadow">
+                        {/* Status Icon */}
+                        <div className="flex-shrink-0">
+                          {task.status === 'completed' ? (
+                            <div className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center">
+                              <CheckCircle className="h-3 w-3 text-green-600" />
+                            </div>
+                          ) : task.status === 'in_progress' ? (
+                            <div className="h-5 w-5 rounded-full bg-blue-100 flex items-center justify-center">
+                              <Clock className="h-3 w-3 text-blue-600" />
+                            </div>
+                          ) : task.status === 'blocked' ? (
+                            <div className="h-5 w-5 rounded-full bg-red-100 flex items-center justify-center">
+                              <X className="h-3 w-3 text-red-600" />
+                            </div>
+                          ) : (
+                            <div className="h-5 w-5 rounded-full border-2 border-gray-300 bg-white"></div>
+                          )}
+                        </div>
+
+                        {/* Task Content */}
+                        <div className="flex-1 min-w-0">
+                          <p className={`text-sm font-medium leading-5 ${
+                            task.status === 'completed' 
+                              ? 'text-gray-500 line-through' 
+                              : 'text-gray-900'
+                          }`}>
+                            {task.title}
+                          </p>
+                          {task.description && (
+                            <p className="text-xs text-gray-500 mt-1 truncate">
+                              {task.description}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Status Dropdown */}
+                        <div className="flex-shrink-0">
+                          <Select 
+                            value={task.status} 
+                            onValueChange={(value) => handleTaskStatusChange(task._id, value)}
+                          >
+                            <SelectTrigger className="w-28 h-8 text-xs border-gray-200 bg-gray-50 hover:bg-white hover:border-gray-300 transition-colors">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="todo">
+                                <div className="flex items-center gap-2">
+                                  <div className="h-2 w-2 rounded-full border border-gray-400"></div>
+                                  <span>To Do</span>
+                                </div>
+                              </SelectItem>
+                              <SelectItem value="in_progress">
+                                <div className="flex items-center gap-2">
+                                  <div className="h-2 w-2 rounded-full bg-blue-500"></div>
+                                  <span>In Progress</span>
+                                </div>
+                              </SelectItem>
+                              <SelectItem value="completed">
+                                <div className="flex items-center gap-2">
+                                  <div className="h-2 w-2 rounded-full bg-green-500"></div>
+                                  <span>Completed</span>
+                                </div>
+                              </SelectItem>
+                              <SelectItem value="blocked">
+                                <div className="flex items-center gap-2">
+                                  <div className="h-2 w-2 rounded-full bg-red-500"></div>
+                                  <span>Blocked</span>
+                                </div>
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <ListTodo className="h-12 w-12 mx-auto text-gray-300 mb-4" />
+                  <h4 className="text-sm font-medium text-gray-900 mb-2">No tasks yet</h4>
+                  <p className="text-sm text-gray-500">
+                    Get started by adding your first task to this project.
+                  </p>
+                </div>
+              )}
             </TabsContent>
             
             {/* Documents tab content */}
