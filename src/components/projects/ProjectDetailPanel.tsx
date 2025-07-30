@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
+import { useUser } from "@clerk/nextjs";
 import { api } from "../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { X, Calendar, Users as UsersIcon, CheckCircle, Clock, Info, ListTodo, Building, FileText, Plus, Trash2 } from "lucide-react";
@@ -48,6 +49,7 @@ export const ProjectDetailPanel = ({
   getClientName,
   getClientAvatar,
 }: ProjectDetailPanelProps) => {
+  const { user } = useUser();
   const [showAddMember, setShowAddMember] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState("");
   const [selectedRole, setSelectedRole] = useState("Team Member");
@@ -76,6 +78,24 @@ export const ProjectDetailPanel = ({
       setShowAddMember(false);
       setSelectedMemberId("");
       setSelectedRole("Team Member");
+    }
+  };
+
+  const handleCreateTask = async () => {
+    if (!selectedProject || !user?.id) return;
+    
+    const taskTitle = prompt("Enter task title:");
+    if (!taskTitle || taskTitle.trim() === "") return;
+    
+    try {
+      await createTask({
+        title: taskTitle.trim(),
+        projectId: selectedProject._id,
+        createdBy: user.id,
+      });
+    } catch (error) {
+      console.error("Failed to create task:", error);
+      alert("Failed to create task");
     }
   };
 
@@ -446,7 +466,10 @@ export const ProjectDetailPanel = ({
                 )}
               </div>
 
-              <Button className="w-full bg-primary hover:bg-primary/90 text-white h-10">
+              <Button 
+                onClick={handleCreateTask}
+                className="w-full bg-primary hover:bg-primary/90 text-white h-10"
+              >
                 <Plus className="h-4 w-4 mr-2" />
                 Add New Task
               </Button>
