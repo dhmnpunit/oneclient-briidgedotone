@@ -11,22 +11,22 @@ export const createTask = mutation({
     priority: v.optional(v.union(
       v.literal("low"),
       v.literal("medium"),
-      v.literal("high"),
-      v.literal("urgent")
+      v.literal("high")
     )),
     dueDate: v.optional(v.number()),
     createdBy: v.string(),
   },
   handler: async (ctx, args) => {
     return await ctx.db.insert("tasks", {
+      projectId: args.projectId,
       title: args.title,
       description: args.description,
-      projectId: args.projectId,
       assignedTo: args.assignedTo,
+      assignedBy: args.createdBy,
       status: "todo",
       priority: args.priority || "medium",
       dueDate: args.dueDate,
-      createdBy: args.createdBy,
+      order: Date.now(), // Use timestamp for ordering
       createdAt: Date.now(),
       updatedAt: Date.now(),
     });
@@ -39,16 +39,23 @@ export const updateTaskStatus = mutation({
     taskId: v.id("tasks"),
     status: v.union(
       v.literal("todo"),
-      v.literal("in_progress"),
+      v.literal("in_progress"), 
       v.literal("completed"),
-      v.literal("cancelled")
+      v.literal("blocked")
     ),
   },
   handler: async (ctx, args) => {
-    await ctx.db.patch(args.taskId, {
+    const updateData: any = {
       status: args.status,
       updatedAt: Date.now(),
-    });
+    };
+    
+    // Set completedAt timestamp when marking as completed
+    if (args.status === "completed") {
+      updateData.completedAt = Date.now();
+    }
+    
+    await ctx.db.patch(args.taskId, updateData);
   },
 });
 

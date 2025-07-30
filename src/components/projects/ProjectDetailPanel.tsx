@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "convex/react";
+import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { X, Calendar, Users as UsersIcon, CheckCircle, Clock, Info, ListTodo, Building, FileText, Plus, Trash2 } from "lucide-react";
@@ -57,6 +57,16 @@ export const ProjectDetailPanel = ({
     api.projectAssignments.getProjectAssignments,
     selectedProject ? { projectId: selectedProject._id } : "skip"
   ) || [];
+
+  // Query tasks for this project
+  const projectTasks = useQuery(
+    api.tasks.getTasksByProject,
+    selectedProject ? { projectId: selectedProject._id } : "skip"
+  ) || [];
+
+  // Task mutations
+  const createTask = useMutation(api.tasks.createTask);
+  const updateTaskStatus = useMutation(api.tasks.updateTaskStatus);
 
   const handleAddTeamMember = async () => {
     if (!selectedMemberId) return;
@@ -405,28 +415,28 @@ export const ProjectDetailPanel = ({
                 <div className="flex justify-between items-center mb-3">
                   <h4 className="text-sm font-medium text-gray-700">Tasks</h4>
                   <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
-                    {selectedProject.tasks ? 
-                      `${selectedProject.tasks.filter(t => t.completed).length}/${selectedProject.tasks.length} Completed` : 
-                      "0/0 Completed"}
+                    {`${projectTasks.filter(t => t.status === 'completed').length}/${projectTasks.length} Completed`}
                   </span>
                 </div>
 
-                {selectedProject.tasks && selectedProject.tasks.length > 0 ? (
+                {projectTasks.length > 0 ? (
                   <div className="space-y-2">
-                    {selectedProject.tasks.map((task, index) => (
-                      <div key={index} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded-md">
+                    {projectTasks.map((task) => (
+                      <div key={task._id} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded-md">
                         <div className="flex items-center">
-                          {task.completed ? (
+                          {task.status === 'completed' ? (
                             <CheckCircle className="h-4 w-4 text-green-500 mr-2 flex-shrink-0" />
                           ) : (
                             <Clock className="h-4 w-4 text-amber-500 mr-2 flex-shrink-0" />
                           )}
-                          <span className={`text-sm ${task.completed ? 'text-gray-500 line-through' : 'text-gray-700'}`}>
+                          <span className={`text-sm ${task.status === 'completed' ? 'text-gray-500 line-through' : 'text-gray-700'}`}>
                             {task.title}
                           </span>
                         </div>
                         <span className="text-xs text-gray-500">
-                          {task.completed ? 'Completed' : 'In Progress'}
+                          {task.status === 'completed' ? 'Completed' : 
+                           task.status === 'in_progress' ? 'In Progress' : 
+                           task.status === 'todo' ? 'To Do' : 'Blocked'}
                         </span>
                       </div>
                     ))}
