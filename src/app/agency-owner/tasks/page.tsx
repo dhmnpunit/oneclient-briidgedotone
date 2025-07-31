@@ -81,9 +81,9 @@ interface Task {
 }
 
 interface Project {
-  id: string;
-  name: string;
-  client: string;
+  _id: string;
+  title: string;
+  clientId: string;
 }
 
 interface TeamMember {
@@ -94,14 +94,7 @@ interface TeamMember {
   avatar: string;
 }
 
-// Mock data
-const projects: Project[] = [
-  { id: "1", name: "Website Redesign", client: "Acme Corp" },
-  { id: "2", name: "Mobile App Development", client: "TechStart" },
-  { id: "3", name: "Brand Identity Package", client: "GreenLife" },
-  { id: "4", name: "Marketing Campaign", client: "InnovateTech" },
-  { id: "5", name: "E-commerce Platform", client: "FashionForward" }
-];
+// Projects will be loaded from database
 
 const teamMembers: TeamMember[] = [
   { id: "1", name: "Ali Demir", email: "ali.demir@example.com", role: "designer", avatar: "/avatars/ali-demir.jpg" },
@@ -167,8 +160,15 @@ export default function TasksTablePage() {
     user?.id ? { userId: user.id } : "skip"
   );
   
-  // Use real tasks or empty array
+  // Query real projects from database (all accessible projects)
+  const projectsFromDb = useQuery(
+    api.projects.getProjectsForUser,
+    user?.id ? { userId: user.id } : "skip"
+  );
+  
+  // Use real data or empty arrays
   const tasks = tasksFromDb || [];
+  const projects = projectsFromDb || [];
   // Consolidated filter state
   const [filters, setFilters] = useState({
     project: 'all',
@@ -212,7 +212,11 @@ export default function TasksTablePage() {
 
   // Get project by ID
   const getProject = (id: string) => {
-    return projects.find(project => project.id === id) || { name: 'Unknown Project', client: 'Unknown' };
+    if (!projectsFromDb || !id) {
+      return { title: 'Loading...', client: 'Unknown' };
+    }
+    const project = projectsFromDb.find(project => project._id === id);
+    return project ? { title: project.title, client: 'Client' } : { title: 'Unknown Project', client: 'Unknown' };
   };
 
   // Format date
@@ -609,8 +613,8 @@ export default function TasksTablePage() {
                 <DropdownMenuSubContent>
                   <DropdownMenuRadioGroup value={filters.project} onValueChange={(value) => setFilters(prev => ({ ...prev, project: value }))}>
                     <DropdownMenuRadioItem value="all">All Projects</DropdownMenuRadioItem>
-                    {projects.map(project => (
-                      <DropdownMenuRadioItem key={project.id} value={project.id}>{project.name}</DropdownMenuRadioItem>
+                    {(projectsFromDb || []).map(project => (
+                      <DropdownMenuRadioItem key={project._id} value={project._id}>{project.title}</DropdownMenuRadioItem>
                     ))}
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
@@ -693,7 +697,7 @@ export default function TasksTablePage() {
               <div className="flex justify-between items-center">
                 <div className="flex items-center">
                   <FolderIcon className="h-5 w-5 text-gray-500 mr-2" />
-                  <h2 className="text-base font-medium">{getProject(projectId).name}</h2>
+                  <h2 className="text-base font-medium">{getProject(projectId).title}</h2>
                 </div>
                 <Badge variant="outline">
                   {projectTasks.length} {projectTasks.length === 1 ? 'task' : 'tasks'}
@@ -928,14 +932,14 @@ export default function TasksTablePage() {
                       <div className="py-2 flex items-center">
                         <span className="w-1/3 text-sm text-gray-500 flex items-center"><FolderIcon className="h-4 w-4 mr-2 opacity-60"/>Project</span>
                         <span className="w-2/3 text-sm font-medium text-gray-800 hover:text-blue-600 cursor-pointer">
-                          {getProject(selectedTask.projectId).name}
+                          {getProject(selectedTask.projectId).title}
                         </span>
                       </div>
                       {/* Client */} 
                       <div className="py-2 flex items-center">
                         <span className="w-1/3 text-sm text-gray-500 flex items-center"><User className="h-4 w-4 mr-2 opacity-60"/>Client</span> {/* Assuming client is a user/contact */} 
                         <span className="w-2/3 text-sm font-medium text-gray-800 hover:text-blue-600 cursor-pointer">
-                          {getProject(selectedTask.projectId).client} 
+                          Client Name
                         </span>
                       </div>
                        {/* Created By */} 
@@ -1212,7 +1216,7 @@ export default function TasksTablePage() {
                    className="w-full justify-between font-normal"
                  >
                    {newTaskProjectId
-                     ? projects.find((p) => p.id === newTaskProjectId)?.name
+                     ? projectsFromDb?.find((p) => p._id === newTaskProjectId)?.title
                      : "Select project..."}
                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                  </Button>
@@ -1222,18 +1226,18 @@ export default function TasksTablePage() {
                    <CommandInput placeholder="Search project..." />
                    <CommandEmpty>No project found.</CommandEmpty>
                    <CommandGroup>
-                     {projects.map((project) => (
+                     {(projectsFromDb || []).map((project) => (
                        <CommandItem
-                         key={project.id}
-                         value={project.name}
+                         key={project._id}
+                         value={project.title}
                          onSelect={() => {
-                           setNewTaskProjectId(project.id);
+                           setNewTaskProjectId(project._id);
                          }}
                        >
                          <CheckIcon
-                           className={`mr-2 h-4 w-4 ${newTaskProjectId === project.id ? "opacity-100" : "opacity-0"}`}
+                           className={`mr-2 h-4 w-4 ${newTaskProjectId === project._id ? "opacity-100" : "opacity-0"}`}
                          />
-                         {project.name} ({project.client})
+                         {project.title}
                        </CommandItem>
                      ))}
                    </CommandGroup>

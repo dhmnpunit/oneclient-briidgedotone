@@ -230,3 +230,47 @@ export const getAgencyMembers = query({
       .collect();
   },
 });
+
+// Get all projects accessible to a user (owned or assigned as team member)
+export const getProjectsForUser = query({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    // Get user to check role
+    const user = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("clerkId"), args.userId))
+      .first();
+    
+    if (!user) return [];
+    
+    // Get owned projects
+    const ownedProjects = await ctx.db
+      .query("projects")
+      .withIndex("by_owner", (q) => q.eq("ownerId", args.userId))
+      .collect();
+    
+    // Get assigned projects (where user is a team member)
+    const assignments = await ctx.db
+      .query("projectAssignments")
+      .withIndex("by_user", (q) => q.eq("userId", args.userId))
+      .collect();
+    
+    const assignedProjects = [];
+    for (const assignment of assignments) {
+      const project = await ctx.db.get(assignment.projectId);
+      if (project) {
+        assignedProjects.push(project);
+      }
+    }
+    
+    // Combine and deduplicate projects
+    const allProjects = [...ownedProjects];
+    assignedProjects.forEach(assignedProject => {
+      if (!allProjects.find(p => p._id === assignedProject._id)) {
+        allProjects.push(assignedProject);
+      }
+    });
+    
+    return allProjects;
+  },
+});
