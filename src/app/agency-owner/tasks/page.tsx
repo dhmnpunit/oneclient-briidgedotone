@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
+import { useQuery } from "convex/react";
+import { useUser } from "@clerk/nextjs";
+import { api } from "../../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { 
   Plus, 
@@ -55,21 +58,22 @@ interface Subtask {
 }
 
 interface Task {
-  id: string;
+  _id: string;
   title: string;
-  description: string;
+  description?: string;
   projectId: string;
-  status: "todo" | "in-progress" | "review" | "completed";
+  status: "todo" | "in_progress" | "completed" | "blocked";
   priority: "low" | "medium" | "high";
-  dueDate: string;
-  assignedToId: string;
-  createdBy: string;
-  createdAt: string;
-  updatedAt: string;
-  completedAt?: string;
+  dueDate?: number;
+  assignedTo?: string;
+  assignedBy?: string;
+  createdAt: number;
+  updatedAt: number;
+  completedAt?: number;
   estimatedHours?: number;
   actualHours?: number;
-  progress: number;
+  order: number;
+  // These will be added later
   activities?: { timestamp: string; text: string; userId: string }[];
   comments?: { id: string; text: string; userId: string; timestamp: string }[];
   attachments?: { id: string; name: string; url: string; type: string }[];
@@ -106,139 +110,15 @@ const teamMembers: TeamMember[] = [
   { id: "4", name: "Sercan Yayla", email: "sercan.yayla@example.com", role: "developer", avatar: "/avatars/sercan-yayla.jpg" }
 ];
 
-// Mock tasks data
-const tasks: Task[] = [
-  {
-    id: "task-1",
-    title: "Design Homepage Mockup",
-    description: "Create a high-fidelity mockup for the new homepage design.\nFocus on user engagement and clear call-to-actions.",
-    projectId: "proj-101",
-    status: "in-progress",
-    priority: "high",
-    dueDate: "2024-08-15",
-    assignedToId: "team-1",
-    createdBy: "team-3",
-    createdAt: "2024-07-20T10:00:00Z",
-    updatedAt: "2024-07-28T14:30:00Z",
-    progress: 60,
-    estimatedHours: 8,
-    actualHours: 10,
-    activities: [ { timestamp: "2024-07-28T14:30:00Z", text: "updated progress to 60%", userId: "team-1" }, { timestamp: "2024-07-22T11:00:00Z", text: "added initial estimate", userId: "team-3" }, { timestamp: "2024-07-20T10:00:00Z", text: "created the task", userId: "team-3" } ],
-    comments: [ { id: "c1", text: "Let's ensure the primary CTA stands out.", userId: "team-2", timestamp: "2024-07-25T09:30:00Z" }, { id: "c2", text: "Agreed. I'll use a contrasting color and larger size.", userId: "team-1", timestamp: "2024-07-25T10:15:00Z" } ],
-    attachments: [ { id: "a1", name: "brand-guidelines.pdf", url: "#", type: "PDF Document" }, { id: "a2", name: "inspiration-moodboard.png", url: "#", type: "Image File" } ],
-    subtasks: [
-      { id: "sub-1", text: "Define color palette", isCompleted: true },
-      { id: "sub-2", text: "Wireframe hero section", isCompleted: true },
-      { id: "sub-3", text: "Design features section", isCompleted: false },
-      { id: "sub-4", text: "Prototype interactions", isCompleted: false },
-    ],
-  },
-  {
-    id: "task-2",
-    title: "Develop API Endpoint for User Auth",
-    description: "Build the backend endpoint for user login and registration.",
-    projectId: "proj-102",
-    status: "todo",
-    priority: "high",
-    dueDate: "2024-08-20",
-    assignedToId: "team-2",
-    createdBy: "team-3",
-    createdAt: "2024-07-22T11:00:00Z",
-    updatedAt: "2024-07-22T11:00:00Z",
-    progress: 0,
-    estimatedHours: 12,
-  },
-  {
-    id: "task-3",
-    title: "Design App Icons",
-    description: "Create icon set for the mobile application",
-    projectId: "2",
-    status: "review",
-    priority: "medium",
-    dueDate: "2023-09-10",
-    assignedToId: "1",
-    createdBy: "3",
-    createdAt: "2023-08-25",
-    updatedAt: "2023-09-05",
-    estimatedHours: 16,
-    actualHours: 14,
-    progress: 85
-  },
-  {
-    id: "task-4",
-    title: "Implement Authentication Flow",
-    description: "Develop user authentication and authorization flows",
-    projectId: "2",
-    status: "in-progress",
-    priority: "high",
-    dueDate: "2023-09-15",
-    assignedToId: "4",
-    createdBy: "3",
-    createdAt: "2023-08-30",
-    updatedAt: "2023-09-05",
-    estimatedHours: 24,
-    actualHours: 18,
-    progress: 75
-  },
-  {
-    id: "task-5",
-    title: "Logo Design Variations",
-    description: "Create 3-5 logo variations based on approved concept",
-    projectId: "3",
-    status: "todo",
-    priority: "high",
-    dueDate: "2023-09-20",
-    assignedToId: "1",
-    createdBy: "3",
-    createdAt: "2023-09-01",
-    updatedAt: "2023-09-01",
-    estimatedHours: 10,
-    actualHours: 0,
-    progress: 0
-  },
-  {
-    id: "task-6",
-    title: "Social Media Content Calendar",
-    description: "Develop content calendar for Q4 campaign",
-    projectId: "4",
-    status: "todo",
-    priority: "medium",
-    dueDate: "2023-09-25",
-    assignedToId: "3",
-    createdBy: "3",
-    createdAt: "2023-09-05",
-    updatedAt: "2023-09-05",
-    estimatedHours: 12,
-    actualHours: 0,
-    progress: 0
-  },
-  {
-    id: "task-7",
-    title: "Product Catalog Integration",
-    description: "Integrate product catalog with e-commerce platform",
-    projectId: "5",
-    status: "in-progress",
-    priority: "high",
-    dueDate: "2023-09-30",
-    assignedToId: "4",
-    createdBy: "3",
-    createdAt: "2023-09-10",
-    updatedAt: "2023-09-15",
-    estimatedHours: 30,
-    actualHours: 12,
-    progress: 40
-  }
-];
-
 // Helper functions
 function getStatusBadge(status: Task['status']) {
   switch (status) {
     case 'todo':
       return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-200">To Do</Badge>;
-    case 'in-progress':
+    case 'in_progress':
       return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">In Progress</Badge>;
-    case 'review':
-      return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-200">In Review</Badge>;
+    case 'blocked':
+      return <Badge className="bg-red-100 text-red-800 hover:bg-red-200">Blocked</Badge>;
     case 'completed':
       return <Badge className="bg-green-100 text-green-800 hover:bg-green-200">Completed</Badge>;
     default:
@@ -279,6 +159,16 @@ function formatRelativeTime(dateString: string | undefined) {
 
 // Main component
 export default function TasksTablePage() {
+  const { user } = useUser();
+  
+  // Query real tasks from database
+  const tasksFromDb = useQuery(
+    api.tasks.getTasksForUser,
+    user?.id ? { userId: user.id } : "skip"
+  );
+  
+  // Use real tasks or empty array
+  const tasks = tasksFromDb || [];
   // Consolidated filter state
   const [filters, setFilters] = useState({
     project: 'all',
@@ -326,10 +216,10 @@ export default function TasksTablePage() {
   };
 
   // Format date
-  const formatDate = (dateStr: string | Date | undefined): string => {
-    if (!dateStr) return 'N/A';
+  const formatDate = (timestamp: number | undefined): string => {
+    if (!timestamp) return 'N/A';
     try {
-      const date = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
+      const date = new Date(timestamp);
       return format(date, 'MMM d, yyyy');
     } catch {
       return 'Invalid Date';
@@ -337,11 +227,11 @@ export default function TasksTablePage() {
   };
 
   // Calculate days remaining or overdue
-  const getDaysRemaining = (dateStr: string | undefined): string => {
-    if (!dateStr) return 'N/A';
+  const getDaysRemaining = (timestamp: number | undefined): string => {
+    if (!timestamp) return 'N/A';
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const dueDate = new Date(dateStr);
+    const dueDate = new Date(timestamp);
     dueDate.setHours(0, 0, 0, 0);
     
     const diffTime = dueDate.getTime() - today.getTime();
@@ -360,7 +250,7 @@ export default function TasksTablePage() {
 
   // Determine if a task is overdue
   const isOverdue = (task: Task): boolean => {
-    if (task.status === 'completed') return false;
+    if (!task.dueDate || task.status === 'completed') return false;
     
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -371,45 +261,46 @@ export default function TasksTablePage() {
   };
 
   // --- Calculate Stats (using the full 'tasks' list) ---
-  const ownerId = '3'; // Assuming agency owner is id 3 from mock data
+  const ownerId = user?.id || '';
   const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
   const oneWeekFromNow = useMemo(() => { const d = new Date(today); d.setDate(d.getDate() + 7); return d; }, [today]);
 
   // Combined Stats Calculation
   const openStats = useMemo(() => {
     const allOpen = tasks.filter(t => t.status !== 'completed');
-    const myOpen = allOpen.filter(t => t.assignedToId === ownerId);
+    const myOpen = allOpen.filter(t => t.assignedTo === ownerId);
     return { total: allOpen.length, mine: myOpen.length };
-  }, [ownerId]);
+  }, [tasks, ownerId]);
 
   const overdueStats = useMemo(() => {
     const allOverdue = tasks.filter(t => isOverdue(t));
-    const myOverdue = allOverdue.filter(t => t.assignedToId === ownerId);
+    const myOverdue = allOverdue.filter(t => t.assignedTo === ownerId);
     return { total: allOverdue.length, mine: myOverdue.length };
-  }, [ownerId, isOverdue]);
+  }, [tasks, ownerId]);
 
   const dueThisWeekStats = useMemo(() => {
     const allDue = tasks.filter(t => {
-      if (t.status === 'completed') return false;
-      const dueDate = new Date(t.dueDate); dueDate.setHours(0, 0, 0, 0);
+      if (!t.dueDate || t.status === 'completed') return false;
+      const dueDate = new Date(t.dueDate); 
+      dueDate.setHours(0, 0, 0, 0);
       return dueDate >= today && dueDate < oneWeekFromNow;
     });
-    const myDue = allDue.filter(t => t.assignedToId === ownerId);
+    const myDue = allDue.filter(t => t.assignedTo === ownerId);
     return { total: allDue.length, mine: myDue.length };
-  }, [ownerId, today, oneWeekFromNow]);
+  }, [tasks, ownerId, today, oneWeekFromNow]);
 
-  const inReviewStats = useMemo(() => {
-    const allInReview = tasks.filter(t => t.status === 'review');
-    const myInReview = allInReview.filter(t => t.assignedToId === ownerId);
-    return { total: allInReview.length, mine: myInReview.length };
-  }, [ownerId]);
+  const blockedStats = useMemo(() => {
+    const allBlocked = tasks.filter(t => t.status === 'blocked');
+    const myBlocked = allBlocked.filter(t => t.assignedTo === ownerId);
+    return { total: allBlocked.length, mine: myBlocked.length };
+  }, [tasks, ownerId]);
 
   // Update Filtering Logic
   const filteredTasks = useMemo(() => {
     return tasks.filter(task => {
       // Active tab filtering still takes priority
       if (activeTab === 'my-tasks') {
-        if (task.assignedToId !== ownerId) return false;
+        if (task.assignedTo !== ownerId) return false;
         // Apply status filter if needed for 'My Tasks' tab
         return filters.statuses.size === 0 || filters.statuses.has(task.status);
       }
@@ -422,7 +313,7 @@ export default function TasksTablePage() {
       // Default filtering ('All Tasks' tab) using consolidated state
       const matchesProject = filters.project === 'all' || task.projectId === filters.project;
       const matchesStatus = filters.statuses.size === 0 || filters.statuses.has(task.status);
-      const matchesAssignee = filters.assignee === 'all' || task.assignedToId === filters.assignee;
+      const matchesAssignee = filters.assignee === 'all' || task.assignedTo === filters.assignee;
       const matchesPriority = filters.priority === 'all' || task.priority === filters.priority;
 
       return matchesProject && matchesStatus && matchesAssignee && matchesPriority;
@@ -467,17 +358,16 @@ export default function TasksTablePage() {
   };
   
   // Function to handle stat card clicks
-  const handleStatCardClick = (type: 'open' | 'overdue' | 'dueThisWeek' | 'inReview') => {
+  const handleStatCardClick = (type: 'open' | 'overdue' | 'dueThisWeek' | 'blocked') => {
     switch (type) {
       case 'overdue':
         setActiveTab('overdue');
         setFilters(prev => ({ ...prev, project: 'all' })); // Reset project filter when clicking overdue
         setFilters(prev => ({ ...prev, statuses: new Set<string>() })); // Reset status filter
         break;
-      case 'inReview':
+      case 'blocked':
         setActiveTab('all');
-        setFilters(prev => ({ ...prev, project: 'all' }));
-        setFilters(prev => ({ ...prev, statuses: new Set<string>(), priority: 'all' }));
+        setFilters(prev => ({ ...prev, project: 'all', statuses: new Set(['blocked']), priority: 'all' }));
         break;
       // Add cases for 'open' and 'dueThisWeek' if specific filters are desired
       default:
@@ -669,11 +559,11 @@ export default function TasksTablePage() {
         </button>
         <button 
           className="bg-white rounded-lg border p-4 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" 
-          onClick={() => handleStatCardClick('inReview')}
+          onClick={() => handleStatCardClick('blocked')}
         >
-          <div className="text-sm text-muted-foreground">In Review</div>
-          <div className="text-2xl font-bold">{inReviewStats.total}</div>
-          <div className="text-xs text-muted-foreground mt-1">Mine: {inReviewStats.mine}</div>
+          <div className="text-sm text-muted-foreground">Blocked</div>
+          <div className="text-2xl font-bold">{blockedStats.total}</div>
+          <div className="text-xs text-muted-foreground mt-1">Mine: {blockedStats.mine}</div>
         </button>
       </div>
 
@@ -730,14 +620,17 @@ export default function TasksTablePage() {
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>Status</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  {['todo', 'in-progress', 'review', 'completed'].map(status => (
+                  {['todo', 'in_progress', 'completed', 'blocked'].map(status => (
                     <DropdownMenuCheckboxItem
                       key={status}
                       checked={filters.statuses.has(status)}
                       onCheckedChange={(checked) => handleStatusChange(status, Boolean(checked))}
                       onSelect={(e) => e.preventDefault()} // Prevent closing on check
                     >
-                      {status.charAt(0).toUpperCase() + status.slice(1).replace('-', ' ')}
+                      {status === 'todo' ? 'To Do' : 
+                       status === 'in_progress' ? 'In Progress' :
+                       status === 'blocked' ? 'Blocked' :
+                       'Completed'}
                     </DropdownMenuCheckboxItem>
                   ))}
                 </DropdownMenuSubContent>
@@ -824,19 +717,22 @@ export default function TasksTablePage() {
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
                     {projectTasks.map(task => {
-                      const assignee = getTeamMember(task.assignedToId);
+                      const assignee = getTeamMember(task.assignedTo);
                       const isTaskOverdue = isOverdue(task);
                       const avatarUrl = `https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(assignee.name)}`;
 
+                      // For now, we don't have progress field, so default to 0
+                      const progress = 0;
+                      
                       // Circular Progress SVG properties
                       const progressSize = 20; // Diameter of the circle
                       const strokeWidth = 3; // Increased stroke width
                       const radius = (progressSize - strokeWidth) / 2;
                       const circumference = 2 * Math.PI * radius;
-                      const progressOffset = circumference - (task.progress / 100) * circumference;
+                      const progressOffset = circumference - (progress / 100) * circumference;
 
                       return (
-                        <tr key={task.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handleOpenTaskDetail(task)}>
+                        <tr key={task._id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handleOpenTaskDetail(task)}>
                           <td className="px-6 py-3">
                             <div className="text-sm font-medium text-gray-900 truncate" title={task.title}>{task.title}</div>
                           </td>
@@ -861,7 +757,7 @@ export default function TasksTablePage() {
                             </div>
                           </td>
                           <td className="px-6 py-3 whitespace-nowrap">
-                            <div className="flex items-center space-x-2" title={`${task.progress}% complete`}>
+                            <div className="flex items-center space-x-2" title={`${progress}% complete`}>
                               <svg width={progressSize} height={progressSize} viewBox={`0 0 ${progressSize} ${progressSize}`} className="-rotate-90">
                                 <circle
                                   cx={progressSize / 2}
@@ -885,7 +781,7 @@ export default function TasksTablePage() {
                                   className="text-gray-900" // Progress color changed to black (gray-900)
                                 />
                               </svg>
-                              <span className="text-xs text-gray-500 w-8 text-right">{task.progress}%</span>
+                              <span className="text-xs text-gray-500 w-8 text-right">{progress}%</span>
                 </div>
                           </td>
                           <td className="px-6 py-3 whitespace-nowrap text-right text-sm font-medium">

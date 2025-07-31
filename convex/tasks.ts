@@ -138,6 +138,64 @@ export const getTasksByProject = query({
   },
 });
 
+// Get all tasks for a user (agency owner sees all, members see assigned)
+export const getTasksForUser = query({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    // Get user to check role
+    const user = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("clerkId"), args.userId))
+      .first();
+    
+    if (!user) return [];
+    
+    // Agency owners see all tasks from their projects
+    if (user.businessRole === "agency_owner") {
+      // Get all projects owned by this user
+      const projects = await ctx.db
+        .query("projects")
+        .withIndex("by_owner", (q) => q.eq("ownerId", args.userId))
+        .collect();
+      
+      // Get tasks for all these projects
+      const allTasks = [];
+      for (const project of projects) {
+        const projectTasks = await ctx.db
+          .query("tasks")
+          .withIndex("by_project", (q) => q.eq("projectId", project._id))
+          .collect();
+        allTasks.push(...projectTasks);
+      }
+      return allTasks;
+    }
+    
+    // Agency members see only assigned tasks
+    if (user.businessRole === "agency_member") {
+      return await ctx.db
+        .query("tasks")
+        .filter((q) => q.eq(q.field("assignedTo"), args.userId))
+        .collect();
+    }
+    
+    // Freelancers see tasks from their projects
+    const projects = await ctx.db
+      .query("projects")
+      .withIndex("by_owner", (q) => q.eq("ownerId", args.userId))
+      .collect();
+    
+    const allTasks = [];
+    for (const project of projects) {
+      const projectTasks = await ctx.db
+        .query("tasks")
+        .withIndex("by_project", (q) => q.eq("projectId", project._id))
+        .collect();
+      allTasks.push(...projectTasks);
+    }
+    return allTasks;
+  },
+});
+
 // Delete task
 export const deleteTask = mutation({
   args: { taskId: v.id("tasks") },
