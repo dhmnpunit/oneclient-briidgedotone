@@ -174,6 +174,11 @@ export default function TasksTablePage() {
   const toggleSubtaskMutation = useMutation(api.taskSubtasks.toggleSubtask);
   const deleteSubtaskMutation = useMutation(api.taskSubtasks.deleteSubtask);
   
+  // Comment mutations
+  const createCommentMutation = useMutation(api.taskComments.createComment);
+  const updateCommentMutation = useMutation(api.taskComments.updateComment);
+  const deleteCommentMutation = useMutation(api.taskComments.deleteComment);
+  
   // Use real data or empty arrays
   const tasks = tasksFromDb || [];
   const projects = projectsFromDb || [];
@@ -193,6 +198,12 @@ export default function TasksTablePage() {
   // Query subtasks for selected task (must be after selectedTask state)
   const selectedTaskSubtasks = useQuery(
     api.taskSubtasks.getSubtasksByTask,
+    selectedTask && selectedTask._id ? { taskId: selectedTask._id } : "skip"
+  );
+  
+  // Query comments for selected task
+  const selectedTaskComments = useQuery(
+    api.taskComments.getCommentsByTask,
     selectedTask && selectedTask._id ? { taskId: selectedTask._id } : "skip"
   );
   
@@ -420,12 +431,22 @@ export default function TasksTablePage() {
     setNewSubtaskText("");
   };
 
-  // Add comment handler (placeholder)
-  const handleAddComment = () => {
-    if (!selectedTask || !newComment.trim()) return;
-    console.log(`Adding comment to task ${selectedTask.id}:`, newComment);
-    // In real app: API call to add comment, update local state/refetch
-    setNewComment("");
+  // Add comment handler
+  const handleAddComment = async () => {
+    if (!selectedTask || !newComment.trim() || !user?.id) return;
+    
+    try {
+      await createCommentMutation({
+        taskId: selectedTask._id,
+        userId: user.id,
+        content: newComment.trim(),
+      });
+      setNewComment("");
+      // No need to update local state - Convex will update in real-time
+    } catch (error) {
+      console.error("Failed to create comment:", error);
+      alert("Failed to add comment. Please try again.");
+    }
   };
 
   const handleTitleEditToggle = () => {
@@ -931,7 +952,7 @@ export default function TasksTablePage() {
                     <ListChecks className="h-4 w-4" /> Checklist ({(selectedTaskSubtasks || []).filter(st => st.completed).length || 0}/{(selectedTaskSubtasks || []).length || 0})
                   </TabsTrigger>
                   <TabsTrigger value="comments" className="flex items-center gap-2">
-                    <MessageSquare className="h-4 w-4" /> Comments
+                    <MessageSquare className="h-4 w-4" /> Comments ({(selectedTaskComments || []).length})
                   </TabsTrigger>
                   <TabsTrigger value="attachments" className="flex items-center gap-2">
                     <Paperclip className="h-4 w-4" /> Attachments
@@ -1069,9 +1090,9 @@ export default function TasksTablePage() {
                     </h4>
                     {/* Existing Comments */} 
                     <div className="p-4 space-y-4 max-h-60 overflow-y-auto">
-                      {selectedTask.comments && selectedTask.comments.length > 0 ? (
-                        selectedTask.comments.map(comment => (
-                          <div key={comment.id} className="flex items-start space-x-3">
+                      {selectedTaskComments && selectedTaskComments.length > 0 ? (
+                        selectedTaskComments.map(comment => (
+                          <div key={comment._id} className="flex items-start space-x-3">
                             <Avatar className="h-8 w-8 mt-0.5"> 
                                <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(comment.userId).name)}`} alt={getTeamMember(comment.userId).name} />
                                <AvatarFallback className="text-xs">{getTeamMember(comment.userId).name.charAt(0)}</AvatarFallback>
@@ -1079,9 +1100,9 @@ export default function TasksTablePage() {
                             <div className="flex-1 bg-gray-100 rounded-lg p-3">
                               <div className="flex justify-between items-center mb-1">
                                 <span className="font-medium text-sm text-gray-800">{getTeamMember(comment.userId).name}</span>
-                                <span className="text-xs text-gray-400">{formatRelativeTime(comment.timestamp)}</span>
+                                <span className="text-xs text-gray-400">{formatDate(comment.createdAt)}</span>
                               </div>
-                              <p className="text-sm text-gray-600">{comment.text}</p>
+                              <p className="text-sm text-gray-600">{comment.content}</p>
                             </div>
                           </div>
                         ))

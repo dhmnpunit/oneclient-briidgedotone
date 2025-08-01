@@ -17,6 +17,7 @@ import type * as agencies from "../agencies.js";
 import type * as clientInvitations from "../clientInvitations.js";
 import type * as projectAssignments from "../projectAssignments.js";
 import type * as projects from "../projects.js";
+import type * as taskComments from "../taskComments.js";
 import type * as taskSubtasks from "../taskSubtasks.js";
 import type * as tasks from "../tasks.js";
 import type * as users from "../users.js";
@@ -34,6 +35,7 @@ declare const fullApi: ApiFromModules<{
   clientInvitations: typeof clientInvitations;
   projectAssignments: typeof projectAssignments;
   projects: typeof projects;
+  taskComments: typeof taskComments;
   taskSubtasks: typeof taskSubtasks;
   tasks: typeof tasks;
   users: typeof users;

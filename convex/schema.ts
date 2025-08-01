@@ -171,6 +171,17 @@ export default defineSchema({
     .index("by_task", ["taskId"])
     .index("by_task_order", ["taskId", "order"]),
 
+  taskComments: defineTable({
+    taskId: v.id("tasks"),
+    userId: v.string(), // Clerk user ID of commenter
+    content: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_task", ["taskId"])
+    .index("by_task_created", ["taskId", "createdAt"])
+    .index("by_user", ["userId"]),
+
   projectDocuments: defineTable({
     projectId: v.id("projects"),
     name: v.string(),
