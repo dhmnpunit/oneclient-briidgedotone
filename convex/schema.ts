@@ -160,6 +160,17 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_project_status", ["projectId", "status"]),
 
+  taskSubtasks: defineTable({
+    taskId: v.id("tasks"),
+    title: v.string(),
+    completed: v.boolean(),
+    order: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_task", ["taskId"])
+    .index("by_task_order", ["taskId", "order"]),
+
   projectDocuments: defineTable({
     projectId: v.id("projects"),
     name: v.string(),

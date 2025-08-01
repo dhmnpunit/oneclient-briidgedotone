@@ -170,6 +170,11 @@ export default function TasksTablePage() {
   // Mutation for creating tasks
   const createTaskMutation = useMutation(api.tasks.createTask);
   
+  // Subtask mutations
+  const createSubtaskMutation = useMutation(api.taskSubtasks.createSubtask);
+  const toggleSubtaskMutation = useMutation(api.taskSubtasks.toggleSubtask);
+  const deleteSubtaskMutation = useMutation(api.taskSubtasks.deleteSubtask);
+  
   // Use real data or empty arrays
   const tasks = tasksFromDb || [];
   const projects = projectsFromDb || [];
@@ -185,6 +190,13 @@ export default function TasksTablePage() {
   // --- NEW State for Task Detail Slider ---
   const [taskDetailPanelOpen, setTaskDetailPanelOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  
+  // Query subtasks for selected task (must be after selectedTask state)
+  const selectedTaskSubtasks = useQuery(
+    api.taskSubtasks.getSubtasksByTask,
+    selectedTask && selectedTask._id ? { taskId: selectedTask._id } : "skip"
+  );
+  
   const [newComment, setNewComment] = useState("");
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState("");
@@ -448,34 +460,32 @@ export default function TasksTablePage() {
     }
   };
 
-  const handleToggleSubtask = (subtaskId: string) => {
+  const handleToggleSubtask = async (subtaskId: string) => {
     if (!selectedTask) return;
-    const updatedSubtasks = selectedTask.subtasks?.map(st =>
-      st.id === subtaskId ? { ...st, isCompleted: !st.isCompleted } : st
-    ) || [];
-
-    const updatedTasks = tasksData.map(t =>
-      t.id === selectedTask.id ? { ...t, subtasks: updatedSubtasks } : t
-    );
-    setTasksData(updatedTasks);
-    setSelectedTask(prev => prev ? { ...prev, subtasks: updatedSubtasks } : null);
+    
+    try {
+      await toggleSubtaskMutation({ subtaskId });
+      // No need to update local state - Convex will update in real-time
+    } catch (error) {
+      console.error("Failed to toggle subtask:", error);
+      alert("Failed to update subtask. Please try again.");
+    }
   };
 
-  const handleAddSubtask = () => {
+  const handleAddSubtask = async () => {
     if (!selectedTask || !newSubtaskText.trim()) return;
-    const newSubtask: Subtask = {
-      id: `sub-${Date.now()}`,
-      text: newSubtaskText.trim(),
-      isCompleted: false,
-    };
-    const updatedSubtasks = [...(selectedTask.subtasks || []), newSubtask];
-
-    const updatedTasks = tasksData.map(t =>
-      t.id === selectedTask.id ? { ...t, subtasks: updatedSubtasks } : t
-    );
-    setTasksData(updatedTasks);
-    setSelectedTask(prev => prev ? { ...prev, subtasks: updatedSubtasks } : null);
-    setNewSubtaskText("");
+    
+    try {
+      await createSubtaskMutation({
+        taskId: selectedTask._id,
+        title: newSubtaskText.trim(),
+      });
+      setNewSubtaskText("");
+      // No need to update local state - Convex will update in real-time
+    } catch (error) {
+      console.error("Failed to create subtask:", error);
+      alert("Failed to create subtask. Please try again.");
+    }
   };
 
   const handleSubtaskInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -535,6 +545,11 @@ export default function TasksTablePage() {
     newTaskPriority, newTaskDueDate, user?.id, createTaskMutation, 
     resetAddTaskForm, handleCloseAddTaskPanel
   ]);
+
+  // Add error boundary for debugging
+  if (!user) {
+    return <div className="p-6">Loading user...</div>;
+  }
 
   return (
     <div className="p-6 space-y-6">
@@ -838,7 +853,7 @@ export default function TasksTablePage() {
           taskDetailPanelOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
-        {selectedTask && (
+        {selectedTask && selectedTask._id && (
           <div className="h-full flex flex-col">
             {/* Fixed Header */} 
             <div className="p-4 border-b border-gray-200 bg-white space-y-3">
@@ -889,10 +904,10 @@ export default function TasksTablePage() {
                    <span className="font-medium">Assignee:</span>
                    <div className="flex items-center space-x-1">
                       <Avatar className="h-5 w-5">
-                        <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(selectedTask.assignedToId).name)}`} alt={getTeamMember(selectedTask.assignedToId).name} />
-                        <AvatarFallback className="text-xs">{getTeamMember(selectedTask.assignedToId).name.charAt(0)}</AvatarFallback>
+                        <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(selectedTask.assignedTo).name)}`} alt={getTeamMember(selectedTask.assignedTo).name} />
+                        <AvatarFallback className="text-xs">{getTeamMember(selectedTask.assignedTo).name.charAt(0)}</AvatarFallback>
                       </Avatar>
-                      <span className="text-gray-800">{getTeamMember(selectedTask.assignedToId).name}</span>
+                      <span className="text-gray-800">{getTeamMember(selectedTask.assignedTo).name}</span>
                    </div>
                 </div>
                 <div className="flex items-center space-x-1.5">
@@ -914,7 +929,7 @@ export default function TasksTablePage() {
                     <Info className="h-4 w-4" /> Details
                   </TabsTrigger>
                   <TabsTrigger value="checklist" className="flex items-center gap-2">
-                    <ListChecks className="h-4 w-4" /> Checklist ({selectedTask.subtasks?.filter(st => st.isCompleted).length || 0}/{selectedTask.subtasks?.length || 0})
+                    <ListChecks className="h-4 w-4" /> Checklist ({(selectedTaskSubtasks || []).filter(st => st.completed).length || 0}/{(selectedTaskSubtasks || []).length || 0})
                   </TabsTrigger>
                   <TabsTrigger value="activity" className="flex items-center gap-2">
                     <History className="h-4 w-4" /> Activity
@@ -1013,20 +1028,20 @@ export default function TasksTablePage() {
                     </h4>
                     {/* Subtask List */}
                     <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-2">
-                       {(selectedTask.subtasks && selectedTask.subtasks.length > 0) ? (
-                          selectedTask.subtasks.map(subtask => (
-                             <div key={subtask.id} className="flex items-center space-x-3 group">
+                       {(selectedTaskSubtasks && selectedTaskSubtasks.length > 0) ? (
+                          selectedTaskSubtasks.map(subtask => (
+                             <div key={subtask._id} className="flex items-center space-x-3 group">
                                 <Checkbox
-                                   id={`subtask-${subtask.id}`}
-                                   checked={subtask.isCompleted}
-                                   onCheckedChange={() => handleToggleSubtask(subtask.id)}
-                                   aria-label={`Mark ${subtask.text} as ${subtask.isCompleted ? 'incomplete' : 'complete'}`}
+                                   id={`subtask-${subtask._id}`}
+                                   checked={subtask.completed}
+                                   onCheckedChange={() => handleToggleSubtask(subtask._id)}
+                                   aria-label={`Mark ${subtask.title} as ${subtask.completed ? 'incomplete' : 'complete'}`}
                                 />
                                 <label
-                                  htmlFor={`subtask-${subtask.id}`}
-                                  className={`flex-grow text-sm cursor-pointer ${subtask.isCompleted ? 'line-through text-gray-500' : 'text-gray-800'}`}
+                                  htmlFor={`subtask-${subtask._id}`}
+                                  className={`flex-grow text-sm cursor-pointer ${subtask.completed ? 'line-through text-gray-500' : 'text-gray-800'}`}
                                 >
-                                  {subtask.text}
+                                  {subtask.title}
                                 </label>
                              </div>
                           ))
