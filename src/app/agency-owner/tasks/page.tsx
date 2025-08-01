@@ -74,7 +74,6 @@ interface Task {
   actualHours?: number;
   order: number;
   // These will be added later
-  activities?: { timestamp: string; text: string; userId: string }[];
   comments?: { id: string; text: string; userId: string; timestamp: string }[];
   attachments?: { id: string; name: string; url: string; type: string }[];
   subtasks?: Subtask[];
@@ -924,15 +923,12 @@ export default function TasksTablePage() {
             {/* Scrollable Content with Tabs */} 
             <div className="flex-1 overflow-y-auto p-6 space-y-6 pb-20">
               <Tabs defaultValue="details" variant="folder" className="w-full">
-                <TabsList className="w-full mb-4 grid grid-cols-5">
+                <TabsList className="w-full mb-4 grid grid-cols-4">
                   <TabsTrigger value="details" className="flex items-center gap-2">
                     <Info className="h-4 w-4" /> Details
                   </TabsTrigger>
                   <TabsTrigger value="checklist" className="flex items-center gap-2">
                     <ListChecks className="h-4 w-4" /> Checklist ({(selectedTaskSubtasks || []).filter(st => st.completed).length || 0}/{(selectedTaskSubtasks || []).length || 0})
-                  </TabsTrigger>
-                  <TabsTrigger value="activity" className="flex items-center gap-2">
-                    <History className="h-4 w-4" /> Activity
                   </TabsTrigger>
                   <TabsTrigger value="comments" className="flex items-center gap-2">
                     <MessageSquare className="h-4 w-4" /> Comments
@@ -1062,30 +1058,6 @@ export default function TasksTablePage() {
                         <Plus className="h-4 w-4 mr-1"/> Add
                       </Button>
                     </div>
-                  </div>
-                </TabsContent>
-
-                {/* Tab Content: Activity */} 
-                <TabsContent value="activity" className="mt-0">
-                  <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                      <History className="h-4 w-4 mr-2 opacity-60"/>Activity Log
-                    </h4>
-                    {selectedTask.activities && selectedTask.activities.length > 0 ? (
-                      <ul className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
-                        {selectedTask.activities.map((activity, index) => (
-                          <li key={index} className="flex items-start space-x-3">
-                            <Avatar className="h-6 w-6 mt-0.5"> 
-                               <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(activity.userId).name)}`} alt={getTeamMember(activity.userId).name} />
-                               <AvatarFallback className="text-xs">{getTeamMember(activity.userId).name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <div><p className="text-sm text-gray-600"><span className="font-medium text-gray-800">{getTeamMember(activity.userId).name}</span> {activity.text}</p><p className="text-xs text-gray-400 mt-0.5">{formatRelativeTime(activity.timestamp)}</p></div>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-sm text-gray-400 text-center py-4">No activity yet.</p>
-                    )}
                   </div>
                 </TabsContent>
 
