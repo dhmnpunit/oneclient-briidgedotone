@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
-import { useQuery } from "convex/react";
+import { useQuery, useMutation } from "convex/react";
 import { useUser } from "@clerk/nextjs";
 import { api } from "../../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -167,6 +167,9 @@ export default function TasksTablePage() {
     user?.id ? { userId: user.id } : "skip"
   );
   
+  // Mutation for creating tasks
+  const createTaskMutation = useMutation(api.tasks.createTask);
+  
   // Use real data or empty arrays
   const tasks = tasksFromDb || [];
   const projects = projectsFromDb || [];
@@ -186,7 +189,8 @@ export default function TasksTablePage() {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState("");
   const [newSubtaskText, setNewSubtaskText] = useState("");
-  const [tasksData, setTasksData] = useState<Task[]>(tasks);
+  // Tasks are now managed by Convex real-time queries
+  // const [tasksData, setTasksData] = useState<Task[]>(tasks);
 
   // State for Add Task Slider
   const [isAddTaskPanelOpen, setIsAddTaskPanelOpen] = useState(false);
@@ -502,41 +506,34 @@ export default function TasksTablePage() {
     setIsAddTaskPanelOpen(false);
   };
 
-  const handleCreateTask = useCallback(() => {
-    if (!newTaskTitle.trim() || !newTaskProjectId) {
+  const handleCreateTask = useCallback(async () => {
+    if (!newTaskTitle.trim() || !newTaskProjectId || !user?.id) {
       alert("Please provide a Title and select a Project.");
       return;
     }
 
-    const newTask: Task = {
-      id: `task-${Date.now()}`,
-      title: newTaskTitle.trim(),
-      projectId: newTaskProjectId,
-      status: newTaskStatus,
-      priority: newTaskPriority,
-      dueDate: newTaskDueDate ? format(newTaskDueDate, 'yyyy-MM-dd') : '',
-      assignedToId: newTaskAssigneeId || '',
-      createdBy: ownerId,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      description: newTaskDescription.trim(),
-      estimatedHours: newTaskEstHours,
-      progress: 0,
-      activities: [{
-          timestamp: new Date().toISOString(),
-          text: 'created the task',
-          userId: ownerId
-      }],
-      comments: [],
-      attachments: [],
-      subtasks: [],
-    };
-
-    setTasksData(prevTasks => [newTask, ...prevTasks]);
-    handleCloseAddTaskPanel();
+    try {
+      await createTaskMutation({
+        title: newTaskTitle.trim(),
+        description: newTaskDescription.trim() || undefined,
+        projectId: newTaskProjectId,
+        assignedTo: newTaskAssigneeId || undefined,
+        priority: newTaskPriority,
+        dueDate: newTaskDueDate ? newTaskDueDate.getTime() : undefined,
+        createdBy: user.id,
+      });
+      
+      // Reset form and close panel
+      resetAddTaskForm();
+      handleCloseAddTaskPanel();
+    } catch (error) {
+      console.error("Failed to create task:", error);
+      alert("Failed to create task. Please try again.");
+    }
   }, [
-    newTaskTitle, newTaskProjectId, newTaskStatus, newTaskPriority, newTaskDueDate,
-    newTaskAssigneeId, newTaskDescription, newTaskEstHours, ownerId
+    newTaskTitle, newTaskProjectId, newTaskDescription, newTaskAssigneeId, 
+    newTaskPriority, newTaskDueDate, user?.id, createTaskMutation, 
+    resetAddTaskForm, handleCloseAddTaskPanel
   ]);
 
   return (
