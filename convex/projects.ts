@@ -274,3 +274,28 @@ export const getProjectsForUser = query({
     return allProjects;
   },
 });
+
+// Get agency members for current user's agency
+export const getAgencyMembersForUser = query({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    // Get user to check their agency
+    const user = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("clerkId"), args.userId))
+      .first();
+    
+    if (!user || !user.agencyId) return [];
+    
+    // Get all members of the same agency
+    return await ctx.db
+      .query("users")
+      .filter((q) => 
+        q.and(
+          q.eq(q.field("agencyId"), user.agencyId),
+          q.neq(q.field("businessRole"), "client")
+        )
+      )
+      .collect();
+  },
+});

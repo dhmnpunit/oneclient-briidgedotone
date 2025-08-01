@@ -96,12 +96,7 @@ interface TeamMember {
 
 // Projects will be loaded from database
 
-const teamMembers: TeamMember[] = [
-  { id: "1", name: "Ali Demir", email: "ali.demir@example.com", role: "designer", avatar: "/avatars/ali-demir.jpg" },
-  { id: "2", name: "Zeynep Ozturk", email: "zeynep.ozturk@example.com", role: "developer", avatar: "/avatars/zeynep-ozturk.jpg" },
-  { id: "3", name: "Ahmet Yilmaz", email: "ahmet.yilmaz@example.com", role: "manager", avatar: "/avatars/ahmet-yilmaz.jpg" },
-  { id: "4", name: "Sercan Yayla", email: "sercan.yayla@example.com", role: "developer", avatar: "/avatars/sercan-yayla.jpg" }
-];
+// Team members will be loaded from database
 
 // Helper functions
 function getStatusBadge(status: Task['status']) {
@@ -166,6 +161,12 @@ export default function TasksTablePage() {
     user?.id ? { userId: user.id } : "skip"
   );
   
+  // Query real agency members from database
+  const agencyMembersFromDb = useQuery(
+    api.projects.getAgencyMembersForUser,
+    user?.id ? { userId: user.id } : "skip"
+  );
+  
   // Use real data or empty arrays
   const tasks = tasksFromDb || [];
   const projects = projectsFromDb || [];
@@ -208,7 +209,20 @@ export default function TasksTablePage() {
   }, [filters]);
 
   // Get team member by ID
-  const getTeamMember = (id: string | undefined): TeamMember => id ? (teamMembers.find(m => m.id === id) || { id: '', name: 'Unknown', email: '', role: '', avatar: '' }) : { id: '', name: 'Unassigned', email: '', role: '', avatar: '' };
+  const getTeamMember = (id: string | undefined): TeamMember => {
+    if (!id) return { id: '', name: 'Unassigned', email: '', role: '', avatar: '' };
+    
+    if (!agencyMembersFromDb) return { id: '', name: 'Loading...', email: '', role: '', avatar: '' };
+    
+    const member = agencyMembersFromDb.find(m => m.clerkId === id);
+    return member ? { 
+      id: member.clerkId, 
+      name: member.name || member.email?.split('@')[0] || 'Unknown', 
+      email: member.email, 
+      role: member.businessRole || '', 
+      avatar: member.avatar || '' 
+    } : { id: '', name: 'Unknown', email: '', role: '', avatar: '' };
+  };
 
   // Get project by ID
   const getProject = (id: string) => {
@@ -646,8 +660,10 @@ export default function TasksTablePage() {
                 <DropdownMenuSubContent>
                    <DropdownMenuRadioGroup value={filters.assignee} onValueChange={(value) => setFilters(prev => ({ ...prev, assignee: value }))}>
                       <DropdownMenuRadioItem value="all">All Assignees</DropdownMenuRadioItem>
-                      {teamMembers.map(member => (
-                          <DropdownMenuRadioItem key={member.id} value={member.id}>{member.name}</DropdownMenuRadioItem>
+                      {(agencyMembersFromDb || []).map(member => (
+                          <DropdownMenuRadioItem key={member.clerkId} value={member.clerkId}>
+                            {member.name || member.email?.split('@')[0] || 'Unknown'}
+                          </DropdownMenuRadioItem>
                       ))}
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
@@ -1259,7 +1275,8 @@ export default function TasksTablePage() {
                    className="w-full justify-between font-normal"
                  >
                    {newTaskAssigneeId
-                     ? teamMembers.find((tm) => tm.id === newTaskAssigneeId)?.name
+                     ? agencyMembersFromDb?.find((tm) => tm.clerkId === newTaskAssigneeId)?.name || 
+                       agencyMembersFromDb?.find((tm) => tm.clerkId === newTaskAssigneeId)?.email?.split('@')[0]
                      : "Select assignee..."}
                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                  </Button>
@@ -1273,16 +1290,16 @@ export default function TasksTablePage() {
                          <CheckIcon className={`mr-2 h-4 w-4 ${!newTaskAssigneeId ? "opacity-100" : "opacity-0"}`} />
                          Unassigned
                       </CommandItem>
-                     {teamMembers.map((member) => (
+                     {(agencyMembersFromDb || []).map((member) => (
                        <CommandItem
-                         key={member.id}
-                         value={member.name}
-                         onSelect={() => setNewTaskAssigneeId(member.id)}
+                         key={member.clerkId}
+                         value={member.name || member.email?.split('@')[0] || 'Unknown'}
+                         onSelect={() => setNewTaskAssigneeId(member.clerkId)}
                        >
                          <CheckIcon
-                           className={`mr-2 h-4 w-4 ${newTaskAssigneeId === member.id ? "opacity-100" : "opacity-0"}`}
+                           className={`mr-2 h-4 w-4 ${newTaskAssigneeId === member.clerkId ? "opacity-100" : "opacity-0"}`}
                          />
-                         {member.name}
+                         {member.name || member.email?.split('@')[0] || 'Unknown'}
                        </CommandItem>
                      ))}
                    </CommandGroup>
