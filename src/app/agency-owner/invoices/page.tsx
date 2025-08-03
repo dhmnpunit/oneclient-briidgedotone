@@ -178,10 +178,36 @@ export default function InvoicesPage() {
   );
   const isLoading = convexInvoices === undefined;
   
+  // Get clients and projects data for name lookup
+  const clients = useQuery(
+    api.projects.getClientsForOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  );
+  const projects = useQuery(
+    api.projects.getProjectsByOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  );
+  
+  // Helper functions to get names by ID
+  const getClientName = (clientId: string) => {
+    const client = clients?.find(c => c.id === clientId);
+    return client?.name || 'Unknown Client';
+  };
+  
+  const getClientEmail = (clientId: string) => {
+    const client = clients?.find(c => c.id === clientId);
+    return client?.email || 'unknown@email.com';
+  };
+  
+  const getProjectName = (projectId: string) => {
+    const project = projects?.find(p => p._id === projectId);
+    return project?.title || 'Unknown Project';
+  };
+  
   // Transform Convex data to match existing interface structure
   const localInvoicesData = useMemo(() => {
     // If still loading, return empty array
-    if (isLoading) {
+    if (isLoading || !clients || !projects) {
       return [];
     }
     
@@ -190,22 +216,28 @@ export default function InvoicesPage() {
       return [];
     }
     
-    return convexInvoices!.map(invoice => ({
-      id: invoice._id,
-      client: `Client ${invoice.clientId}`, // TODO: Get actual client name
-      clientName: `User ${invoice.clientId}`,
-      clientEmail: `${invoice.clientId}@example.com`,
-      project: invoice.projectId ? `Project ${invoice.projectId}` : "General Services",
-      amount: formatCurrency(invoice.total),
-      issueDate: new Date(invoice.issueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-      dueDate: new Date(invoice.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-      status: invoice.status === 'sent' ? 'pending' : invoice.status,
-      avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"], // Default colors
-      paymentMethod: "Credit Card", // Default for now
-      notes: invoice.notes || "",
-      items: [] // Will be populated when we fetch invoice items
-    }));
-  }, [convexInvoices, isLoading]);
+    return convexInvoices!.map(invoice => {
+      const clientName = getClientName(invoice.clientId);
+      const clientEmail = getClientEmail(invoice.clientId);
+      const projectName = invoice.projectId ? getProjectName(invoice.projectId) : "General Services";
+      
+      return {
+        id: invoice._id,
+        client: clientName,
+        clientName: clientName,
+        clientEmail: clientEmail,
+        project: projectName,
+        amount: formatCurrency(invoice.total),
+        issueDate: new Date(invoice.issueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        dueDate: new Date(invoice.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        status: invoice.status === 'sent' ? 'pending' : invoice.status,
+        avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"], // Default colors
+        paymentMethod: "Credit Card", // Default for now
+        notes: invoice.notes || "",
+        items: [] // Will be populated when we fetch invoice items
+      };
+    });
+  }, [convexInvoices, isLoading, clients, projects]);
   
   const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
   const [invoiceDetailPanelOpen, setInvoiceDetailPanelOpen] = useState(false);

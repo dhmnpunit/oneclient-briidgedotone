@@ -37,7 +37,7 @@ export default function InvoiceCreationPanel({ isOpen, onClose }: InvoiceCreatio
   
   // Form state
   const [clientId, setClientId] = useState('');
-  const [projectId, setProjectId] = useState('no-project');
+  const [projectId, setProjectId] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [taxRate, setTaxRate] = useState('');
   const [discount, setDiscount] = useState('');
@@ -72,7 +72,7 @@ export default function InvoiceCreationPanel({ isOpen, onClose }: InvoiceCreatio
   useEffect(() => {
     if (!isOpen) {
       setClientId('');
-      setProjectId('no-project');
+      setProjectId('');
       setDueDate('');
       setTaxRate('');
       setDiscount('');
@@ -81,6 +81,11 @@ export default function InvoiceCreationPanel({ isOpen, onClose }: InvoiceCreatio
       setLineItems([{ id: '1', description: '', quantity: 1, unitPrice: 0, total: 0 }]);
     }
   }, [isOpen]);
+  
+  // Reset project selection when client changes
+  useEffect(() => {
+    setProjectId('');
+  }, [clientId]);
   
   // Update line item
   const updateLineItem = (id: string, field: keyof LineItem, value: string | number) => {
@@ -116,7 +121,7 @@ export default function InvoiceCreationPanel({ isOpen, onClose }: InvoiceCreatio
     e.preventDefault();
     
     // Validation
-    if (!clientId || !dueDate || lineItems.some(item => !item.description || item.unitPrice <= 0)) {
+    if (!clientId || !projectId || !dueDate || lineItems.some(item => !item.description || item.unitPrice <= 0)) {
       alert('Please fill in all required fields');
       return;
     }
@@ -134,7 +139,7 @@ export default function InvoiceCreationPanel({ isOpen, onClose }: InvoiceCreatio
       // Create invoice
       await createInvoice({
         clientId,
-        projectId: projectId && projectId !== 'no-project' ? projectId : undefined,
+        projectId,
         dueDate: new Date(dueDate).getTime(),
         taxRate: taxRate ? parseFloat(taxRate) : undefined,
         notes: notes || undefined,
@@ -212,22 +217,26 @@ export default function InvoiceCreationPanel({ isOpen, onClose }: InvoiceCreatio
                 </Select>
               </div>
               
-              {/* Project Selection (Optional) */}
+              {/* Project Selection */}
               <div>
                 <Label htmlFor="project" className="text-sm font-medium text-[#333333]">
-                  Project <span className="text-[#707070]">(Optional)</span>
+                  Project <span className="text-red-500">*</span>
                 </Label>
                 <Select value={projectId} onValueChange={setProjectId}>
                   <SelectTrigger className="mt-1 border-[#DDDDDD]">
                     <SelectValue placeholder="Select a project" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="no-project">No project</SelectItem>
                     {projects?.filter(p => p.clientId === clientId).map(project => (
                       <SelectItem key={project._id} value={project._id}>
                         {project.title}
                       </SelectItem>
                     ))}
+                    {!projects?.some(p => p.clientId === clientId) && clientId && (
+                      <div className="px-3 py-2 text-sm text-[#707070]">
+                        No projects found for this client
+                      </div>
+                    )}
                   </SelectContent>
                 </Select>
               </div>
