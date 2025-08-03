@@ -301,8 +301,13 @@ export default function InvoicesPage() {
       return <span className="px-2 py-1 text-xs font-medium rounded-full bg-yellow-100 text-yellow-800">Pending</span>;
     } else if (status === "overdue") {
       return <span className="px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-800">Overdue</span>;
+    } else if (status === "draft") {
+      return <span className="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800">Draft</span>;
+    } else if (status === "canceled") {
+      return <span className="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-600">Canceled</span>;
     }
-    return null;
+    // Fallback for unknown status
+    return <span className="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800">{status}</span>;
   };
 
   // Download CSV of invoices
