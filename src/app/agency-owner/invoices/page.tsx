@@ -41,6 +41,7 @@ interface InvoiceItem {
 // Invoice interface
 interface Invoice {
   id: string;
+  invoiceNumber: string;
   client: string;
   clientName: string;
   clientEmail: string;
@@ -59,6 +60,7 @@ interface Invoice {
 const invoicesData: Invoice[] = [
   {
     id: "INV-2023-001",
+    invoiceNumber: "INV-2023-001",
     client: "Acme Corporation",
     clientName: "Ahmet Yilmaz",
     clientEmail: "ahmet@techsolutions.com",
@@ -78,6 +80,7 @@ const invoicesData: Invoice[] = [
   },
   {
     id: "INV-2023-002",
+    invoiceNumber: "INV-2023-002",
     client: "TechStart Inc",
     clientName: "Zeynep Ozturk",
     clientEmail: "zeynep@digitalmarketing.com",
@@ -96,6 +99,7 @@ const invoicesData: Invoice[] = [
   },
   {
     id: "INV-2023-003",
+    invoiceNumber: "INV-2023-003",
     client: "Global Solutions",
     clientName: "Mehmet Kaya",
     clientEmail: "mehmet@innovate.com",
@@ -115,6 +119,7 @@ const invoicesData: Invoice[] = [
   },
   {
     id: "INV-2023-004",
+    invoiceNumber: "INV-2023-004",
     client: "InnovateTech",
     clientName: "Ayse Demir",
     clientEmail: "ayse@creativedesigns.com",
@@ -134,6 +139,7 @@ const invoicesData: Invoice[] = [
   },
   {
     id: "INV-2023-005",
+    invoiceNumber: "INV-2023-005",
     client: "Digital Dynamics",
     clientName: "Mustafa Celik",
     clientEmail: "mustafa@global.com",
@@ -223,6 +229,7 @@ export default function InvoicesPage() {
       
       return {
         id: invoice._id,
+        invoiceNumber: invoice.number,
         client: clientName,
         clientName: clientName,
         clientEmail: clientEmail,
@@ -337,7 +344,7 @@ export default function InvoicesPage() {
       pdf.setFontSize(22);
       pdf.text("INVOICE", 20, 20);
       pdf.setFontSize(12);
-      pdf.text(selectedInvoice.id, 20, 28);
+      pdf.text(selectedInvoice.invoiceNumber, 20, 28);
       
       // Company info
       pdf.setFontSize(16);
@@ -446,7 +453,7 @@ export default function InvoicesPage() {
       pdf.text("Thank you for your business!", 105, finalY + 42, { align: 'center' });
       
       // Save the PDF
-      pdf.save(`Invoice-${selectedInvoice.id}.pdf`);
+      pdf.save(`Invoice-${selectedInvoice.invoiceNumber}.pdf`);
       
     } catch (error) {
       console.error("Error generating PDF:", error);
@@ -529,7 +536,7 @@ export default function InvoicesPage() {
             <thead>
               <tr className="bg-[#F9F9F9]">
                 <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
-                  Invoice ID
+                  Invoice Number
                 </th>
                 <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
                   Client
@@ -565,7 +572,7 @@ export default function InvoicesPage() {
                     onClick={() => handleOpenInvoiceDetail(invoice)}
                   >
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-[#333333]">
-                      {invoice.id}
+                      {invoice.invoiceNumber}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
@@ -649,7 +656,7 @@ export default function InvoicesPage() {
               
               <div className="flex flex-col gap-4">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-xl font-bold text-gray-900">Invoice {selectedInvoice.id}</h3>
+                  <h3 className="text-xl font-bold text-gray-900">Invoice {selectedInvoice.invoiceNumber}</h3>
                   <StatusBadge status={selectedInvoice.status} />
                 </div>
                 
@@ -871,7 +878,7 @@ export default function InvoicesPage() {
                 <div className="flex justify-between items-start mb-8">
                   <div>
                     <h2 className="text-2xl font-bold text-gray-900">INVOICE</h2>
-                    <p className="text-gray-600 mt-1">{selectedInvoice.id}</p>
+                    <p className="text-gray-600 mt-1">{selectedInvoice.invoiceNumber}</p>
                   </div>
                   <div className="text-right">
                     <div className="text-xl font-bold mb-1">Your Company Name</div>
