@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useRef, useMemo } from 'react';
+import { useQuery } from "convex/react";
+import { api } from "../../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { 
   Download, 
@@ -164,7 +166,40 @@ const formatCurrency = (amount: number) => {
 
 export default function InvoicesPage() {
   const [filter, setFilter] = useState<Status>("All");
-  const [localInvoicesData] = useState(invoicesData);
+  
+  // Get real invoice data from Convex (for now use getAllInvoices, later implement user-specific)
+  const convexInvoices = useQuery(api.invoices.getAllInvoices);
+  const isLoading = convexInvoices === undefined;
+  
+  // Transform Convex data to match existing interface structure
+  const localInvoicesData = useMemo(() => {
+    // If still loading, return empty array
+    if (isLoading) {
+      return [];
+    }
+    
+    // If no invoices in database, use mock data for UI demonstration
+    if (convexInvoices!.length === 0) {
+      return invoicesData;
+    }
+    
+    return convexInvoices!.map(invoice => ({
+      id: invoice._id,
+      client: `Client ${invoice.clientId}`, // TODO: Get actual client name
+      clientName: `User ${invoice.clientId}`,
+      clientEmail: `${invoice.clientId}@example.com`,
+      project: invoice.projectId ? `Project ${invoice.projectId}` : "General Services",
+      amount: formatCurrency(invoice.total),
+      issueDate: new Date(invoice.issueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      dueDate: new Date(invoice.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      status: invoice.status === 'sent' ? 'pending' : invoice.status,
+      avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"], // Default colors
+      paymentMethod: "Credit Card", // Default for now
+      notes: invoice.notes || "",
+      items: [] // Will be populated when we fetch invoice items
+    }));
+  }, [convexInvoices, isLoading]);
+  
   const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
   const [invoiceDetailPanelOpen, setInvoiceDetailPanelOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
