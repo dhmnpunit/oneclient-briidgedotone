@@ -18,7 +18,8 @@ import {
   Send, 
   Clock,
   AlertCircle,
-  Eye
+  Eye,
+  FileText
 } from "lucide-react";
 import Avatar from "boring-avatars";
 import jsPDF from 'jspdf';
@@ -183,9 +184,9 @@ export default function InvoicesPage() {
       return [];
     }
     
-    // If no invoices in database, use mock data for UI demonstration
+    // If no invoices in database, return empty array (show empty state)
     if (convexInvoices!.length === 0) {
-      return invoicesData;
+      return [];
     }
     
     return convexInvoices!.map(invoice => ({
@@ -487,90 +488,112 @@ export default function InvoicesPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-[#DDDDDD] rounded-lg overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead>
-            <tr className="bg-[#F9F9F9]">
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
-                Invoice ID
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
-                Client
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
-                Project
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
-                Amount
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
-                Issue Date
-                <ChevronDownIcon className="h-4 w-4 inline-block ml-1" />
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
-                Due Date
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
-                Status
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {localInvoicesData
-              .filter(invoice => filter === "All" || invoice.status === filter.toLowerCase())
-              .map((invoice) => (
-                <tr 
-                  key={invoice.id} 
-                  className="hover:bg-gray-50 cursor-pointer"
-                  onClick={() => handleOpenInvoiceDetail(invoice)}
-                >
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-[#333333]">
-                    {invoice.id}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div className="h-10 w-10 rounded-full overflow-hidden mr-3">
-                        <Avatar 
-                          name={invoice.clientName}
-                          variant="beam"
-                          colors={invoice.avatarColors}
-                          size={40}
-                        />
+      {/* Invoices table or empty state */}
+      {localInvoicesData.length > 0 ? (
+        <div className="bg-white border border-[#DDDDDD] rounded-lg overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead>
+              <tr className="bg-[#F9F9F9]">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                  Invoice ID
+                </th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                  Client
+                </th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                  Project
+                </th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                  Amount
+                </th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                  Issue Date
+                  <ChevronDownIcon className="h-4 w-4 inline-block ml-1" />
+                </th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                  Due Date
+                </th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                  Status
+                </th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {localInvoicesData
+                .filter(invoice => filter === "All" || invoice.status === filter.toLowerCase())
+                .map((invoice) => (
+                  <tr 
+                    key={invoice.id} 
+                    className="hover:bg-gray-50 cursor-pointer"
+                    onClick={() => handleOpenInvoiceDetail(invoice)}
+                  >
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-[#333333]">
+                      {invoice.id}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        <div className="h-10 w-10 rounded-full overflow-hidden mr-3">
+                          <Avatar 
+                            name={invoice.clientName}
+                            variant="beam"
+                            colors={invoice.avatarColors}
+                            size={40}
+                          />
+                        </div>
+                        <div>
+                          <div className="text-sm font-medium text-[#333333]">{invoice.client}</div>
+                          <div className="text-xs text-[#707070]">{invoice.clientEmail}</div>
+                        </div>
                       </div>
-                      <div>
-                        <div className="text-sm font-medium text-[#333333]">{invoice.client}</div>
-                        <div className="text-xs text-[#707070]">{invoice.clientEmail}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-[#333333]">
-                    {invoice.project}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-[#333333]">
-                    {invoice.amount}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">
-                    {invoice.issueDate}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">
-                    {invoice.dueDate}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <StatusBadge status={invoice.status} />
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <button className="text-gray-400 hover:text-gray-600">
-                      <span className="text-xl leading-none">⋯</span>
-                    </button>
-                  </td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
-      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-[#333333]">
+                      {invoice.project}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-[#333333]">
+                      {invoice.amount}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">
+                      {invoice.issueDate}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">
+                      {invoice.dueDate}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <StatusBadge status={invoice.status} />
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <button className="text-gray-400 hover:text-gray-600">
+                        <span className="text-xl leading-none">⋯</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        /* Empty State */
+        <div className="bg-white border border-[#DDDDDD] rounded-lg p-12">
+          <div className="flex flex-col items-center text-center max-w-md mx-auto">
+            <div className="w-16 h-16 bg-[#F9F9F9] rounded-full flex items-center justify-center mb-6 border border-[#DDDDDD]">
+              <FileText className="h-8 w-8 text-[#707070]" />
+            </div>
+            <h3 className="text-xl font-semibold text-[#333333] mb-3">
+              No invoices yet
+            </h3>
+            <p className="text-[#707070] mb-6 leading-relaxed">
+              You haven't created any invoices yet. Start by creating your first invoice to manage your client billing.
+            </p>
+            <Button variant="default" className="flex items-center gap-2">
+              <Plus className="h-4 w-4" />
+              Create Your First Invoice
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Invoice Details Slide Panel */}
       <div 
