@@ -15,6 +15,7 @@ import type {
 } from "convex/server";
 import type * as agencies from "../agencies.js";
 import type * as clientInvitations from "../clientInvitations.js";
+import type * as invoices from "../invoices.js";
 import type * as projectAssignments from "../projectAssignments.js";
 import type * as projects from "../projects.js";
 import type * as taskComments from "../taskComments.js";
@@ -33,6 +34,7 @@ import type * as users from "../users.js";
 declare const fullApi: ApiFromModules<{
   agencies: typeof agencies;
   clientInvitations: typeof clientInvitations;
+  invoices: typeof invoices;
   projectAssignments: typeof projectAssignments;
   projects: typeof projects;
   taskComments: typeof taskComments;

@@ -220,4 +220,90 @@ export default defineSchema({
     .index("by_task", ["taskId"])
     .index("by_author", ["authorId"])
     .index("by_parent", ["parentCommentId"]),
+
+  // Invoice Management Tables
+  invoices: defineTable({
+    number: v.string(), // Auto-generated: INV-YYYY-NNNN
+    clientId: v.string(), // Reference to users table (client)
+    projectId: v.optional(v.id("projects")), // Optional project link
+    createdBy: v.string(), // Creator user ID (freelancer, agency_owner, agency_member)
+    agencyId: v.optional(v.string()), // For agency invoices
+    
+    // Invoice status and dates
+    status: v.union(
+      v.literal("draft"),
+      v.literal("sent"), 
+      v.literal("paid"),
+      v.literal("overdue"),
+      v.literal("canceled")
+    ),
+    issueDate: v.number(), // Timestamp
+    dueDate: v.number(), // Timestamp
+    paidDate: v.optional(v.number()), // When payment was received
+    
+    // Financial details
+    subtotal: v.number(),
+    taxRate: v.optional(v.number()), // Percentage (e.g., 10 for 10%)
+    taxAmount: v.optional(v.number()),
+    discount: v.optional(v.number()),
+    total: v.number(),
+    currency: v.string(), // ISO currency code (USD, EUR, etc.)
+    
+    // Additional information
+    notes: v.optional(v.string()),
+    termsAndConditions: v.optional(v.string()),
+    
+    // Timestamps
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_client", ["clientId"])
+    .index("by_creator", ["createdBy"])
+    .index("by_agency", ["agencyId"])
+    .index("by_project", ["projectId"])
+    .index("by_status", ["status"])
+    .index("by_due_date", ["dueDate"]),
+
+  invoiceItems: defineTable({
+    invoiceId: v.id("invoices"),
+    description: v.string(),
+    quantity: v.number(),
+    unitPrice: v.number(),
+    totalAmount: v.number(), // quantity * unitPrice
+    
+    // Optional project/task linking
+    projectId: v.optional(v.id("projects")),
+    taskId: v.optional(v.id("tasks")),
+    
+    // Display order
+    order: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_invoice", ["invoiceId"])
+    .index("by_project", ["projectId"])
+    .index("by_task", ["taskId"]),
+
+  invoicePayments: defineTable({
+    invoiceId: v.id("invoices"),
+    amount: v.number(),
+    paymentDate: v.number(),
+    paymentMethod: v.string(), // "stripe", "paypal", "bank_transfer", "check"
+    transactionId: v.optional(v.string()), // External payment ID
+    status: v.union(
+      v.literal("pending"),
+      v.literal("completed"), 
+      v.literal("failed"),
+      v.literal("refunded")
+    ),
+    
+    // Payment processor references
+    stripePaymentIntentId: v.optional(v.string()),
+    paypalOrderId: v.optional(v.string()),
+    
+    // Timestamps
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_invoice", ["invoiceId"])
+    .index("by_status", ["status"]),
 });
