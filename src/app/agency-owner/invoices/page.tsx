@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useMemo } from 'react';
 import { useQuery } from "convex/react";
+import { useUser } from "@clerk/nextjs";
 import { api } from "../../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { 
@@ -166,9 +167,13 @@ const formatCurrency = (amount: number) => {
 
 export default function InvoicesPage() {
   const [filter, setFilter] = useState<Status>("All");
+  const { user } = useUser();
   
-  // Get real invoice data from Convex (for now use getAllInvoices, later implement user-specific)
-  const convexInvoices = useQuery(api.invoices.getAllInvoices);
+  // Get user-specific invoice data from Convex
+  const convexInvoices = useQuery(
+    api.invoices.getInvoicesForUser, 
+    user?.id ? { userId: user.id } : "skip"
+  );
   const isLoading = convexInvoices === undefined;
   
   // Transform Convex data to match existing interface structure

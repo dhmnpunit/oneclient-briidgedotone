@@ -1,5 +1,25 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
+import { ConvexError } from "convex/values";
+
+// Helper function to get current user from auth context
+async function getCurrentUser(ctx: any) {
+  const identity = await ctx.auth.getUserIdentity();
+  if (!identity) {
+    throw new ConvexError("Not authenticated");
+  }
+  
+  const user = await ctx.db
+    .query("users")
+    .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", identity.subject))
+    .first();
+    
+  if (!user) {
+    throw new ConvexError("User not found in database");
+  }
+  
+  return user;
+}
 
 // Basic query functions
 export const getInvoicesForUser = query({
@@ -76,6 +96,9 @@ export const createInvoice = mutation({
     notes: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    // Get current user from auth context
+    const currentUser = await getCurrentUser(ctx);
+    
     // Calculate totals
     const subtotal = args.items.reduce((sum, item) => 
       sum + (item.quantity * item.unitPrice), 0);
@@ -92,8 +115,8 @@ export const createInvoice = mutation({
       number: invoiceNumber,
       clientId: args.clientId,
       projectId: args.projectId,
-      createdBy: "temp-user-id", // TODO: Get from auth context
-      agencyId: undefined, // TODO: Get from user context
+      createdBy: currentUser.clerkId,
+      agencyId: currentUser.agencyId,
       status: "draft",
       issueDate: now,
       dueDate: args.dueDate,

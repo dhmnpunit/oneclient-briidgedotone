@@ -1,10 +1,13 @@
 "use client";
 
 import { useQuery, useMutation } from "convex/react";
+import { useUser } from "@clerk/nextjs";
 import { api } from "../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 
 export default function TestInvoicePage() {
+  const { user, isLoaded } = useUser();
+  
   // Test basic connectivity
   const schemaTest = useQuery(api.invoices.testInvoiceSchema);
   
@@ -13,6 +16,20 @@ export default function TestInvoicePage() {
   
   // Test invoice listing (get all invoices for testing)
   const allInvoices = useQuery(api.invoices.getAllInvoices);
+  
+  // Show login prompt if not authenticated
+  if (!isLoaded) {
+    return <div className="p-6">Loading...</div>;
+  }
+  
+  if (!user) {
+    return (
+      <div className="p-6">
+        <h1 className="text-2xl font-bold">Invoice System Test</h1>
+        <p className="mt-4">Please sign in to test the invoice system.</p>
+      </div>
+    );
+  }
 
   const handleCreateTestInvoice = async () => {
     try {
