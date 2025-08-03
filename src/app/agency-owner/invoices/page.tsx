@@ -24,6 +24,7 @@ import {
 import Avatar from "boring-avatars";
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
+import InvoiceCreationPanel from './InvoiceCreationPanel';
 
 // Invoice status types for filtering
 type Status = "All" | "Paid" | "Pending" | "Overdue";
@@ -211,6 +212,7 @@ export default function InvoicesPage() {
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+  const [invoiceCreationPanelOpen, setInvoiceCreationPanelOpen] = useState(false);
   const pdfPreviewRef = useRef<HTMLDivElement>(null);
 
   // Calculate totals for stat cards
@@ -459,7 +461,7 @@ export default function InvoicesPage() {
               </div>
             )}
           </div>
-          <Button onClick={() => {}} variant="default" className="flex items-center gap-1.5">
+          <Button onClick={() => setInvoiceCreationPanelOpen(true)} variant="default" className="flex items-center gap-1.5">
             <Plus className="h-4 w-4" /> New Invoice
           </Button>
           <Button onClick={downloadInvoicesCSV} variant="outline" className="flex items-center gap-1.5">
@@ -587,7 +589,7 @@ export default function InvoicesPage() {
             <p className="text-[#707070] mb-6 leading-relaxed">
               You haven't created any invoices yet. Start by creating your first invoice to manage your client billing.
             </p>
-            <Button variant="default" className="flex items-center gap-2">
+            <Button variant="default" className="flex items-center gap-2" onClick={() => setInvoiceCreationPanelOpen(true)}>
               <Plus className="h-4 w-4" />
               Create Your First Invoice
             </Button>
@@ -948,6 +950,12 @@ export default function InvoicesPage() {
           </div>
         </div>
       )}
+
+      {/* Invoice Creation Panel */}
+      <InvoiceCreationPanel
+        isOpen={invoiceCreationPanelOpen}
+        onClose={() => setInvoiceCreationPanelOpen(false)}
+      />
 
       {/* Overlay for slide panel */}
       {invoiceDetailPanelOpen && !previewModalOpen && (
