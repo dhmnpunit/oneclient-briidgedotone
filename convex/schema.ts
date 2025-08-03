@@ -306,4 +306,51 @@ export default defineSchema({
   })
     .index("by_invoice", ["invoiceId"])
     .index("by_status", ["status"]),
+
+  // Messaging System Tables
+  conversations: defineTable({
+    type: v.union(
+      v.literal("direct"),       // 1-on-1 conversation
+      v.literal("project_group") // Project team + client group
+    ),
+    participants: v.array(v.string()), // Array of user IDs (clerk IDs)
+    projectId: v.optional(v.id("projects")), // For project groups
+    createdBy: v.string(), // User ID who created conversation
+    
+    // Conversation metadata
+    lastMessage: v.optional(v.string()),
+    lastMessageAt: v.optional(v.number()),
+    
+    // Timestamps
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_participant", ["participants"])
+    .index("by_project", ["projectId"])
+    .index("by_created_by", ["createdBy"])
+    .index("by_last_message", ["lastMessageAt"]),
+
+  messages: defineTable({
+    conversationId: v.id("conversations"),
+    senderId: v.string(), // User ID (clerk ID)
+    content: v.string(),
+    timestamp: v.number(),
+    
+    // Optional features
+    editedAt: v.optional(v.number()),
+    isDeleted: v.boolean(),
+  })
+    .index("by_conversation", ["conversationId"])
+    .index("by_sender", ["senderId"])
+    .index("by_timestamp", ["timestamp"])
+    .index("by_conversation_time", ["conversationId", "timestamp"]),
+
+  messageReads: defineTable({
+    messageId: v.id("messages"),
+    userId: v.string(), // User ID who read the message
+    readAt: v.number(),
+  })
+    .index("by_message", ["messageId"])
+    .index("by_user", ["userId"])
+    .index("by_message_user", ["messageId", "userId"]),
 });
