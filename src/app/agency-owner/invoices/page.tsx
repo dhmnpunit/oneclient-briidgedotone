@@ -254,11 +254,16 @@ export default function InvoicesPage() {
   const [invoiceCreationPanelOpen, setInvoiceCreationPanelOpen] = useState(false);
   const pdfPreviewRef = useRef<HTMLDivElement>(null);
 
-  // Calculate totals for stat cards
+  // Helper function to parse currency amount back to number
+  const parseAmount = (amountString: string) => {
+    return parseFloat(amountString.replace(/[$,]/g, ''));
+  };
+
+  // Calculate totals for stat cards using actual invoice amounts
   const totalInvoiced = useMemo(() => {
     return formatCurrency(
       localInvoicesData.reduce((sum, invoice) => {
-        return sum + calculateTotal(invoice.items);
+        return sum + parseAmount(invoice.amount);
       }, 0)
     );
   }, [localInvoicesData]);
@@ -268,7 +273,7 @@ export default function InvoicesPage() {
       localInvoicesData
         .filter(invoice => invoice.status === 'paid')
         .reduce((sum, invoice) => {
-          return sum + calculateTotal(invoice.items);
+          return sum + parseAmount(invoice.amount);
         }, 0)
     );
   }, [localInvoicesData]);
@@ -278,7 +283,7 @@ export default function InvoicesPage() {
       localInvoicesData
         .filter(invoice => invoice.status === 'pending')
         .reduce((sum, invoice) => {
-          return sum + calculateTotal(invoice.items);
+          return sum + parseAmount(invoice.amount);
         }, 0)
     );
   }, [localInvoicesData]);
@@ -288,7 +293,7 @@ export default function InvoicesPage() {
       localInvoicesData
         .filter(invoice => invoice.status === 'overdue')
         .reduce((sum, invoice) => {
-          return sum + calculateTotal(invoice.items);
+          return sum + parseAmount(invoice.amount);
         }, 0)
     );
   }, [localInvoicesData]);
