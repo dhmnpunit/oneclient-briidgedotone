@@ -51,6 +51,11 @@ export const getConversationsForUser = query({
           .collect();
         
         let unreadCount = 0;
+        let lastMessageReadStatus = null;
+        
+        // Get the last message if any
+        const lastMessage = messages[messages.length - 1];
+        
         for (const message of messages) {
           if (message.senderId !== user.clerkId) {
             const readRecord = await ctx.db
@@ -66,7 +71,25 @@ export const getConversationsForUser = query({
           }
         }
         
-        return { ...conv, unreadCount };
+        // Check read status of last message if it's from current user
+        if (lastMessage && lastMessage.senderId === user.clerkId) {
+          const otherParticipants = conv.participants.filter(p => p !== user.clerkId);
+          const readByAll = await Promise.all(
+            otherParticipants.map(async (participantId) => {
+              const readRecord = await ctx.db
+                .query("messageReads")
+                .withIndex("by_message_user", (q: any) => 
+                  q.eq("messageId", lastMessage._id).eq("userId", participantId)
+                )
+                .first();
+              return !!readRecord;
+            })
+          );
+          
+          lastMessageReadStatus = readByAll.every(read => read) ? 'read' : 'sent';
+        }
+        
+        return { ...conv, unreadCount, lastMessageReadStatus };
       })
     );
     
@@ -96,7 +119,40 @@ export const getMessagesForConversation = query({
       .order("asc")
       .collect();
     
-    return messages;
+    // Add read status to messages
+    const messagesWithReadStatus = await Promise.all(
+      messages.map(async (message) => {
+        // For own messages, check if read by others
+        if (message.senderId === user.clerkId) {
+          // Get other participants
+          const otherParticipants = conversation.participants.filter(p => p !== user.clerkId);
+          
+          // Check if all others have read it
+          const readByAll = await Promise.all(
+            otherParticipants.map(async (participantId) => {
+              const readRecord = await ctx.db
+                .query("messageReads")
+                .withIndex("by_message_user", (q: any) => 
+                  q.eq("messageId", message._id).eq("userId", participantId)
+                )
+                .first();
+              return !!readRecord;
+            })
+          );
+          
+          const allRead = readByAll.every(read => read);
+          return { 
+            ...message, 
+            readStatus: allRead ? 'read' : 'sent' 
+          };
+        } else {
+          // For others' messages, just return as is
+          return { ...message, readStatus: 'read' };
+        }
+      })
+    );
+    
+    return messagesWithReadStatus;
   },
 });
 

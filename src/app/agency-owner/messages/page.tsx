@@ -53,6 +53,7 @@ interface Conversation {
   unreadCount: number;
   isActive: boolean;
   messages: Message[];
+  lastMessageReadStatus?: 'read' | 'sent' | null;
 }
 
 // Generate avatar URL for team members using DiceBear with micah style
@@ -136,7 +137,8 @@ export default function MessagesPage() {
       timestamp: new Date(conv.lastMessageAt || conv.createdAt).toISOString(),
       unreadCount: conv.unreadCount || 0, // Use unread count from backend
       isActive: false,
-      messages: [] // Messages loaded separately
+      messages: [], // Messages loaded separately
+      lastMessageReadStatus: conv.lastMessageReadStatus // Add read status for last message
     };
   });
 
@@ -153,7 +155,7 @@ export default function MessagesPage() {
     content: msg.content,
     timestamp: new Date(msg.timestamp).toISOString(),
     isOwn: msg.senderId === user?.id,
-    readStatus: 'read' as const
+    readStatus: msg.readStatus || (msg.senderId === user?.id ? 'sent' : 'read')
   }));
 
   // Update active conversation with formatted messages
@@ -230,10 +232,10 @@ export default function MessagesPage() {
   const getReadStatusIcon = (status?: 'read' | 'delivered' | 'sent') => {
     if (!status) return null;
     return (
-      <div className="text-xs text-gray-500">
+      <div className="text-xs">
         {status === 'read' && <div className="text-blue-500">✓✓</div>}
-        {status === 'delivered' && <div>✓✓</div>}
-        {status === 'sent' && <div>✓</div>}
+        {status === 'delivered' && <div className="text-gray-500">✓✓</div>}
+        {status === 'sent' && <div className="text-gray-400">✓</div>}
       </div>
     );
   };
@@ -324,8 +326,13 @@ export default function MessagesPage() {
                         </div>
                       </div>
                       <div className="flex items-center justify-between">
-                        <div className="text-sm text-gray-500 truncate">
+                        <div className="text-sm text-gray-500 truncate flex items-center gap-1">
                           {conversation.lastMessage}
+                          {conversation.lastMessageReadStatus && (
+                            <div className="ml-1">
+                              {getReadStatusIcon(conversation.lastMessageReadStatus)}
+                            </div>
+                          )}
                         </div>
                         {conversation.unreadCount > 0 && (
                           <Badge variant="default" className="ml-2 h-5 w-5 p-0 flex items-center justify-center rounded-full">
