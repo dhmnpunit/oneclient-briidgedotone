@@ -38,7 +38,39 @@ export const getConversationsForUser = query({
       conv.participants.includes(user.clerkId)
     );
     
-    return userConversations;
+    // Add unread counts to conversations
+    const conversationsWithUnread = await Promise.all(
+      userConversations.map(async (conv) => {
+        // Get unread count for this conversation
+        const messages = await ctx.db
+          .query("messages")
+          .withIndex("by_conversation", (q: any) => 
+            q.eq("conversationId", conv._id)
+          )
+          .filter((q: any) => q.eq(q.field("isDeleted"), false))
+          .collect();
+        
+        let unreadCount = 0;
+        for (const message of messages) {
+          if (message.senderId !== user.clerkId) {
+            const readRecord = await ctx.db
+              .query("messageReads")
+              .withIndex("by_message_user", (q: any) => 
+                q.eq("messageId", message._id).eq("userId", user.clerkId)
+              )
+              .first();
+            
+            if (!readRecord) {
+              unreadCount++;
+            }
+          }
+        }
+        
+        return { ...conv, unreadCount };
+      })
+    );
+    
+    return conversationsWithUnread;
   },
 });
 
@@ -170,5 +202,90 @@ export const getUsersByClerkIds = query({
     );
     
     return users.filter(Boolean);
+  },
+});
+
+// Get unread message count for a conversation
+export const getUnreadCount = query({
+  args: { conversationId: v.id("conversations") },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    
+    // Get all messages in the conversation
+    const messages = await ctx.db
+      .query("messages")
+      .withIndex("by_conversation", (q: any) => 
+        q.eq("conversationId", args.conversationId)
+      )
+      .filter((q: any) => q.eq(q.field("isDeleted"), false))
+      .collect();
+    
+    // Count messages not sent by current user and not read
+    let unreadCount = 0;
+    for (const message of messages) {
+      if (message.senderId !== user.clerkId) {
+        // Check if message is read by current user
+        const readRecord = await ctx.db
+          .query("messageReads")
+          .withIndex("by_message_user", (q: any) => 
+            q.eq("messageId", message._id).eq("userId", user.clerkId)
+          )
+          .first();
+        
+        if (!readRecord) {
+          unreadCount++;
+        }
+      }
+    }
+    
+    return unreadCount;
+  },
+});
+
+// Mark messages as read
+export const markMessagesAsRead = mutation({
+  args: { conversationId: v.id("conversations") },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    
+    // Check if user has access to this conversation
+    const conversation = await ctx.db.get(args.conversationId);
+    if (!conversation || !conversation.participants.includes(user.clerkId)) {
+      throw new ConvexError("Access denied");
+    }
+    
+    // Get all unread messages in the conversation
+    const messages = await ctx.db
+      .query("messages")
+      .withIndex("by_conversation", (q: any) => 
+        q.eq("conversationId", args.conversationId)
+      )
+      .filter((q: any) => q.eq(q.field("isDeleted"), false))
+      .collect();
+    
+    const now = Date.now();
+    
+    // Mark each message as read if not already
+    for (const message of messages) {
+      if (message.senderId !== user.clerkId) {
+        // Check if already read
+        const existingRead = await ctx.db
+          .query("messageReads")
+          .withIndex("by_message_user", (q: any) => 
+            q.eq("messageId", message._id).eq("userId", user.clerkId)
+          )
+          .first();
+        
+        if (!existingRead) {
+          await ctx.db.insert("messageReads", {
+            messageId: message._id,
+            userId: user.clerkId,
+            readAt: now,
+          });
+        }
+      }
+    }
+    
+    return { success: true };
   },
 });

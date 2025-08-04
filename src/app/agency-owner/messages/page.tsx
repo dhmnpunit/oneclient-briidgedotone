@@ -88,6 +88,7 @@ export default function MessagesPage() {
   // Get real conversations from database
   const conversations = useQuery(api.messages.getConversationsForUser) || [];
   const sendMessageMutation = useMutation(api.messages.sendMessage);
+  const markAsReadMutation = useMutation(api.messages.markMessagesAsRead);
   
   // Get all unique participant IDs from conversations
   const participantIds = React.useMemo(() => {
@@ -133,7 +134,7 @@ export default function MessagesPage() {
       avatarColors: contactType === 'client' ? getClientAvatarColors(contactName) : undefined,
       lastMessage: conv.lastMessage || 'No messages yet',
       timestamp: new Date(conv.lastMessageAt || conv.createdAt).toISOString(),
-      unreadCount: 0, // Will implement read tracking later
+      unreadCount: conv.unreadCount || 0, // Use unread count from backend
       isActive: false,
       messages: [] // Messages loaded separately
     };
@@ -198,9 +199,16 @@ export default function MessagesPage() {
   });
 
   // Select a conversation
-  const selectConversation = (conversation: Conversation) => {
+  const selectConversation = async (conversation: Conversation) => {
     setActiveConversation(conversation);
-    // TODO: Mark messages as read in database
+    // Mark messages as read in database
+    if (markAsReadMutation) {
+      try {
+        await markAsReadMutation({ conversationId: conversation.id as Id<"conversations"> });
+      } catch (error) {
+        console.error("Failed to mark messages as read:", error);
+      }
+    }
   };
 
   // Send a message
