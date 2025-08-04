@@ -27,14 +27,18 @@ export const getConversationsForUser = query({
   handler: async (ctx) => {
     const user = await getCurrentUser(ctx);
     
-    // Get conversations where user is a participant
-    const conversations = await ctx.db
+    // Get all conversations and filter by participant
+    const allConversations = await ctx.db
       .query("conversations")
-      .filter((q: any) => q.field("participants").includes(user.clerkId))
       .order("desc")
       .collect();
     
-    return conversations;
+    // Filter conversations where user is a participant
+    const userConversations = allConversations.filter(conv => 
+      conv.participants.includes(user.clerkId)
+    );
+    
+    return userConversations;
   },
 });
 
@@ -110,16 +114,15 @@ export const createDirectConversation = mutation({
     const user = await getCurrentUser(ctx);
     
     // Check if conversation already exists between these users
-    const existingConversation = await ctx.db
+    const allConversations = await ctx.db
       .query("conversations")
-      .filter((q: any) => 
-        q.and(
-          q.eq(q.field("type"), "direct"),
-          q.field("participants").includes(user.clerkId),
-          q.field("participants").includes(args.participantId)
-        )
-      )
-      .first();
+      .filter((q: any) => q.eq(q.field("type"), "direct"))
+      .collect();
+    
+    const existingConversation = allConversations.find(conv => 
+      conv.participants.includes(user.clerkId) && 
+      conv.participants.includes(args.participantId)
+    );
     
     if (existingConversation) {
       return existingConversation._id;
@@ -136,5 +139,36 @@ export const createDirectConversation = mutation({
     });
     
     return conversationId;
+  },
+});
+
+// Get user details by clerk ID
+export const getUserByClerkId = query({
+  args: { clerkId: v.string() },
+  handler: async (ctx, args) => {
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", args.clerkId))
+      .first();
+    
+    return user;
+  },
+});
+
+// Get multiple users by clerk IDs
+export const getUsersByClerkIds = query({
+  args: { clerkIds: v.array(v.string()) },
+  handler: async (ctx, args) => {
+    const users = await Promise.all(
+      args.clerkIds.map(async (clerkId) => {
+        const user = await ctx.db
+          .query("users")
+          .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", clerkId))
+          .first();
+        return user;
+      })
+    );
+    
+    return users.filter(Boolean);
   },
 });

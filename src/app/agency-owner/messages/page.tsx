@@ -18,9 +18,12 @@ import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { mockAgencyMembers, mockClients } from '@/lib/mock-data';
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import BoringAvatar from "boring-avatars";
+import { useQuery, useMutation } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
+import { useUser } from '@clerk/nextjs';
+import { Id } from '../../../../convex/_generated/dataModel';
 
 // Define message interface
 interface Message {
@@ -36,17 +39,6 @@ interface Message {
   }[];
 }
 
-// Define contact interface that can be either team member or client
-interface Contact {
-  id: string;
-  name: string;
-  email: string;
-  avatar: string;
-  type: 'team' | 'client';
-  role?: string;
-  company?: string;
-  avatarColors?: string[];
-}
 
 // Define conversation interface
 interface Conversation {
@@ -87,87 +79,88 @@ const getClientAvatarColors = (name: string) => {
 };
 
 export default function MessagesPage() {
-  // Create contacts list from team members and clients
-  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const { user } = useUser();
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [newMessage, setNewMessage] = useState("");
   const [activeTab, setActiveTab] = useState("all");
 
-  // Initialize contacts and conversations from mock data
-  useEffect(() => {
-    // Create contacts from team members
-    const teamContacts: Contact[] = mockAgencyMembers.map(member => ({
-      id: member.id,
-      name: member.name,
-      email: member.email,
-      avatar: getTeamMemberAvatar(member.name),
-      type: 'team',
-      role: member.role
-    }));
+  // Get real conversations from database
+  const conversations = useQuery(api.messages.getConversationsForUser) || [];
+  const sendMessageMutation = useMutation(api.messages.sendMessage);
+  
+  // Get all unique participant IDs from conversations
+  const participantIds = React.useMemo(() => {
+    const ids = new Set<string>();
+    conversations.forEach(conv => {
+      conv.participants.forEach((p: string) => {
+        if (p !== user?.id) ids.add(p);
+      });
+    });
+    return Array.from(ids);
+  }, [conversations, user?.id]);
+  
+  // Get user details for all participants
+  const participantUsers = useQuery(
+    api.messages.getUsersByClerkIds,
+    participantIds.length > 0 ? { clerkIds: participantIds } : "skip"
+  ) || [];
 
-    // Create contacts from clients
-    const clientContacts: Contact[] = mockClients.map(client => ({
-      id: client.id,
-      name: client.name,
-      email: client.email,
-      avatar: '', // We'll render Boring Avatars directly in the component
-      type: 'client',
-      company: client.company,
-      avatarColors: getClientAvatarColors(client.name) // Add colors for Boring Avatar
-    }));
+  // Get messages for active conversation
+  const activeMessages = useQuery(
+    api.messages.getMessagesForConversation,
+    activeConversation ? { conversationId: activeConversation.id as Id<"conversations"> } : "skip"
+  ) || [];
 
-    // Combine all contacts
-    const allContacts = [...teamContacts, ...clientContacts];
+  // Convert database conversations to UI format
+  const formattedConversations: Conversation[] = conversations.map((conv) => {
+    // Find the other participant (not current user)
+    const otherParticipantId = conv.participants.find((p: string) => p !== user?.id);
     
-    // Create sample conversations for demo purposes
-    const sampleConversations: Conversation[] = allContacts.map((contact, index) => ({
-      id: `conv-${contact.type}-${contact.id}`,
-      contactId: contact.id,
-      contactName: contact.name,
-      contactType: contact.type,
-      avatarSrc: contact.avatar,
-      avatarColors: contact.avatarColors, // Add color palette for rendering Boring Avatars
-      lastMessage: contact.type === 'team' 
-        ? "Latest project update looks great!" 
-        : "Thanks for the quick response.",
-      timestamp: new Date(Date.now() - index * 3600000).toISOString(),
-      unreadCount: index % 3 === 0 ? 1 : 0,
-      isActive: index === 0,
-      messages: [
-        {
-          id: `msg-${index}-1`,
-          content: contact.type === 'team' 
-            ? `Hi, let's discuss the latest updates for ${contact.role === 'designer' ? 'the design' : 'development'}.` 
-            : `Hello, I wanted to check in about your project with ${contact.company}.`,
-          timestamp: new Date(Date.now() - index * 3600000 - 3600000).toISOString(),
-          isOwn: true,
-          readStatus: 'read'
-        },
-        {
-          id: `msg-${index}-2`,
-          content: contact.type === 'team' 
-            ? "Sure thing! I have some progress to share." 
-            : "Thanks for checking in. We're really happy with the progress.",
-          timestamp: new Date(Date.now() - index * 3600000 - 1800000).toISOString(),
-          isOwn: false
-        },
-        {
-          id: `msg-${index}-3`,
-          content: contact.type === 'team' 
-            ? "Latest project update looks great!" 
-            : "Thanks for the quick response.",
-          timestamp: new Date(Date.now() - index * 3600000).toISOString(),
-          isOwn: index % 2 === 0
-        }
-      ]
-    }));
+    // Find the participant user from our loaded users
+    const participantUser = participantUsers.find(u => u?.clerkId === otherParticipantId);
+    
+    // Determine contact type based on user role
+    const contactType = participantUser?.businessRole === 'client' ? 'client' : 'team';
+    const contactName = participantUser?.name || participantUser?.email || 'Unknown User';
+    
+    return {
+      id: conv._id,
+      contactId: otherParticipantId || '',
+      contactName,
+      contactType: contactType as 'team' | 'client',
+      avatarSrc: contactType === 'team' ? getTeamMemberAvatar(contactName) : '',
+      avatarColors: contactType === 'client' ? getClientAvatarColors(contactName) : undefined,
+      lastMessage: conv.lastMessage || 'No messages yet',
+      timestamp: new Date(conv.lastMessageAt || conv.createdAt).toISOString(),
+      unreadCount: 0, // Will implement read tracking later
+      isActive: false,
+      messages: [] // Messages loaded separately
+    };
+  });
 
-    setConversations(sampleConversations);
-    if (sampleConversations.length > 0) {
-      setActiveConversation(sampleConversations[0]);
+  // Initialize with first conversation if available
+  useEffect(() => {
+    if (formattedConversations.length > 0 && !activeConversation) {
+      setActiveConversation(formattedConversations[0]);
     }
-  }, []);
+  }, [formattedConversations.length]);
+
+  // Convert database messages to UI format
+  const formattedMessages: Message[] = activeMessages.map((msg) => ({
+    id: msg._id,
+    content: msg.content,
+    timestamp: new Date(msg.timestamp).toISOString(),
+    isOwn: msg.senderId === user?.id,
+    readStatus: 'read' as const
+  }));
+
+  // Update active conversation with formatted messages
+  useEffect(() => {
+    if (activeConversation && formattedMessages.length > 0) {
+      setActiveConversation(prev => prev ? { ...prev, messages: formattedMessages } : null);
+    }
+  }, [formattedMessages.length, activeConversation?.id]);
 
   // Format timestamp
   const formatTimestamp = (timestamp: string) => {
@@ -191,7 +184,7 @@ export default function MessagesPage() {
   };
 
   // Filter conversations by search term
-  const filteredConversations = conversations.filter(conversation => {
+  const filteredConversations = formattedConversations.filter(conversation => {
     if (searchTerm.trim() === "") return true;
     return conversation.contactName.toLowerCase().includes(searchTerm.toLowerCase());
   });
@@ -207,46 +200,22 @@ export default function MessagesPage() {
   // Select a conversation
   const selectConversation = (conversation: Conversation) => {
     setActiveConversation(conversation);
-    
-    // Mark messages as read
-    setConversations(prev => 
-      prev.map(conv => 
-        conv.id === conversation.id 
-          ? { ...conv, unreadCount: 0 } 
-          : conv
-      )
-    );
+    // TODO: Mark messages as read in database
   };
 
   // Send a message
-  const sendMessage = () => {
-    if (!activeConversation || newMessage.trim() === "") return;
+  const handleSendMessage = async () => {
+    if (!activeConversation || newMessage.trim() === "" || !sendMessageMutation) return;
 
-    const newMsg: Message = {
-      id: `msg-${Date.now()}`,
-      content: newMessage,
-      timestamp: new Date().toISOString(),
-      isOwn: true,
-      readStatus: 'sent',
-    };
-
-    // Update active conversation
-    const updatedConversation = {
-      ...activeConversation,
-      lastMessage: newMessage,
-      timestamp: new Date().toISOString(),
-      messages: [...activeConversation.messages, newMsg]
-    };
-
-    // Update conversations list
-    setConversations(prev => 
-      prev.map(conv => 
-        conv.id === activeConversation.id ? updatedConversation : conv
-      )
-    );
-
-    setActiveConversation(updatedConversation);
-    setNewMessage("");
+    try {
+      await sendMessageMutation({
+        conversationId: activeConversation.id as Id<"conversations">,
+        content: newMessage.trim(),
+      });
+      setNewMessage("");
+    } catch (error) {
+      console.error("Failed to send message:", error);
+    }
   };
 
   // Get read status icon
@@ -358,8 +327,8 @@ export default function MessagesPage() {
                       </div>
                       <div className="text-xs text-gray-400">
                         {conversation.contactType === 'team' 
-                          ? `Team • ${mockAgencyMembers.find(m => m.id === conversation.contactId)?.role || 'Member'}`
-                          : `Client • ${mockClients.find(c => c.id === conversation.contactId)?.company || 'Company'}`
+                          ? `Team • ${participantUsers.find(u => u?.clerkId === conversation.contactId)?.businessRole || 'Member'}`
+                          : `Client • ${participantUsers.find(u => u?.clerkId === conversation.contactId)?.agencyId || 'Company'}`
                         }
                       </div>
                     </div>
@@ -404,8 +373,8 @@ export default function MessagesPage() {
                   </div>
                   <div className="text-xs text-gray-500">
                     {activeConversation.contactType === 'team' 
-                      ? `${mockAgencyMembers.find(m => m.id === activeConversation.contactId)?.role || 'Team Member'}`
-                      : `${mockClients.find(c => c.id === activeConversation.contactId)?.company || 'Company'}`
+                      ? `${participantUsers.find(u => u?.clerkId === activeConversation.contactId)?.businessRole || 'Team Member'}`
+                      : `${participantUsers.find(u => u?.clerkId === activeConversation.contactId)?.agencyId || 'Company'}`
                     }
                   </div>
                 </div>
@@ -488,13 +457,13 @@ export default function MessagesPage() {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
-                      sendMessage();
+                      handleSendMessage();
                     }
                   }}
                 />
                 <Button 
                   size="icon" 
-                  onClick={sendMessage}
+                  onClick={handleSendMessage}
                   disabled={newMessage.trim() === ""}
                 >
                   <Send className="h-5 w-5" />
