@@ -45,7 +45,7 @@ interface Conversation {
   id: string;
   contactId: string;
   contactName: string;
-  contactType: 'team' | 'client';
+  contactType: string;
   avatarSrc: string;
   avatarColors?: string[];
   lastMessage: string;
@@ -77,6 +77,22 @@ const getClientAvatarColors = (name: string) => {
   const hash = name.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
   const paletteIndex = hash % avatarColorPalettes.length;
   return avatarColorPalettes[paletteIndex];
+};
+
+// Get role badge info
+const getRoleBadge = (role: string) => {
+  switch (role) {
+    case 'agency_owner':
+      return { label: 'Owner', className: 'bg-purple-50 text-purple-700 border-purple-200' };
+    case 'agency_member':
+      return { label: 'Team', className: 'bg-blue-50 text-blue-700 border-blue-200' };
+    case 'freelancer':
+      return { label: 'Freelancer', className: 'bg-green-50 text-green-700 border-green-200' };
+    case 'client':
+      return { label: 'Client', className: 'bg-orange-50 text-orange-700 border-orange-200' };
+    default:
+      return { label: 'Team', className: 'bg-blue-50 text-blue-700 border-blue-200' };
+  }
 };
 
 export default function MessagesPage() {
@@ -123,15 +139,15 @@ export default function MessagesPage() {
     const participantUser = participantUsers.find(u => u?.clerkId === otherParticipantId);
     
     // Determine contact type based on user role
-    const contactType = participantUser?.businessRole === 'client' ? 'client' : 'team';
+    const contactType = participantUser?.businessRole || 'team';
     const contactName = participantUser?.name || participantUser?.email || 'Unknown User';
     
     return {
       id: conv._id,
       contactId: otherParticipantId || '',
       contactName,
-      contactType: contactType as 'team' | 'client',
-      avatarSrc: contactType === 'team' ? getTeamMemberAvatar(contactName) : '',
+      contactType,
+      avatarSrc: contactType !== 'client' ? getTeamMemberAvatar(contactName) : '',
       avatarColors: contactType === 'client' ? getClientAvatarColors(contactName) : undefined,
       lastMessage: conv.lastMessage || 'No messages yet',
       timestamp: new Date(conv.lastMessageAt || conv.createdAt).toISOString(),
@@ -195,7 +211,7 @@ export default function MessagesPage() {
   // Filter conversations by tab
   const displayedConversations = filteredConversations.filter(conversation => {
     if (activeTab === "all") return true;
-    if (activeTab === "team") return conversation.contactType === 'team';
+    if (activeTab === "team") return conversation.contactType === 'team' || conversation.contactType === 'agency_owner' || conversation.contactType === 'agency_member' || conversation.contactType === 'freelancer';
     if (activeTab === "clients") return conversation.contactType === 'client';
     return true;
   });
@@ -315,11 +331,14 @@ export default function MessagesPage() {
                       <div className="flex justify-between items-start">
                         <div className="font-medium truncate flex items-center gap-1.5">
                           {conversation.contactName}
-                          {conversation.contactType === 'team' ? (
-                            <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200 font-normal py-0 h-5">Team</Badge>
-                          ) : (
-                            <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200 font-normal py-0 h-5">Client</Badge>
-                          )}
+                          {(() => {
+                            const badge = getRoleBadge(conversation.contactType);
+                            return (
+                              <Badge variant="outline" className={`text-xs ${badge.className} font-normal py-0 h-5`}>
+                                {badge.label}
+                              </Badge>
+                            );
+                          })()}
                         </div>
                         <div className="text-xs text-gray-500 whitespace-nowrap">
                           {formatTimestamp(conversation.timestamp)}
@@ -380,11 +399,14 @@ export default function MessagesPage() {
                 <div>
                   <div className="font-medium flex items-center gap-2">
                     {activeConversation.contactName}
-                    {activeConversation.contactType === 'team' ? (
-                      <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200 font-normal">Team</Badge>
-                    ) : (
-                      <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200 font-normal">Client</Badge>
-                    )}
+                    {(() => {
+                      const badge = getRoleBadge(activeConversation.contactType);
+                      return (
+                        <Badge variant="outline" className={`text-xs ${badge.className} font-normal`}>
+                          {badge.label}
+                        </Badge>
+                      );
+                    })()}
                   </div>
                   <div className="text-xs text-gray-500">
                     {activeConversation.contactType === 'team' 

@@ -33,10 +33,54 @@ export const getConversationsForUser = query({
       .order("desc")
       .collect();
     
-    // Filter conversations where user is a participant
-    const userConversations = allConversations.filter(conv => 
-      conv.participants.includes(user.clerkId)
-    );
+    // Filter conversations based on user role
+    let userConversations = [];
+    
+    switch (user.businessRole) {
+      case 'agency_owner':
+        // Agency owners can see all conversations in their agency
+        if (user.agencyId) {
+          // Get all users in the agency
+          const agencyUsers = await ctx.db
+            .query("users")
+            .withIndex("by_agency", (q: any) => q.eq("agencyId", user.agencyId))
+            .collect();
+          const agencyUserIds = agencyUsers.map(u => u.clerkId);
+          
+          // Include conversations where any agency member is a participant
+          userConversations = allConversations.filter(conv => 
+            conv.participants.some(p => agencyUserIds.includes(p))
+          );
+        }
+        break;
+        
+      case 'agency_member':
+        // Agency members see conversations they're part of
+        userConversations = allConversations.filter(conv => 
+          conv.participants.includes(user.clerkId)
+        );
+        break;
+        
+      case 'freelancer':
+        // Freelancers see conversations they're part of
+        userConversations = allConversations.filter(conv => 
+          conv.participants.includes(user.clerkId)
+        );
+        break;
+        
+      case 'client':
+        // Clients only see conversations they're part of
+        userConversations = allConversations.filter(conv => 
+          conv.participants.includes(user.clerkId)
+        );
+        break;
+        
+      default:
+        // Default: only conversations they're part of
+        userConversations = allConversations.filter(conv => 
+          conv.participants.includes(user.clerkId)
+        );
+    }
     
     // Add unread counts to conversations
     const conversationsWithUnread = await Promise.all(
@@ -201,6 +245,15 @@ export const createDirectConversation = mutation({
   handler: async (ctx, args) => {
     const user = await getCurrentUser(ctx);
     
+    // Check if user can create conversation with this participant
+    const handler = getAvailableUsersForConversations.handler;
+    const availableUsers = await handler(ctx, {});
+    const canMessage = availableUsers.some(u => u.clerkId === args.participantId);
+    
+    if (!canMessage && user.businessRole !== 'agency_owner') {
+      throw new ConvexError("You don't have permission to message this user");
+    }
+    
     // Check if conversation already exists between these users
     const allConversations = await ctx.db
       .query("conversations")
@@ -343,5 +396,127 @@ export const markMessagesAsRead = mutation({
     }
     
     return { success: true };
+  },
+});
+
+// Get available users for conversations based on role
+export const getAvailableUsersForConversations = query({
+  args: {},
+  handler: async (ctx) => {
+    const currentUser = await getCurrentUser(ctx);
+    let availableUsers = [];
+    
+    switch (currentUser.businessRole) {
+      case 'agency_owner':
+        // Agency owners can message anyone in their agency and all clients
+        if (currentUser.agencyId) {
+          // Get agency members
+          const agencyMembers = await ctx.db
+            .query("users")
+            .withIndex("by_agency", (q: any) => q.eq("agencyId", currentUser.agencyId))
+            .filter((q: any) => q.neq(q.field("clerkId"), currentUser.clerkId))
+            .collect();
+          
+          // Get clients assigned to the agency
+          const agencyClients = await ctx.db
+            .query("users")
+            .withIndex("by_agency", (q: any) => q.eq("invitedByAgencyId", currentUser.agencyId))
+            .filter((q: any) => q.eq(q.field("businessRole"), "client"))
+            .collect();
+          
+          availableUsers = [...agencyMembers, ...agencyClients];
+        }
+        break;
+        
+      case 'agency_member':
+        // Agency members can message team members and assigned clients
+        if (currentUser.agencyId) {
+          // Get other agency members
+          const teamMembers = await ctx.db
+            .query("users")
+            .withIndex("by_agency", (q: any) => q.eq("agencyId", currentUser.agencyId))
+            .filter((q: any) => q.neq(q.field("clerkId"), currentUser.clerkId))
+            .collect();
+          
+          // Get clients assigned to projects the member is part of
+          const memberProjects = await ctx.db
+            .query("projectAssignments")
+            .withIndex("by_user", (q: any) => q.eq("userId", currentUser.clerkId))
+            .collect();
+          
+          const projectIds = memberProjects.map(p => p.projectId);
+          const projects = await Promise.all(
+            projectIds.map(id => ctx.db.get(id))
+          );
+          
+          const clientIds = [...new Set(projects.filter(Boolean).map(p => p.clientId))];
+          const assignedClients = await Promise.all(
+            clientIds.map(async (clientId) => {
+              const user = await ctx.db
+                .query("users")
+                .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", clientId))
+                .first();
+              return user;
+            })
+          );
+          
+          availableUsers = [...teamMembers, ...assignedClients.filter(Boolean)];
+        }
+        break;
+        
+      case 'freelancer':
+        // Freelancers can message clients from their projects
+        const freelancerProjects = await ctx.db
+          .query("projects")
+          .withIndex("by_owner", (q: any) => q.eq("ownerId", currentUser.clerkId))
+          .collect();
+        
+        const clientIds = [...new Set(freelancerProjects.map(p => p.clientId))];
+        const clients = await Promise.all(
+          clientIds.map(async (clientId) => {
+            const user = await ctx.db
+              .query("users")
+              .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", clientId))
+              .first();
+            return user;
+          })
+        );
+        
+        availableUsers = clients.filter(Boolean);
+        break;
+        
+      case 'client':
+        // Clients can message team members assigned to their projects
+        const clientProjects = await ctx.db
+          .query("projects")
+          .withIndex("by_client", (q: any) => q.eq("clientId", currentUser.clerkId))
+          .collect();
+        
+        const projectIds = clientProjects.map(p => p._id);
+        const assignments = await ctx.db
+          .query("projectAssignments")
+          .collect();
+        
+        const assignedUserIds = [...new Set(
+          assignments
+            .filter(a => projectIds.includes(a.projectId))
+            .map(a => a.userId)
+        )];
+        
+        const assignedUsers = await Promise.all(
+          assignedUserIds.map(async (userId) => {
+            const user = await ctx.db
+              .query("users")
+              .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", userId))
+              .first();
+            return user;
+          })
+        );
+        
+        availableUsers = assignedUsers.filter(Boolean);
+        break;
+    }
+    
+    return availableUsers;
   },
 });
