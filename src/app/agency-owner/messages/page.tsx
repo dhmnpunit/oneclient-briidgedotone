@@ -54,6 +54,7 @@ interface Conversation {
   isActive: boolean;
   messages: Message[];
   lastMessageReadStatus?: 'read' | 'sent' | null;
+  isVirtual?: boolean;
 }
 
 // Generate avatar URL for team members using DiceBear with micah style
@@ -106,6 +107,7 @@ export default function MessagesPage() {
   const conversations = useQuery(api.messages.getConversationsForUser) || [];
   const sendMessageMutation = useMutation(api.messages.sendMessage);
   const markAsReadMutation = useMutation(api.messages.markMessagesAsRead);
+  const createConversationMutation = useMutation(api.messages.createDirectConversation);
   
   // Get all unique participant IDs from conversations
   const participantIds = React.useMemo(() => {
@@ -123,11 +125,24 @@ export default function MessagesPage() {
     api.messages.getUsersByClerkIds,
     participantIds.length > 0 ? { clerkIds: participantIds } : "skip"
   ) || [];
+  
+  // Debug: Get all users to see what's in the database
+  const allUsers = useQuery(api.messages.getAllUsers) || [];
+  
+  // Debug log
+  React.useEffect(() => {
+    console.log("Debug - Current user:", user?.id);
+    console.log("Debug - All users in database:", allUsers);
+    console.log("Debug - Conversations from backend:", conversations);
+    console.log("Debug - Participant users:", participantUsers);
+  }, [user?.id, allUsers, conversations, participantUsers]);
 
-  // Get messages for active conversation
+  // Get messages for active conversation (skip for virtual conversations)
   const activeMessages = useQuery(
     api.messages.getMessagesForConversation,
-    activeConversation ? { conversationId: activeConversation.id as Id<"conversations"> } : "skip"
+    activeConversation && !activeConversation.id.startsWith('virtual_') 
+      ? { conversationId: activeConversation.id as Id<"conversations"> } 
+      : "skip"
   ) || [];
 
   // Convert database conversations to UI format
@@ -149,12 +164,13 @@ export default function MessagesPage() {
       contactType,
       avatarSrc: contactType !== 'client' ? getTeamMemberAvatar(contactName) : '',
       avatarColors: contactType === 'client' ? getClientAvatarColors(contactName) : undefined,
-      lastMessage: conv.lastMessage || 'No messages yet',
+      lastMessage: conv.lastMessage || (conv.isVirtual ? 'Click to start conversation' : 'No messages yet'),
       timestamp: new Date(conv.lastMessageAt || conv.createdAt).toISOString(),
       unreadCount: conv.unreadCount || 0, // Use unread count from backend
       isActive: false,
       messages: [], // Messages loaded separately
-      lastMessageReadStatus: conv.lastMessageReadStatus // Add read status for last message
+      lastMessageReadStatus: conv.lastMessageReadStatus, // Add read status for last message
+      isVirtual: conv.isVirtual || false
     };
   });
 
@@ -218,9 +234,29 @@ export default function MessagesPage() {
 
   // Select a conversation
   const selectConversation = async (conversation: Conversation) => {
+    // Handle virtual conversations by creating real conversation first
+    if (conversation.id.startsWith('virtual_') && createConversationMutation) {
+      try {
+        const participantId = conversation.id.replace('virtual_', '');
+        const realConversationId = await createConversationMutation({ participantId });
+        
+        // Update the conversation with real ID
+        const updatedConversation = {
+          ...conversation,
+          id: realConversationId,
+          lastMessage: 'No messages yet'
+        };
+        setActiveConversation(updatedConversation);
+        return;
+      } catch (error) {
+        console.error("Failed to create conversation:", error);
+        return;
+      }
+    }
+    
     setActiveConversation(conversation);
-    // Mark messages as read in database
-    if (markAsReadMutation) {
+    // Mark messages as read in database (skip for virtual conversations)
+    if (markAsReadMutation && !conversation.id.startsWith('virtual_')) {
       try {
         await markAsReadMutation({ conversationId: conversation.id as Id<"conversations"> });
       } catch (error) {
@@ -431,7 +467,22 @@ export default function MessagesPage() {
 
             {/* Messages */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {activeConversation.messages.map((message) => (
+              {activeConversation.isVirtual ? (
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-center text-gray-500">
+                    <div className="text-lg font-medium mb-2">Start a conversation</div>
+                    <div className="text-sm">Send your first message to {activeConversation.contactName}</div>
+                  </div>
+                </div>
+              ) : activeConversation.messages.length === 0 ? (
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-center text-gray-500">
+                    <div className="text-lg font-medium mb-2">No messages yet</div>
+                    <div className="text-sm">Start the conversation with {activeConversation.contactName}</div>
+                  </div>
+                </div>
+              ) : (
+                activeConversation.messages.map((message) => (
                 <div
                   key={message.id}
                   className={cn(
@@ -477,7 +528,8 @@ export default function MessagesPage() {
                     {message.isOwn && getReadStatusIcon(message.readStatus)}
                   </div>
                 </div>
-              ))}
+                ))
+              )}
             </div>
 
             {/* Message input */}

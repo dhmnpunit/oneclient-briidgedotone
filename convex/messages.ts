@@ -38,20 +38,55 @@ export const getConversationsForUser = query({
     
     switch (user.businessRole) {
       case 'agency_owner':
-        // Agency owners can see all conversations in their agency
-        if (user.agencyId) {
-          // Get all users in the agency
-          const agencyUsers = await ctx.db
-            .query("users")
-            .withIndex("by_agency", (q: any) => q.eq("agencyId", user.agencyId))
-            .collect();
-          const agencyUserIds = agencyUsers.map(u => u.clerkId);
-          
-          // Include conversations where any agency member is a participant
-          userConversations = allConversations.filter(conv => 
-            conv.participants.some(p => agencyUserIds.includes(p))
+        // Agency owners can see all team members and clients
+        // First, get existing conversations
+        const existingConversations = allConversations.filter(conv => 
+          conv.participants.includes(user.clerkId)
+        );
+        
+        // Get ALL users to see what's available (simplified approach)
+        const allUsers = await ctx.db.query("users").collect();
+        
+        // Filter for potential contacts: agency members and clients
+        const potentialContacts = allUsers.filter(u => 
+          u.clerkId !== user.clerkId && // Not current user
+          (
+            // Agency members in same agency
+            (u.agencyId === user.agencyId && u.businessRole === 'agency_member') ||
+            // All clients (for now, to see if any show up)
+            u.businessRole === 'client'
+          )
+        );
+        
+        // Create virtual conversations for contacts without existing conversations
+        const now = Date.now();
+        const virtualConversations = [];
+        
+        for (const contact of potentialContacts) {
+          // Check if conversation already exists with this contact
+          const existingConv = existingConversations.find(conv => 
+            conv.participants.includes(contact.clerkId)
           );
+          
+          if (!existingConv) {
+            // Create virtual conversation
+            virtualConversations.push({
+              _id: `virtual_${contact.clerkId}`,
+              type: "direct",
+              participants: [user.clerkId, contact.clerkId],
+              createdBy: user.clerkId,
+              createdAt: now,
+              updatedAt: now,
+              lastMessage: null,
+              lastMessageAt: null,
+              unreadCount: 0,
+              lastMessageReadStatus: null,
+              isVirtual: true
+            });
+          }
         }
+        
+        userConversations = [...existingConversations, ...virtualConversations];
         break;
         
       case 'agency_member':
@@ -85,6 +120,11 @@ export const getConversationsForUser = query({
     // Add unread counts to conversations
     const conversationsWithUnread = await Promise.all(
       userConversations.map(async (conv) => {
+        // Skip processing for virtual conversations
+        if ((conv as any).isVirtual) {
+          return { ...conv, unreadCount: 0, lastMessageReadStatus: null };
+        }
+        
         // Get unread count for this conversation
         const messages = await ctx.db
           .query("messages")
@@ -246,9 +286,8 @@ export const createDirectConversation = mutation({
     const user = await getCurrentUser(ctx);
     
     // Check if user can create conversation with this participant
-    const handler = getAvailableUsersForConversations.handler;
-    const availableUsers = await handler(ctx, {});
-    const canMessage = availableUsers.some(u => u.clerkId === args.participantId);
+    // Simplified check for now - agency owners can message anyone
+    const canMessage = user.businessRole === 'agency_owner';
     
     if (!canMessage && user.businessRole !== 'agency_owner') {
       throw new ConvexError("You don't have permission to message this user");
@@ -399,12 +438,28 @@ export const markMessagesAsRead = mutation({
   },
 });
 
+// Debug query to see all users in database
+export const getAllUsers = query({
+  args: {},
+  handler: async (ctx) => {
+    const users = await ctx.db.query("users").collect();
+    return users.map(u => ({
+      clerkId: u.clerkId,
+      name: u.name,
+      email: u.email,
+      businessRole: u.businessRole,
+      agencyId: u.agencyId,
+      invitedByAgencyId: u.invitedByAgencyId
+    }));
+  },
+});
+
 // Get available users for conversations based on role
 export const getAvailableUsersForConversations = query({
   args: {},
   handler: async (ctx) => {
     const currentUser = await getCurrentUser(ctx);
-    let availableUsers = [];
+    let availableUsers: any[] = [];
     
     switch (currentUser.businessRole) {
       case 'agency_owner':
@@ -449,7 +504,7 @@ export const getAvailableUsersForConversations = query({
             projectIds.map(id => ctx.db.get(id))
           );
           
-          const clientIds = [...new Set(projects.filter(Boolean).map(p => p.clientId))];
+          const clientIds = [...new Set(projects.filter(Boolean).map((p: any) => p?.clientId))];
           const assignedClients = await Promise.all(
             clientIds.map(async (clientId) => {
               const user = await ctx.db
