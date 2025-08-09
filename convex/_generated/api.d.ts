@@ -22,6 +22,7 @@ import type * as projects from "../projects.js";
 import type * as taskComments from "../taskComments.js";
 import type * as taskSubtasks from "../taskSubtasks.js";
 import type * as tasks from "../tasks.js";
+import type * as userSettings from "../userSettings.js";
 import type * as users from "../users.js";
 
 /**
@@ -42,6 +43,7 @@ declare const fullApi: ApiFromModules<{
   taskComments: typeof taskComments;
   taskSubtasks: typeof taskSubtasks;
   tasks: typeof tasks;
+  userSettings: typeof userSettings;
   users: typeof users;
 }>;
 export declare const api: FilterApi<
