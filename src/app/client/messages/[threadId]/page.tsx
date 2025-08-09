@@ -20,9 +20,9 @@ import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 
 interface PageProps {
-  params: {
+  params: Promise<{
     threadId: string;
-  };
+  }>;
 }
 
 // Get the first client for demonstration
@@ -53,8 +53,8 @@ const getSenderInfo = (senderId: string, senderType: 'client' | 'agency') => {
   }
 };
 
-export default function ClientMessageThread({ params }: PageProps) {
-  const { threadId } = params;
+export default async function ClientMessageThread({ params }: PageProps) {
+  const { threadId } = await params;
   const [newMessage, setNewMessage] = useState('');
   
   // Filter messages for this thread and client

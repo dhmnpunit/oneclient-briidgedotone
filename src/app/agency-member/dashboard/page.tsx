@@ -73,7 +73,8 @@ export default function AgencyOwnerDashboard() {
       const teamMembers = Array(3).fill(0).map((_, i) => ({
         id: `member-${i}`,
         name: `Team Member ${i + 1}`,
-        avatar: `/avatars/placeholder.svg`
+        avatar: `/avatars/placeholder.svg`,
+        role: `Developer` // Add missing role property
       }));
       
       // Create a complete Project object with additional properties

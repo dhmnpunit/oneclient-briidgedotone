@@ -16,7 +16,6 @@ export default function AgencyMemberLayout({
       <DashboardLayout
         userRole="agency-member"
         userName={memberData.name}
-        userAvatar={memberData.avatar}
       >
         {children}
       </DashboardLayout>
