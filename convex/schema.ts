@@ -16,6 +16,34 @@ export default defineSchema({
     agencyId: v.optional(v.string()), // Reference to Clerk organization ID
     invitedByUserId: v.optional(v.string()), // Who invited this client
     invitedByAgencyId: v.optional(v.string()), // Which agency invited them
+    
+    // Profile fields
+    company: v.optional(v.string()),
+    jobTitle: v.optional(v.string()),
+    bio: v.optional(v.string()),
+    location: v.optional(v.string()),
+    phone: v.optional(v.string()),
+    
+    // Notification preferences
+    notificationSettings: v.optional(v.object({
+      emailNotifications: v.boolean(),
+      projectUpdates: v.boolean(),
+      teamMessages: v.boolean(),
+      clientMessages: v.boolean(),
+      invoiceNotifications: v.boolean(),
+      taskUpdates: v.boolean(),
+      marketingEmails: v.boolean(),
+    })),
+    
+    // UI preferences
+    uiPreferences: v.optional(v.object({
+      theme: v.union(v.literal("light"), v.literal("dark"), v.literal("system")),
+      language: v.string(),
+      timezone: v.string(),
+      dateFormat: v.string(),
+      currency: v.string(),
+    })),
+    
     createdAt: v.number(),
     updatedAt: v.number(),
   })
