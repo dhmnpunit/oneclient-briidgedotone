@@ -16,13 +16,16 @@ import {
   Check,
   AlertCircle,
   Clock,
-  Download
+  Download,
+  Loader2
 } from "lucide-react";
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from '@/components/ui/badge';
+import { useSettings } from '@/hooks/useSettings';
+import { useUser } from '@clerk/nextjs';
 import { 
   Table, 
   TableBody, 
@@ -118,15 +121,27 @@ const transactionHistoryData: Transaction[] = [
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState('profile');
+  const { user } = useUser();
+  const { 
+    profile: userProfile, 
+    notificationSettings,
+    updateProfile,
+    updateNotifications,
+    updateAvatar,
+    isLoading 
+  } = useSettings();
+  
+  // Local state for form editing
   const [profile, setProfile] = useState({
-    name: 'Alex Johnson',
-    email: 'alex@company.com',
-    phone: '+90 555 123 4567',
+    name: '',
+    email: '',
+    phone: '',
     role: 'Agency Owner',
-    company: 'Design Agency LLC',
-    location: 'Istanbul, Turkey',
-    bio: 'Creative director with 10+ years of experience in design and team management.',
-    avatarSrc: '/avatars/placeholder.svg'
+    company: '',
+    location: '',
+    bio: '',
+    jobTitle: '',
+    avatarSrc: ''
   });
   
   const [notifications, setNotifications] = useState({
@@ -134,11 +149,46 @@ export default function SettingsPage() {
     projectUpdates: true,
     teamMessages: true,
     clientMessages: true,
+    invoiceNotifications: true,
+    taskUpdates: false,
     marketingEmails: false
   });
   
+  const [isSaving, setIsSaving] = useState(false);
+  
+  // Initialize form data when user data loads
+  useEffect(() => {
+    if (userProfile && !isLoading) {
+      setProfile({
+        name: userProfile.name,
+        email: userProfile.email,
+        phone: userProfile.phone,
+        role: userProfile.businessRole === 'agency_owner' ? 'Agency Owner' : 'User',
+        company: userProfile.company,
+        location: userProfile.location,
+        bio: userProfile.bio,
+        jobTitle: userProfile.jobTitle || '',
+        avatarSrc: userProfile.avatar
+      });
+    }
+  }, [userProfile, isLoading]);
+  
+  useEffect(() => {
+    if (notificationSettings && !isLoading) {
+      setNotifications({
+        emailNotifications: notificationSettings.emailNotifications,
+        projectUpdates: notificationSettings.projectUpdates,
+        teamMessages: notificationSettings.teamMessages,
+        clientMessages: notificationSettings.clientMessages,
+        invoiceNotifications: notificationSettings.invoiceNotifications,
+        taskUpdates: notificationSettings.taskUpdates,
+        marketingEmails: notificationSettings.marketingEmails
+      });
+    }
+  }, [notificationSettings, isLoading]);
+  
   const [securitySettings, setSecuritySettings] = useState({
-    twoFactorAuth: false,
+    twoFactorAuth: user?.twoFactorEnabled || false,
     passwordLastChanged: '2023-08-15'
   });
 
@@ -266,6 +316,54 @@ export default function SettingsPage() {
     const { name, checked } = e.target;
     setSecuritySettings({ ...securitySettings, [name]: checked });
   };
+  
+  // Save profile to database
+  const handleSaveProfile = async () => {
+    setIsSaving(true);
+    try {
+      await updateProfile({
+        company: profile.company,
+        jobTitle: profile.jobTitle,
+        bio: profile.bio,
+        location: profile.location,
+        phone: profile.phone,
+      });
+      // Success feedback could be added here
+    } catch (error) {
+      console.error('Failed to save profile:', error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+  
+  // Save notification settings
+  const handleSaveNotifications = async () => {
+    setIsSaving(true);
+    try {
+      await updateNotifications({
+        emailNotifications: notifications.emailNotifications,
+        projectUpdates: notifications.projectUpdates,
+        teamMessages: notifications.teamMessages,
+        clientMessages: notifications.clientMessages,
+        invoiceNotifications: notifications.invoiceNotifications,
+        taskUpdates: notifications.taskUpdates,
+        marketingEmails: notifications.marketingEmails,
+      });
+    } catch (error) {
+      console.error('Failed to save notifications:', error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Show loading state while data loads
+  if (isLoading) {
+    return (
+      <div className="p-6 flex items-center justify-center min-h-[400px]">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 space-y-6">
@@ -367,11 +465,11 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div className="grid gap-2">
-                      <Label htmlFor="role">Job Title</Label>
+                      <Label htmlFor="jobTitle">Job Title</Label>
                       <Input 
-                        id="role" 
-                        name="role"
-                        value={profile.role} 
+                        id="jobTitle" 
+                        name="jobTitle"
+                        value={profile.jobTitle} 
                         onChange={handleProfileChange}
                       />
                     </div>
@@ -407,8 +505,17 @@ export default function SettingsPage() {
                   </div>
                 </CardContent>
                 <CardFooter>
-                  <Button className="ml-auto flex items-center gap-1.5">
-                    <Save className="h-4 w-4" /> Save Changes
+                  <Button 
+                    className="ml-auto flex items-center gap-1.5"
+                    onClick={handleSaveProfile}
+                    disabled={isSaving}
+                  >
+                    {isSaving ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Save className="h-4 w-4" />
+                    )}
+                    Save Changes
                   </Button>
                 </CardFooter>
               </Card>
@@ -526,8 +633,17 @@ export default function SettingsPage() {
                 </div>
               </CardContent>
               <CardFooter>
-                <Button className="ml-auto flex items-center gap-1.5">
-                  <Save className="h-4 w-4" /> Save Changes
+                <Button 
+                  className="ml-auto flex items-center gap-1.5"
+                  onClick={handleSaveNotifications}
+                  disabled={isSaving}
+                >
+                  {isSaving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  Save Changes
                 </Button>
               </CardFooter>
             </Card>

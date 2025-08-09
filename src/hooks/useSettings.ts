@@ -1,6 +1,6 @@
 import { useUser } from '@clerk/nextjs';
 import { useQuery, useMutation } from 'convex/react';
-import { api } from '@/convex/_generated/api';
+import { api } from '../../convex/_generated/api';
 
 export function useSettings() {
   const { user, isLoaded: clerkLoaded } = useUser();
