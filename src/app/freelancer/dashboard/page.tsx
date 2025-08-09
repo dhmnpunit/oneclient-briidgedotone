@@ -4,8 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { mockClients, mockProjects } from "@/lib/mock-data";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { MoreHorizontal, RefreshCw } from "lucide-react";
-// Commented out unused heroicon imports
-// import { UserGroupIcon, BriefcaseIcon, CurrencyDollarIcon, StarIcon } from "@heroicons/react/24/outline";
+import { UserGroupIcon, BriefcaseIcon, CurrencyDollarIcon, StarIcon } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";

@@ -7,7 +7,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "../ui/sheet";
-import { heroEmailInputRef } from "./HeroSection";
+// import { heroEmailInputRef } from "./HeroSection"; // Commented out as unused
 import { UserButton, useUser } from "@clerk/nextjs";
 import Link from "next/link";
 

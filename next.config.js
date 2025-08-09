@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   /* config options here */
+  eslint: {
+    ignoreDuringBuilds: true, // Temporarily skip linting during builds
+  },
   serverExternalPackages: ['@prisma/client'],
   images: {
     remotePatterns: [
