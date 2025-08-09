@@ -25,7 +25,7 @@ import { Label } from '@/components/ui/label';
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from '@/components/ui/badge';
 import { useSettings } from '@/hooks/useSettings';
-import { useUser } from '@clerk/nextjs';
+import { useUser, useSessionList } from '@clerk/nextjs';
 import { 
   Table, 
   TableBody, 
@@ -122,6 +122,7 @@ const transactionHistoryData: Transaction[] = [
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState('profile');
   const { user } = useUser();
+  const { sessions, isLoaded: sessionsLoaded } = useSessionList();
   const { 
     profile: userProfile, 
     notificationSettings,
@@ -188,9 +189,19 @@ export default function SettingsPage() {
   }, [notificationSettings, isLoading]);
   
   const [securitySettings, setSecuritySettings] = useState({
-    twoFactorAuth: user?.twoFactorEnabled || false,
-    passwordLastChanged: '2023-08-15'
+    twoFactorAuth: false,
+    passwordLastChanged: 'N/A'
   });
+  
+  // Update security settings when user data loads
+  useEffect(() => {
+    if (user) {
+      setSecuritySettings({
+        twoFactorAuth: user.twoFactorEnabled || false,
+        passwordLastChanged: user.updatedAt ? new Date(user.updatedAt).toLocaleDateString() : 'N/A'
+      });
+    }
+  }, [user]);
 
   // Billing state
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(paymentMethodsData);
@@ -315,6 +326,43 @@ export default function SettingsPage() {
   const handleSecurityChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, checked } = e.target;
     setSecuritySettings({ ...securitySettings, [name]: checked });
+  };
+  
+  // Security handlers
+  const handlePasswordChange = () => {
+    // Redirect to Clerk's user profile for password change
+    window.location.href = '/user-profile';
+  };
+  
+  const handle2FASetup = () => {
+    // Redirect to Clerk's user profile for 2FA setup
+    window.location.href = '/user-profile';
+  };
+  
+  const handleRevokeSession = async (sessionId: string) => {
+    try {
+      const session = sessions?.find(s => s.id === sessionId);
+      if (session) {
+        await session.revoke();
+        // Refresh the sessions list happens automatically
+      }
+    } catch (error) {
+      console.error('Failed to revoke session:', error);
+    }
+  };
+  
+  const handleSignOutAllDevices = async () => {
+    try {
+      const currentSessionId = sessions?.find(s => s.status === 'active')?.id;
+      
+      for (const session of sessions || []) {
+        if (session.id !== currentSessionId && session.status === 'active') {
+          await session.revoke();
+        }
+      }
+    } catch (error) {
+      console.error('Failed to sign out all devices:', error);
+    }
   };
   
   // Save profile to database
@@ -659,24 +707,17 @@ export default function SettingsPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="currentPassword">Current Password</Label>
-                    <Input id="currentPassword" type="password" />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="newPassword">New Password</Label>
-                    <Input id="newPassword" type="password" />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                    <Input id="confirmPassword" type="password" />
-                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    For security reasons, password changes are handled through Clerk's secure interface.
+                  </p>
                   <div className="text-xs text-muted-foreground">
-                    Password last changed: {securitySettings.passwordLastChanged}
+                    Last updated: {securitySettings.passwordLastChanged}
                   </div>
                 </CardContent>
                 <CardFooter>
-                  <Button className="ml-auto">Update Password</Button>
+                  <Button className="ml-auto" onClick={handlePasswordChange}>
+                    Change Password
+                  </Button>
                 </CardFooter>
               </Card>
 
@@ -690,26 +731,25 @@ export default function SettingsPage() {
                 <CardContent className="space-y-4">
                   <div className="flex items-start justify-between">
                     <div>
-                      <h3 className="font-medium">Enable Two-Factor Authentication</h3>
+                      <h3 className="font-medium">Two-Factor Authentication Status</h3>
                       <p className="text-sm text-muted-foreground">
-                        Require a security code in addition to your password when signing in
+                        {securitySettings.twoFactorAuth 
+                          ? 'Your account is protected with 2FA' 
+                          : 'Add an extra layer of security to your account'}
                       </p>
                     </div>
-                    <div className="flex items-center space-x-2">
-                      <input 
-                        type="checkbox" 
-                        id="twoFactorAuth" 
-                        name="twoFactorAuth"
-                        className="h-4 w-4 rounded border-gray-300 focus:ring-primary" 
-                        checked={securitySettings.twoFactorAuth}
-                        onChange={handleSecurityChange}
-                      />
-                    </div>
+                    <Badge variant={securitySettings.twoFactorAuth ? "success" : "secondary"}>
+                      {securitySettings.twoFactorAuth ? 'Enabled' : 'Disabled'}
+                    </Badge>
                   </div>
                 </CardContent>
                 <CardFooter>
-                  <Button className="ml-auto" variant="outline">
-                    Setup Two-Factor Authentication
+                  <Button 
+                    className="ml-auto" 
+                    variant={securitySettings.twoFactorAuth ? "destructive" : "outline"}
+                    onClick={handle2FASetup}
+                  >
+                    {securitySettings.twoFactorAuth ? 'Manage 2FA' : 'Enable 2FA'}
                   </Button>
                 </CardFooter>
               </Card>
@@ -722,32 +762,61 @@ export default function SettingsPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="rounded-md border p-4">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h3 className="font-medium">Current Session</h3>
-                        <p className="text-sm text-muted-foreground">
-                          MacBook Pro • Istanbul, Turkey • Active now
-                        </p>
-                      </div>
-                      <Badge>Current</Badge>
+                  {!sessionsLoaded ? (
+                    <div className="flex items-center justify-center py-4">
+                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     </div>
-                  </div>
-                  <div className="rounded-md border p-4">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h3 className="font-medium">iPhone 13</h3>
-                        <p className="text-sm text-muted-foreground">
-                          Istanbul, Turkey • Last active: 2 hours ago
-                        </p>
+                  ) : sessions && sessions.length > 0 ? (
+                    sessions.map((session) => (
+                      <div key={session.id} className="rounded-md border p-4">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <h3 className="font-medium">
+                              {session.latestActivity?.deviceType || 'Unknown Device'}
+                            </h3>
+                            <p className="text-sm text-muted-foreground">
+                              {session.latestActivity?.city || 'Unknown'}, {session.latestActivity?.country || 'Location'}
+                              {' • '}
+                              {session.status === 'active' 
+                                ? 'Active now' 
+                                : `Last active: ${new Date(session.lastActiveAt).toLocaleString()}`}
+                            </p>
+                            {session.latestActivity?.ipAddress && (
+                              <p className="text-xs text-muted-foreground">
+                                IP: {session.latestActivity.ipAddress}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {session.status === 'active' ? (
+                              <Badge variant="success">Current</Badge>
+                            ) : (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleRevokeSession(session.id)}
+                              >
+                                Revoke
+                              </Button>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                      <Button variant="outline" size="sm">Sign out</Button>
-                    </div>
-                  </div>
+                    ))
+                  ) : (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      No active sessions found
+                    </p>
+                  )}
                 </CardContent>
                 <CardFooter>
-                  <Button className="ml-auto" variant="destructive">
-                    Sign Out of All Devices
+                  <Button 
+                    className="ml-auto" 
+                    variant="destructive"
+                    onClick={handleSignOutAllDevices}
+                    disabled={!sessions || sessions.length <= 1}
+                  >
+                    Sign Out All Other Devices
                   </Button>
                 </CardFooter>
               </Card>
