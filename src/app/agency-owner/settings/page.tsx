@@ -128,7 +128,7 @@ export default function SettingsPage() {
     notificationSettings,
     updateProfile,
     updateNotifications,
-    updateAvatar,
+    // updateAvatar, // TODO: Implement avatar upload functionality
     isLoading 
   } = useSettings();
   
@@ -323,10 +323,10 @@ export default function SettingsPage() {
     setNotifications({ ...notifications, [name]: checked });
   };
 
-  const handleSecurityChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, checked } = e.target;
-    setSecuritySettings({ ...securitySettings, [name]: checked });
-  };
+  // const handleSecurityChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  //   const { name, checked } = e.target;
+  //   setSecuritySettings({ ...securitySettings, [name]: checked });
+  // };
   
   // Security handlers
   const handlePasswordChange = () => {
@@ -458,7 +458,14 @@ export default function SettingsPage() {
                   <div className="flex flex-col sm:flex-row gap-6 items-start">
                     <div className="relative">
                       <Avatar className="h-24 w-24">
-                        <img src={profile.avatarSrc} alt={profile.name} />
+                        {profile.avatarSrc ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={profile.avatarSrc} alt={profile.name} />
+                        ) : (
+                          <div className="h-full w-full bg-gray-200 flex items-center justify-center">
+                            <User className="h-8 w-8 text-gray-400" />
+                          </div>
+                        )}
                       </Avatar>
                       <button className="absolute bottom-0 right-0 bg-primary text-primary-foreground rounded-full p-1.5 shadow-sm">
                         <User className="h-3.5 w-3.5" />
@@ -708,7 +715,7 @@ export default function SettingsPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <p className="text-sm text-muted-foreground">
-                    For security reasons, password changes are handled through Clerk's secure interface.
+                    For security reasons, password changes are handled through Clerk&apos;s secure interface.
                   </p>
                   <div className="text-xs text-muted-foreground">
                     Last updated: {securitySettings.passwordLastChanged}
