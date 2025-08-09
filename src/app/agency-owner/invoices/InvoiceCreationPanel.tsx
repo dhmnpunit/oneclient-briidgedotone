@@ -42,7 +42,7 @@ export default function InvoiceCreationPanel({ isOpen, onClose }: InvoiceCreatio
   const [taxRate, setTaxRate] = useState('');
   const [discount, setDiscount] = useState('');
   const [notes, setNotes] = useState('');
-  const [termsAndConditions, setTermsAndConditions] = useState('');
+  // const [termsAndConditions, setTermsAndConditions] = useState('');
   const [lineItems, setLineItems] = useState<LineItem[]>([
     { id: '1', description: '', quantity: 1, unitPrice: 0, total: 0 }
   ]);
@@ -77,7 +77,7 @@ export default function InvoiceCreationPanel({ isOpen, onClose }: InvoiceCreatio
       setTaxRate('');
       setDiscount('');
       setNotes('');
-      setTermsAndConditions('');
+      // setTermsAndConditions('');
       setLineItems([{ id: '1', description: '', quantity: 1, unitPrice: 0, total: 0 }]);
     }
   }, [isOpen]);
@@ -279,7 +279,7 @@ export default function InvoiceCreationPanel({ isOpen, onClose }: InvoiceCreatio
                 </div>
                 
                 <div className="space-y-3">
-                  {lineItems.map((item, index) => (
+                  {lineItems.map((item) => (
                     <div key={item.id} className="border border-[#DDDDDD] rounded-lg p-4 bg-[#F9F9F9]">
                       <div className="grid grid-cols-12 gap-3">
                         <div className="col-span-12">

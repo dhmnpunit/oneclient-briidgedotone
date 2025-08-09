@@ -4,7 +4,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { mockClients, mockProjects } from "@/lib/mock-data";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { MoreHorizontal, RefreshCw } from "lucide-react";
-import { UserGroupIcon, BriefcaseIcon, CurrencyDollarIcon, StarIcon } from "@heroicons/react/24/outline";
+// Commented out unused heroicon imports
+// import { UserGroupIcon, BriefcaseIcon, CurrencyDollarIcon, StarIcon } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -13,11 +14,11 @@ import { useState, useEffect } from "react";
 import { Project } from "@/types/project";
 
 export default function FreelancerDashboard() {
-  // Placeholder data for the new 8 stat cards
-  const totalClients = 5; 
-  const activeProjects = 3;
-  const totalRevenueMonthly = 4500;
-  const clientSatisfaction = 4.8; // e.g., out of 5
+  // Placeholder data for the new 8 stat cards - Commented out as unused
+  // const totalClients = 5; 
+  // const activeProjects = 3;
+  // const totalRevenueMonthly = 4500;
+  // const clientSatisfaction = 4.8; // e.g., out of 5
   
   // Revenue chart data for monthly revenue
   const revenueData = [

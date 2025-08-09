@@ -57,108 +57,108 @@ interface Invoice {
 }
 
 // Sample invoice data
-const invoicesData: Invoice[] = [
-  {
-    id: "INV-2023-001",
-    invoiceNumber: "INV-2023-001",
-    client: "Acme Corporation",
-    clientName: "Ahmet Yilmaz",
-    clientEmail: "ahmet@techsolutions.com",
-    project: "Website Redesign",
-    amount: "$2,500.00",
-    issueDate: "Oct 1, 2023",
-    dueDate: "Oct 15, 2023",
-    status: "paid",
-    avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"],
-    paymentMethod: "Credit Card",
-    notes: "Payment received on time. Thank you!",
-    items: [
-      { id: "item1", description: "Website Design", quantity: 1, unitPrice: 1500, total: 1500 },
-      { id: "item2", description: "Responsive Development", quantity: 1, unitPrice: 800, total: 800 },
-      { id: "item3", description: "Content Migration", quantity: 2, unitPrice: 100, total: 200 }
-    ]
-  },
-  {
-    id: "INV-2023-002",
-    invoiceNumber: "INV-2023-002",
-    client: "TechStart Inc",
-    clientName: "Zeynep Ozturk",
-    clientEmail: "zeynep@digitalmarketing.com",
-    project: "Mobile App Development",
-    amount: "$1,750.50",
-    issueDate: "Oct 5, 2023",
-    dueDate: "Oct 20, 2023",
-    status: "paid",
-    avatarColors: ["#A0B9C6", "#7A9CA5", "#6C7E8E", "#4B5A72", "#324267"],
-    paymentMethod: "Bank Transfer",
-    notes: "Payment for phase 1 development work",
-    items: [
-      { id: "item4", description: "UI/UX Design", quantity: 1, unitPrice: 850, total: 850 },
-      { id: "item5", description: "Front-end Development", quantity: 1, unitPrice: 900.50, total: 900.50 }
-    ]
-  },
-  {
-    id: "INV-2023-003",
-    invoiceNumber: "INV-2023-003",
-    client: "Global Solutions",
-    clientName: "Mehmet Kaya",
-    clientEmail: "mehmet@innovate.com",
-    project: "SEO Optimization",
-    amount: "$3,200.00",
-    issueDate: "Oct 10, 2023",
-    dueDate: "Oct 25, 2023",
-    status: "pending",
-    avatarColors: ["#F5BB9C", "#EE9480", "#EB6877", "#D83F87", "#A91CF0"],
-    paymentMethod: "PayPal",
-    notes: "Awaiting payment confirmation",
-    items: [
-      { id: "item6", description: "SEO Audit", quantity: 1, unitPrice: 800, total: 800 },
-      { id: "item7", description: "Keyword Research", quantity: 1, unitPrice: 600, total: 600 },
-      { id: "item8", description: "Content Optimization", quantity: 6, unitPrice: 300, total: 1800 }
-    ]
-  },
-  {
-    id: "INV-2023-004",
-    invoiceNumber: "INV-2023-004",
-    client: "InnovateTech",
-    clientName: "Ayse Demir",
-    clientEmail: "ayse@creativedesigns.com",
-    project: "Backend Development",
-    amount: "$4,500.00",
-    issueDate: "Sep 15, 2023",
-    dueDate: "Sep 30, 2023",
-    status: "overdue",
-    avatarColors: ["#5E7CE2", "#72A1ED", "#7CCAED", "#92F2DA", "#B8F7D4"],
-    paymentMethod: "Credit Card",
-    notes: "Second payment reminder sent on Oct 5",
-    items: [
-      { id: "item9", description: "API Development", quantity: 1, unitPrice: 2200, total: 2200 },
-      { id: "item10", description: "Database Integration", quantity: 1, unitPrice: 1800, total: 1800 },
-      { id: "item11", description: "Authentication System", quantity: 1, unitPrice: 500, total: 500 }
-    ]
-  },
-  {
-    id: "INV-2023-005",
-    invoiceNumber: "INV-2023-005",
-    client: "Digital Dynamics",
-    clientName: "Mustafa Celik",
-    clientEmail: "mustafa@global.com",
-    project: "Content Marketing",
-    amount: "$2,800.75",
-    issueDate: "Oct 15, 2023",
-    dueDate: "Oct 30, 2023",
-    status: "pending",
-    avatarColors: ["#6FD08C", "#A2E665", "#CAF7CE", "#E2F6D3", "#F9F7D3"],
-    paymentMethod: "Bank Transfer",
-    notes: "Invoice sent with project delivery",
-    items: [
-      { id: "item12", description: "Content Strategy", quantity: 1, unitPrice: 950, total: 950 },
-      { id: "item13", description: "Blog Articles (5)", quantity: 5, unitPrice: 250, total: 1250 },
-      { id: "item14", description: "Social Media Content", quantity: 3, unitPrice: 200.25, total: 600.75 }
-    ]
-  }
-];
-
+//// const invoicesData: Invoice[] = [
+////   {
+////     id: "INV-2023-001",
+//    invoiceNumber: "INV-2023-001",
+//    client: "Acme Corporation",
+//    clientName: "Ahmet Yilmaz",
+//    clientEmail: "ahmet@techsolutions.com",
+//    project: "Website Redesign",
+//    amount: "$2,500.00",
+//    issueDate: "Oct 1, 2023",
+//    dueDate: "Oct 15, 2023",
+//    status: "paid",
+//    avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"],
+//    paymentMethod: "Credit Card",
+//    notes: "Payment received on time. Thank you!",
+//    items: [
+//      { id: "item1", description: "Website Design", quantity: 1, unitPrice: 1500, total: 1500 },
+//      { id: "item2", description: "Responsive Development", quantity: 1, unitPrice: 800, total: 800 },
+//      { id: "item3", description: "Content Migration", quantity: 2, unitPrice: 100, total: 200 }
+//    ]
+//  },
+//  {
+//    id: "INV-2023-002",
+//    invoiceNumber: "INV-2023-002",
+//    client: "TechStart Inc",
+//    clientName: "Zeynep Ozturk",
+//    clientEmail: "zeynep@digitalmarketing.com",
+//    project: "Mobile App Development",
+//    amount: "$1,750.50",
+//    issueDate: "Oct 5, 2023",
+//    dueDate: "Oct 20, 2023",
+//    status: "paid",
+//    avatarColors: ["#A0B9C6", "#7A9CA5", "#6C7E8E", "#4B5A72", "#324267"],
+//    paymentMethod: "Bank Transfer",
+//    notes: "Payment for phase 1 development work",
+//    items: [
+//      { id: "item4", description: "UI/UX Design", quantity: 1, unitPrice: 850, total: 850 },
+//      { id: "item5", description: "Front-end Development", quantity: 1, unitPrice: 900.50, total: 900.50 }
+//    ]
+//  },
+//  {
+//    id: "INV-2023-003",
+//    invoiceNumber: "INV-2023-003",
+//    client: "Global Solutions",
+//    clientName: "Mehmet Kaya",
+//    clientEmail: "mehmet@innovate.com",
+//    project: "SEO Optimization",
+//    amount: "$3,200.00",
+//    issueDate: "Oct 10, 2023",
+//    dueDate: "Oct 25, 2023",
+//    status: "pending",
+//    avatarColors: ["#F5BB9C", "#EE9480", "#EB6877", "#D83F87", "#A91CF0"],
+//    paymentMethod: "PayPal",
+//    notes: "Awaiting payment confirmation",
+//    items: [
+//      { id: "item6", description: "SEO Audit", quantity: 1, unitPrice: 800, total: 800 },
+//      { id: "item7", description: "Keyword Research", quantity: 1, unitPrice: 600, total: 600 },
+//      { id: "item8", description: "Content Optimization", quantity: 6, unitPrice: 300, total: 1800 }
+//    ]
+//  },
+//  {
+//    id: "INV-2023-004",
+//    invoiceNumber: "INV-2023-004",
+//    client: "InnovateTech",
+//    clientName: "Ayse Demir",
+//    clientEmail: "ayse@creativedesigns.com",
+//    project: "Backend Development",
+//    amount: "$4,500.00",
+//    issueDate: "Sep 15, 2023",
+//    dueDate: "Sep 30, 2023",
+//    status: "overdue",
+//    avatarColors: ["#5E7CE2", "#72A1ED", "#7CCAED", "#92F2DA", "#B8F7D4"],
+//    paymentMethod: "Credit Card",
+//    notes: "Second payment reminder sent on Oct 5",
+//    items: [
+//      { id: "item9", description: "API Development", quantity: 1, unitPrice: 2200, total: 2200 },
+//      { id: "item10", description: "Database Integration", quantity: 1, unitPrice: 1800, total: 1800 },
+//      { id: "item11", description: "Authentication System", quantity: 1, unitPrice: 500, total: 500 }
+//    ]
+//  },
+//  {
+//    id: "INV-2023-005",
+//    invoiceNumber: "INV-2023-005",
+//    client: "Digital Dynamics",
+//    clientName: "Mustafa Celik",
+//    clientEmail: "mustafa@global.com",
+//    project: "Content Marketing",
+//    amount: "$2,800.75",
+//    issueDate: "Oct 15, 2023",
+//    dueDate: "Oct 30, 2023",
+//    status: "pending",
+//    avatarColors: ["#6FD08C", "#A2E665", "#CAF7CE", "#E2F6D3", "#F9F7D3"],
+//    paymentMethod: "Bank Transfer",
+//    notes: "Invoice sent with project delivery",
+//    items: [
+//      { id: "item12", description: "Content Strategy", quantity: 1, unitPrice: 950, total: 950 },
+//      { id: "item13", description: "Blog Articles (5)", quantity: 5, unitPrice: 250, total: 1250 },
+//      { id: "item14", description: "Social Media Content", quantity: 3, unitPrice: 200.25, total: 600.75 }
+////     ]
+////   }
+//// ];
+//
 // Calculate invoice total - Move this function up before useMemo hooks
 const calculateTotal = (items: InvoiceItem[]) => {
   return items.reduce((sum, item) => sum + item.total, 0);
@@ -636,7 +636,7 @@ export default function InvoicesPage() {
               No invoices yet
             </h3>
             <p className="text-[#707070] mb-6 leading-relaxed">
-              You haven't created any invoices yet. Start by creating your first invoice to manage your client billing.
+              You haven&apos;t created any invoices yet. Start by creating your first invoice to manage your client billing.
             </p>
             <Button variant="default" className="flex items-center gap-2" onClick={() => setInvoiceCreationPanelOpen(true)}>
               <Plus className="h-4 w-4" />

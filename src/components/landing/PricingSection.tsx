@@ -2,7 +2,8 @@
 
 import { useState, useRef, useEffect, useId } from "react"
 import { motion, useAnimation, useInView, AnimatePresence } from "framer-motion"
-import { Check, Sparkles, Zap, ArrowRight } from "lucide-react"
+import { Check, Sparkles, Zap } from "lucide-react"
+// import { ArrowRight } from "lucide-react" // Commented out as unused
 import { cn } from "@/lib/utils"
 
 // Import the Grid and GridPattern components from FeatureSection

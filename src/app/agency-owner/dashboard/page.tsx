@@ -67,9 +67,9 @@ export default function AgencyOwnerDashboard() {
   const totalRevenue = 267900;
   const revenueChangePercent = 12.5;
   
-  // Active projects (mock for now)
-  const activeProjects = 13;
-  const projectChangePercent = 8.2;
+  // Active projects (mock for now) - commented out as unused
+  // const activeProjects = 13;
+  // const projectChangePercent = 8.2;
   
   // Team utilization (calculated from real data)
   const teamCount = agencyMembers?.length ?? 0;

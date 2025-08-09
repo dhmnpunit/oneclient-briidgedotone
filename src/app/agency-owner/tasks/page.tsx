@@ -79,11 +79,11 @@ interface Task {
   subtasks?: Subtask[];
 }
 
-interface Project {
-  _id: string;
-  title: string;
-  clientId: string;
-}
+// interface Project {
+//   _id: string;
+//   title: string;
+//   clientId: string;
+// }
 
 interface TeamMember {
   id: string;
@@ -126,23 +126,23 @@ function getPriorityBadge(priority: Task['priority']) {
   }
 }
 
-// Add a helper for relative time formatting (example)
-function formatRelativeTime(dateString: string | undefined) {
-  if (!dateString) return "";
-  const date = new Date(dateString);
-  const now = new Date();
-  const diffSeconds = Math.round((now.getTime() - date.getTime()) / 1000);
-  const diffMinutes = Math.round(diffSeconds / 60);
-  const diffHours = Math.round(diffMinutes / 60);
-  const diffDays = Math.round(diffHours / 24);
-
-  if (diffSeconds < 60) return `just now`;
-  if (diffMinutes < 60) return `${diffMinutes}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays === 1) return `yesterday`;
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
+// Add a helper for relative time formatting (example) - Commented out as unused
+// function formatRelativeTime(dateString: string | undefined) {
+//   if (!dateString) return "";
+//   const date = new Date(dateString);
+//   const now = new Date();
+//   const diffSeconds = Math.round((now.getTime() - date.getTime()) / 1000);
+//   const diffMinutes = Math.round(diffSeconds / 60);
+//   const diffHours = Math.round(diffMinutes / 60);
+//   const diffDays = Math.round(diffHours / 24);
+//
+//   if (diffSeconds < 60) return `just now`;
+//   if (diffMinutes < 60) return `${diffMinutes}m ago`;
+//   if (diffHours < 24) return `${diffHours}h ago`;
+//   if (diffDays === 1) return `yesterday`;
+//   if (diffDays < 7) return `${diffDays}d ago`;
+//   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+// }
 
 // Main component
 export default function TasksTablePage() {
@@ -172,16 +172,16 @@ export default function TasksTablePage() {
   // Subtask mutations
   const createSubtaskMutation = useMutation(api.taskSubtasks.createSubtask);
   const toggleSubtaskMutation = useMutation(api.taskSubtasks.toggleSubtask);
-  const deleteSubtaskMutation = useMutation(api.taskSubtasks.deleteSubtask);
+  // const deleteSubtaskMutation = useMutation(api.taskSubtasks.deleteSubtask);
   
-  // Comment mutations
-  const createCommentMutation = useMutation(api.taskComments.createComment);
-  const updateCommentMutation = useMutation(api.taskComments.updateComment);
-  const deleteCommentMutation = useMutation(api.taskComments.deleteComment);
+  // Comment mutations - Commented out as unused
+  // const createCommentMutation = useMutation(api.taskComments.createComment);
+  // const updateCommentMutation = useMutation(api.taskComments.updateComment);
+  // const deleteCommentMutation = useMutation(api.taskComments.deleteComment);
   
   // Use real data or empty arrays
   const tasks = tasksFromDb || [];
-  const projects = projectsFromDb || [];
+  // const projects = projectsFromDb || [];
   // Consolidated filter state
   const [filters, setFilters] = useState({
     project: 'all',

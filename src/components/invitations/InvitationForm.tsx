@@ -6,7 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { X, Send } from "lucide-react";
 import Image from 'next/image';
-import { useInvitations, InvitationFormData } from '@/hooks/useInvitations';
+import { useInvitations } from '@/hooks/useInvitations';
+// import { InvitationFormData } from '@/hooks/useInvitations'; // Commented out as unused
 
 interface InvitationFormProps {
   isOpen: boolean;

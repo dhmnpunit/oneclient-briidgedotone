@@ -12,7 +12,7 @@ import {
   Save
 } from "lucide-react";
 import { mockAgencyMembers } from '@/lib/mock-data';
-import { cn } from '@/lib/utils';
+// import { cn } from '@/lib/utils';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,7 +37,7 @@ export default function AgencyMemberSettingsPage() {
   const [bio, setBio] = useState('Senior UI/UX Designer with 5+ years of experience in creating user-centered designs for web and mobile applications.');
   const [phone, setPhone] = useState('+90 555 123 4567');
   const [position, setPosition] = useState('UI/UX Designer');
-  const [avatar, setAvatar] = useState(memberData.avatar);
+  // const [avatar, setAvatar] = useState(memberData.avatar);
   
   // Password state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -262,7 +262,7 @@ export default function AgencyMemberSettingsPage() {
                   <div>
                     <h3 className="font-medium">Task Assignments</h3>
                     <p className="text-sm text-muted-foreground">
-                      Get notified when you're assigned a new task
+                      Get notified when you&apos;re assigned a new task
                     </p>
                   </div>
                   <Switch

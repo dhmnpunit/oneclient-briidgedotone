@@ -22,25 +22,25 @@ import { TeamAvatars } from "@/components/projects/TeamAvatars";
 import { ProgressBar } from "@/components/projects/ProgressBar";
 import { ProjectDetailPanel } from "@/components/projects/ProjectDetailPanel";
 
-// Define types
-interface Project {
-  id: string;
-  title: string;
-  client: string;
-  status: 'Planned' | 'In Progress' | 'Completed' | 'On Hold';
-  dueDate: string;
-  teamMembers: string[];
-  progress: number;
-  description: string;
-  startDate: string;
-  tasks: Task[];
-}
+// Define types - Commented out as using database types
+// interface Project {
+//   id: string;
+//   title: string;
+//   client: string;
+//   status: 'Planned' | 'In Progress' | 'Completed' | 'On Hold';
+//   dueDate: string;
+//   teamMembers: string[];
+//   progress: number;
+//   description: string;
+//   startDate: string;
+//   tasks: Task[];
+// }
 
-interface Task {
-  id: string;
-  title: string;
-  completed: boolean;
-}
+// interface Task {
+//   id: string;
+//   title: string;
+//   completed: boolean;
+// }
 
 export default function ProjectsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
@@ -53,7 +53,7 @@ export default function ProjectsPage() {
     projects,
     clients,
     agencyMembers,
-    user,
+    // user,
     isEditMode,
     editProject,
     setEditProject,

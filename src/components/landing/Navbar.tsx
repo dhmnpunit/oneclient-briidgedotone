@@ -30,9 +30,10 @@ const Navbar = () => {
     { label: "FAQs", href: "#faq", hasDropdown: false },
   ];
 
-  const handleWaitlistClick = () => {
-    heroEmailInputRef.focus();
-  };
+  // Commented out unused function
+  // const handleWaitlistClick = () => {
+  //   heroEmailInputRef.focus();
+  // };
 
   return (
     <header className={`fixed ${isScrolled ? 'top-3' : 'top-6'} left-0 right-0 z-50 flex justify-center p-3 transition-all duration-300`}>

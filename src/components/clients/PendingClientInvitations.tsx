@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useQuery } from "convex/react";
 import { useUser } from "@clerk/nextjs";
 import { api } from "../../../convex/_generated/api";
-import { Button } from "@/components/ui/button";
+// import { Button } from "@/components/ui/button"; // Commented out as unused
 import { X, Mail, Clock, MoreHorizontal } from "lucide-react";
 
 interface PendingClientInvitationsProps {

@@ -26,24 +26,24 @@ interface TeamMember {
 
 // Team members will be loaded from Convex via agencyMembers query
 
-// Available roles for new team members
-const availableRoles = [
-  "UI/UX Designer",
-  "Frontend Developer",
-  "Backend Developer",
-  "Full Stack Developer",
-  "QA Engineer",
-  "DevOps Engineer",
-  "Project Manager",
-  "Product Manager",
-  "Technical Writer"
-];
+// Available roles for new team members - Commented out as unused
+// const availableRoles = [
+//   "UI/UX Designer",
+//   "Frontend Developer",
+//   "Backend Developer",
+//   "Full Stack Developer",
+//   "QA Engineer",
+//   "DevOps Engineer",
+//   "Project Manager",
+//   "Product Manager",
+//   "Technical Writer"
+// ];
 
 // Team role types for filtering
 type Role = "All" | "Designers" | "Developers" | "Managers";
 
 export default function TeamPage() {
-  const { user, isLoaded } = useUser();
+  const { isLoaded } = useUser();
   const currentUser = useQuery(api.users.getCurrentUser);
   const agencyMembers = useQuery(
     api.agencies.getAgencyMembers,
@@ -56,10 +56,10 @@ export default function TeamPage() {
   const [showProfileDetailSlider, setShowProfileDetailSlider] = useState(false);
   const [selectedTeamMember, setSelectedTeamMember] = useState<TeamMember | null>(null);
 
-  // Generate Dicebear avatar URL
-  const getAvatarUrl = (seed: string) => {
-    return `https://api.dicebear.com/7.x/micah/svg?seed=${encodeURIComponent(seed)}`;
-  };
+  // Generate Dicebear avatar URL - Commented out as unused
+  // const getAvatarUrl = (seed: string) => {
+  //   return `https://api.dicebear.com/7.x/micah/svg?seed=${encodeURIComponent(seed)}`;
+  // };
 
 
   // Filter team members using real Convex data

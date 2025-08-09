@@ -1,8 +1,7 @@
 "use client"
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { mockClients, mockProjects } from "@/lib/mock-data";
-import { calculateProgress, formatCurrency } from "@/lib/utils";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowDown, ArrowUp, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -45,12 +44,12 @@ export default function AgencyOwnerDashboard() {
   ];
   
   // Project status data
-  const projectStatusData = [
-    { name: "Completed", value: 24, color: "#E67E63" },
-    { name: "In Progress", value: 13, color: "#32A893" },
-    { name: "On Hold", value: 5, color: "#1E293B" },
-    { name: "Planning", value: 8, color: "#F4CE6A" }
-  ];
+  // const projectStatusData = [
+  //   { name: "Completed", value: 24, color: "#E67E63" },
+  //   { name: "In Progress", value: 13, color: "#32A893" },
+  //   { name: "On Hold", value: 5, color: "#1E293B" },
+  //   { name: "Planning", value: 8, color: "#F4CE6A" }
+  // ];
   
   // Revenue by service data
   const serviceRevenueData = [
@@ -61,7 +60,7 @@ export default function AgencyOwnerDashboard() {
   ];
   
   // Projects with calculated progress and client names
-  const [projectsWithProgress, setProjectsWithProgress] = useState<Array<Project & { progress: number; clientName: string; teamMembers: any[] }>>([]);
+  const [projectsWithProgress, setProjectsWithProgress] = useState<Array<Project & { progress: number; clientName: string; teamMembers: { name: string; avatar: string; role: string }[] }>>([]);
   
   useEffect(() => {
     // Calculate progress for each project (mocked for this example)
@@ -93,7 +92,7 @@ export default function AgencyOwnerDashboard() {
   }, []);
   
   // Handle opening project details
-  const handleOpenDrawer = (project: any) => {
+  const handleOpenDrawer = (project: Project & { progress: number; clientName: string; teamMembers: { name: string; avatar: string; role: string }[] }) => {
     console.log("Opening project details:", project);
     // Implementation for opening project details drawer would go here
   };
@@ -115,7 +114,7 @@ export default function AgencyOwnerDashboard() {
   };
   
   // Team avatars component
-  const TeamAvatars = ({ members }: { members: any[] }) => {
+  const TeamAvatars = ({ members }: { members: { name: string; avatar: string; role: string }[] }) => {
     return (
       <div className="flex -space-x-2 overflow-hidden">
         {members.map((member, index) => (
@@ -151,7 +150,7 @@ export default function AgencyOwnerDashboard() {
       <div className="flex justify-between items-center mb-2">
         <div>
           <h1 className="text-2xl font-bold">Overview</h1>
-          <p className="text-muted-foreground">Welcome back! Here's an overview of your agency.</p>
+          <p className="text-muted-foreground">Welcome back! Here&apos;s an overview of your agency.</p>
         </div>
         <Button variant="default">New Project</Button>
       </div>
