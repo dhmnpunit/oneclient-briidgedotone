@@ -776,11 +776,6 @@ export default function TasksTablePage() {
             </DropdownMenuContent>
           </DropdownMenu>
           
-          {/* Correct Add Task Button - Opens Slider */}
-          <Button size="sm" className="h-9" onClick={handleOpenAddTaskPanel}> 
-            <Plus className="h-4 w-4 mr-2" />
-            Add Task
-          </Button>
         </div>
       </div>
 
@@ -899,12 +894,8 @@ export default function TasksTablePage() {
                                 <DropdownMenuItem onClick={() => handleOpenTaskDetail(task)}>
                                   View Details
               </DropdownMenuItem>
-                                <DropdownMenuItem>Edit Task</DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem>Change Status</DropdownMenuItem>
-                                <DropdownMenuItem>Reassign</DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem className="text-red-600">Delete Task</DropdownMenuItem>
+                                <DropdownMenuItem>Update Status</DropdownMenuItem>
+                                <DropdownMenuItem>Add Comment</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
                           </td>
@@ -953,7 +944,7 @@ export default function TasksTablePage() {
                      <PencilSquareIcon className="h-5 w-5 text-gray-500" />
                   </Button>
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-5 w-5 text-gray-500" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem>Archive Task</DropdownMenuItem><DropdownMenuItem>Duplicate Task</DropdownMenuItem><DropdownMenuItem>Save as Template</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem className="text-red-600">Delete Task</DropdownMenuItem></DropdownMenuContent>
+                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-5 w-5 text-gray-500" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem>Request Help</DropdownMenuItem><DropdownMenuItem>Message Team</DropdownMenuItem><DropdownMenuItem>Report Issue</DropdownMenuItem></DropdownMenuContent>
                   </DropdownMenu>
                   <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTaskDetailPanelOpen(false)} title="Close Panel">
                     <X className="h-5 w-5 text-gray-500" />
@@ -1272,255 +1263,13 @@ export default function TasksTablePage() {
         />
       )}
 
-      {/* --- Add Task Slider --- */}
-      <div
-        className={`fixed top-0 right-0 w-full md:w-[500px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 border-l border-gray-200 ${
-          isAddTaskPanelOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
-        {/* Header */} 
-        <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50 flex justify-between items-center">
-          <h3 className="text-lg font-semibold text-gray-900">Add New Task</h3>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleCloseAddTaskPanel} title="Close Panel">
-            <X className="h-5 w-5 text-gray-500" />
-          </Button>
-                  </div>
+      {/* Add Task slider removed - agency members cannot create tasks */}
 
-        {/* Body (Form) */} 
-        <div className="flex-1 overflow-y-auto p-6 space-y-5 pb-20">
-           {/* Task Title (Required) */} 
-                        <div>
-             <label htmlFor="newTaskTitle" className="block text-sm font-medium text-gray-700 mb-1">
-               Task Title <span className="text-red-500">*</span>
-             </label>
-             <Input
-               id="newTaskTitle"
-               value={newTaskTitle}
-               onChange={(e) => setNewTaskTitle(e.target.value)}
-               placeholder="e.g., Draft client proposal"
-               required
-               autoFocus
-             />
-                        </div>
-
-           {/* Project (Required) */} 
-           <div>
-             <label htmlFor="newTaskProject" className="block text-sm font-medium text-gray-700 mb-1">
-               Project <span className="text-red-500">*</span>
-             </label>
-             <Popover>
-               <PopoverTrigger asChild>
-                 <Button
-                   variant="outline"
-                   role="combobox"
-                   className="w-full justify-between font-normal"
-                 >
-                   {newTaskProjectId
-                     ? projects.find((p) => p.id === newTaskProjectId)?.name
-                     : "Select project..."}
-                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                 </Button>
-               </PopoverTrigger>
-               <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                 <Command>
-                   <CommandInput placeholder="Search project..." />
-                   <CommandEmpty>No project found.</CommandEmpty>
-                   <CommandGroup>
-                     {projects.map((project) => (
-                       <CommandItem
-                         key={project.id}
-                         value={project.name}
-                         onSelect={() => {
-                           setNewTaskProjectId(project.id);
-                         }}
-                       >
-                         <CheckIcon
-                           className={`mr-2 h-4 w-4 ${newTaskProjectId === project.id ? "opacity-100" : "opacity-0"}`}
-                         />
-                         {project.name} ({project.client})
-                       </CommandItem>
-                     ))}
-                   </CommandGroup>
-                 </Command>
-               </PopoverContent>
-             </Popover>
-                            </div>
-
-           {/* Assignee (Optional) */} 
-           <div>
-             <label htmlFor="newTaskAssignee" className="block text-sm font-medium text-gray-700 mb-1">
-               Assignee
-             </label>
-              <Popover>
-               <PopoverTrigger asChild>
-                 <Button
-                   variant="outline"
-                   role="combobox"
-                   className="w-full justify-between font-normal"
-                 >
-                   {newTaskAssigneeId
-                     ? teamMembers.find((tm) => tm.id === newTaskAssigneeId)?.name
-                     : "Select assignee..."}
-                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                 </Button>
-               </PopoverTrigger>
-               <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                 <Command>
-                   <CommandInput placeholder="Search team member..." />
-                   <CommandEmpty>No team member found.</CommandEmpty>
-                   <CommandGroup>
-                      <CommandItem value="Unassigned" onSelect={() => setNewTaskAssigneeId(undefined)}>
-                         <CheckIcon className={`mr-2 h-4 w-4 ${!newTaskAssigneeId ? "opacity-100" : "opacity-0"}`} />
-                         Unassigned
-                      </CommandItem>
-                     {teamMembers.map((member) => (
-                       <CommandItem
-                         key={member.id}
-                         value={member.name}
-                         onSelect={() => setNewTaskAssigneeId(member.id)}
-                       >
-                         <CheckIcon
-                           className={`mr-2 h-4 w-4 ${newTaskAssigneeId === member.id ? "opacity-100" : "opacity-0"}`}
-                         />
-                         {member.name}
-                       </CommandItem>
-                     ))}
-                   </CommandGroup>
-                 </Command>
-               </PopoverContent>
-             </Popover>
-           </div>
-
-           {/* Due Date (Optional) */} 
-           <div>
-             <label htmlFor="newTaskDueDate" className="block text-sm font-medium text-gray-700 mb-1">
-               Due Date
-             </label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant={"outline"}
-                    className={`w-full justify-start text-left font-normal ${ !newTaskDueDate && "text-muted-foreground" }`}
-                  >
-                    <CalendarLucideIcon className="mr-2 h-4 w-4" />
-                    {newTaskDueDate ? format(newTaskDueDate, "PPP") : <span>Pick a date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <ShadCalendar
-                    mode="single"
-                    selected={newTaskDueDate}
-                    onSelect={setNewTaskDueDate}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-           </div>
-
-          {/* Priority & Status (Side-by-side) */} 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="newTaskPriority" className="block text-sm font-medium text-gray-700 mb-1">
-                Priority
-              </label>
-              <Select value={newTaskPriority} onValueChange={(value: Task['priority']) => setNewTaskPriority(value)}>
-                <SelectTrigger id="newTaskPriority">
-                  <SelectValue placeholder="Select priority" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="low">Low</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-             <div>
-              <label htmlFor="newTaskStatus" className="block text-sm font-medium text-gray-700 mb-1">
-                Status
-              </label>
-              <Select value={newTaskStatus} onValueChange={(value: Task['status']) => setNewTaskStatus(value)}>
-                <SelectTrigger id="newTaskStatus">
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todo">To Do</SelectItem>
-                  <SelectItem value="in-progress">In Progress</SelectItem>
-                  <SelectItem value="review">Review</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {/* Toggle Optional Fields Button */} 
-          {!showAddTaskOptionalFields && (
-             <Button variant="link" className="p-0 h-auto text-sm" onClick={() => setShowAddTaskOptionalFields(true)}>
-               + Add Description & Estimate
-             </Button>
-          )}
-
-           {/* Optional Fields */} 
-           {showAddTaskOptionalFields && (
-             <>
-                {/* Description (Optional) */} 
-               <div>
-                 <label htmlFor="newTaskDescription" className="block text-sm font-medium text-gray-700 mb-1">
-                   Description
-                 </label>
-                 <Textarea
-                   id="newTaskDescription"
-                   value={newTaskDescription}
-                   onChange={(event) => setNewTaskDescription(event.target.value)}
-                   placeholder="Add details about the task..."
-                   rows={4}
-                 />
-                        </div>
-
-               {/* Estimated Hours (Optional) */} 
-               <div>
-                 <label htmlFor="newTaskEstHours" className="block text-sm font-medium text-gray-700 mb-1">
-                   Estimated Hours
-                 </label>
-                 <Input
-                   id="newTaskEstHours"
-                   type="number"
-                   value={newTaskEstHours ?? ''}
-                   onChange={(event) => setNewTaskEstHours(event.target.value ? parseInt(event.target.value, 10) : undefined)}
-                   placeholder="e.g., 8"
-                   min="0"
-                 />
-               </div>
-               {/* Hide Optional Fields Button */} 
-               <Button variant="link" className="p-0 h-auto text-sm text-gray-500" onClick={() => setShowAddTaskOptionalFields(false)}>
-                 - Hide optional fields
-                          </Button>
-             </>
-           )}
-
-        </div>
-
-        {/* Footer */} 
-        <div className="p-4 border-t border-gray-200 bg-gray-50 absolute bottom-0 left-0 right-0 flex justify-end space-x-3">
-           <Button variant="ghost" onClick={handleCloseAddTaskPanel}>
-             Cancel
-                              </Button>
-           <Button
-             onClick={handleCreateTask}
-             disabled={!newTaskTitle.trim() || !newTaskProjectId}
-           >
-             <CheckIcon className="h-4 w-4 mr-2"/>
-             Create Task
-           </Button>
-                        </div>
-                    </div>
-
-      {/* Overlay for BOTH sliders */} 
-      {(taskDetailPanelOpen || isAddTaskPanelOpen) && (
+      {/* Overlay for task detail panel */} 
+      {taskDetailPanelOpen && (
         <div
           className="fixed inset-0 bg-black/10 z-40"
-          onClick={() => {
-            if (taskDetailPanelOpen) setTaskDetailPanelOpen(false);
-            if (isAddTaskPanelOpen) setIsAddTaskPanelOpen(false);
-          }}
+          onClick={() => setTaskDetailPanelOpen(false)}
         ></div>
       )}
     </div>
