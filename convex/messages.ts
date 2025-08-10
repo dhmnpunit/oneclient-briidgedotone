@@ -286,10 +286,9 @@ export const createDirectConversation = mutation({
     const user = await getCurrentUser(ctx);
     
     // Check if user can create conversation with this participant
-    // Simplified check for now - agency owners can message anyone
-    const canMessage = user.businessRole === 'agency_owner';
+    const canMessage = user.businessRole === 'agency_owner' || user.businessRole === 'agency_member';
     
-    if (!canMessage && user.businessRole !== 'agency_owner') {
+    if (!canMessage) {
       throw new ConvexError("You don't have permission to message this user");
     }
     
