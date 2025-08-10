@@ -7,91 +7,41 @@ import { X, Mail, Calendar, Briefcase, Award, Clock } from "lucide-react";
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useQuery } from "convex/react";
+import { api } from "../../../../convex/_generated/api";
+import { useUser } from "@clerk/nextjs";
 
-// Define the team member type
+// Define the team member type to match Convex data structure
 interface TeamMember {
-  id: string;
-  name: string;
-  role: string;
+  _id: string;
+  clerkId: string;
+  name?: string;
   email: string;
-  avatarSeed: string;
-  projects: number;
-  rating: number;
-  completionRate: number;
+  avatar?: string;
+  businessRole: string;
+  jobTitle?: string;
+  company?: string;
+  location?: string;
+  phone?: string;
+  agencyId?: string;
+  createdAt: number;
+  updatedAt: number;
 }
 
-// Team members data
-const teamMembers: TeamMember[] = [
-  {
-    id: "1",
-    name: "Ali Demir",
-    role: "QA Engineer",
-    email: "ali@mail.com",
-    avatarSeed: "Ali-Demir",
-    projects: 13,
-    rating: 4.9,
-    completionRate: 94
-  },
-  {
-    id: "2",
-    name: "Zeynep Öztürk",
-    role: "UI/UX Designer",
-    email: "zeynep@mail.com",
-    avatarSeed: "Zeynep-Ozturk",
-    projects: 11,
-    rating: 4.4,
-    completionRate: 86
-  },
-  {
-    id: "3",
-    name: "Ahmet Yılmaz",
-    role: "Frontend Developer",
-    email: "ahmet@mail.com",
-    avatarSeed: "Ahmet-Yilmaz",
-    projects: 9,
-    rating: 4.1,
-    completionRate: 79
-  },
-  {
-    id: "4",
-    name: "Sercan Yayla",
-    role: "Backend Developer",
-    email: "sercan@mail.com",
-    avatarSeed: "Sercan-Yayla",
-    projects: 7,
-    rating: 4.3,
-    completionRate: 82
-  },
-  {
-    id: "5",
-    name: "Yusuf Hilmi",
-    role: "DevOps Engineer",
-    email: "yusuf@mail.com",
-    avatarSeed: "Yusuf-Hilmi",
-    projects: 10,
-    rating: 4.7,
-    completionRate: 91
-  },
-  {
-    id: "6",
-    name: "Emre Kara",
-    role: "Full Stack Developer",
-    email: "emre@mail.com",
-    avatarSeed: "Emre-Kara",
-    projects: 12,
-    rating: 4.5,
-    completionRate: 88
-  }
-];
 
 
 // Team role types for filtering
 type Role = "All" | "Designers" | "Developers" | "Managers";
 
 export default function TeamPage() {
+  const { isLoaded } = useUser();
+  const currentUser = useQuery(api.users.getCurrentUser);
+  const agencyMembers = useQuery(
+    api.agencies.getAgencyMembers,
+    currentUser?.agencyId ? { agencyId: currentUser.agencyId } : "skip"
+  );
+
   const [filter, setFilter] = useState<Role>("All");
-  const [teamMembersList] = useState<TeamMember[]>(teamMembers);
-  // Add new state variables for the team member profile details slider
   const [showProfileDetailSlider, setShowProfileDetailSlider] = useState(false);
   const [selectedTeamMember, setSelectedTeamMember] = useState<TeamMember | null>(null);
 
@@ -101,14 +51,14 @@ export default function TeamPage() {
   };
 
 
-  // Filter team members
-  const filteredTeamMembers = teamMembersList
+  // Filter team members using real Convex data
+  const filteredTeamMembers = (agencyMembers || [])
     .filter(member => {
-      // Apply role filter
+      // Apply role filter - using jobTitle and businessRole fields from Convex
       if (filter === "All") return true;
-      if (filter === "Designers") return member.role.includes("Designer");
-      if (filter === "Developers") return member.role.includes("Developer") || member.role.includes("Engineer");
-      if (filter === "Managers") return member.role.includes("Manager");
+      if (filter === "Designers") return member.jobTitle?.includes("Designer") || member.businessRole?.includes("Designer") || false;
+      if (filter === "Developers") return member.jobTitle?.includes("Developer") || member.jobTitle?.includes("Engineer") || member.businessRole?.includes("Engineer") || false;
+      if (filter === "Managers") return member.jobTitle?.includes("Manager") || member.businessRole?.includes("Manager") || false;
       return true;
     });
 
@@ -122,6 +72,20 @@ export default function TeamPage() {
   const handleCloseProfileSlider = () => {
     setShowProfileDetailSlider(false);
   };
+
+  // Show loading state while data is being fetched
+  if (!isLoaded || !currentUser) {
+    return (
+      <div className="p-6">
+        <div className="flex items-center justify-center min-h-96">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+            <p className="mt-2 text-gray-600">Loading team members...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6">
@@ -164,14 +128,14 @@ export default function TeamPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredTeamMembers.map((member) => (
-            <Card key={member.id} className="overflow-hidden">
+            <Card key={member._id} className="overflow-hidden">
               <CardContent>
                 <div className="flex items-start justify-between mb-6">
                   <div className="flex items-center">
                     <div className="w-12 h-12 rounded-full overflow-hidden mr-3 bg-muted flex items-center justify-center">
                       <Image 
-                        src={getAvatarUrl(member.avatarSeed)} 
-                        alt={member.name}
+                        src={getAvatarUrl(member.name || member.email)} 
+                        alt={member.name || member.email}
                         width={48}
                         height={48}
                         style={{ width: '100%', height: 'auto' }}
@@ -180,13 +144,14 @@ export default function TeamPage() {
                           // Fallback to first letter of name if image fails
                           const target = e.target as HTMLImageElement;
                           target.style.display = 'none';
-                          target.parentElement!.innerHTML = `<div class="flex items-center justify-center w-full h-full text-lg font-semibold">${member.name.charAt(0)}</div>`;
+                          const fallbackLetter = (member.name || member.email).charAt(0).toUpperCase();
+                          target.parentElement!.innerHTML = `<div class="flex items-center justify-center w-full h-full text-lg font-semibold">${fallbackLetter}</div>`;
                         }}
                       />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-base">{member.name}</h3>
-                      <p className="text-sm text-muted-foreground">{member.role}</p>
+                      <h3 className="font-semibold text-base">{member.name || member.email}</h3>
+                      <p className="text-sm text-muted-foreground">{member.jobTitle || member.businessRole}</p>
                     </div>
                   </div>
                 </div>
@@ -197,19 +162,23 @@ export default function TeamPage() {
                     <span className="text-sm">{member.email}</span>
                   </div>
 
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Projects</span>
-                    <span className="text-sm">{member.projects}</span>
-                  </div>
+                  {member.company && (
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">Company</span>
+                      <span className="text-sm">{member.company}</span>
+                    </div>
+                  )}
+
+                  {member.location && (
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">Location</span>
+                      <span className="text-sm">{member.location}</span>
+                    </div>
+                  )}
 
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Rating</span>
-                    <span className="text-sm">{member.rating || "N/A"}</span>
-                  </div>
-
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Completion Rate</span>
-                    <span className="text-sm">{member.completionRate}%</span>
+                    <span className="text-sm text-muted-foreground">Member Since</span>
+                    <span className="text-sm">{new Date(member.createdAt).toLocaleDateString()}</span>
                   </div>
 
                   <div className="flex gap-2">
@@ -223,7 +192,7 @@ export default function TeamPage() {
                     <Button 
                       variant="secondary" 
                       className="flex-1"
-                      onClick={() => window.location.href = `/agency-member/messages?user=${member.id}`}
+                      onClick={() => window.location.href = `/agency-member/messages?user=${member.clerkId}`}
                     >
                       Send Message
                     </Button>
@@ -310,25 +279,26 @@ export default function TeamPage() {
                     <div className="divide-y divide-gray-100">
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Full Name</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.name}</span>
+                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.name || selectedTeamMember.email}</span>
                       </div>
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Position</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.role}</span>
+                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.jobTitle || selectedTeamMember.businessRole}</span>
                       </div>
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Department</span>
                         <span className="w-2/3 text-sm font-medium">
-                          {selectedTeamMember.role.includes("Developer") || selectedTeamMember.role.includes("Engineer") 
+                          {(selectedTeamMember.jobTitle || selectedTeamMember.businessRole || "").includes("Developer") || 
+                           (selectedTeamMember.jobTitle || selectedTeamMember.businessRole || "").includes("Engineer") 
                             ? "Engineering" 
-                            : selectedTeamMember.role.includes("Designer") 
+                            : (selectedTeamMember.jobTitle || selectedTeamMember.businessRole || "").includes("Designer") 
                               ? "Design" 
                               : "Operations"}
                         </span>
                       </div>
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Join Date</span>
-                        <span className="w-2/3 text-sm font-medium">January 15, 2023</span>
+                        <span className="w-2/3 text-sm font-medium">{new Date(selectedTeamMember.createdAt).toLocaleDateString()}</span>
                       </div>
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Status</span>
@@ -336,7 +306,7 @@ export default function TeamPage() {
                       </div>
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Employee ID</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.id}</span>
+                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.clerkId}</span>
                       </div>
                     </div>
                   </div>
@@ -353,18 +323,22 @@ export default function TeamPage() {
                         <span className="w-1/3 text-sm text-gray-500">Email</span>
                         <span className="w-2/3 text-sm font-medium">{selectedTeamMember.email}</span>
                       </div>
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Phone</span>
-                        <span className="w-2/3 text-sm font-medium">+90 555 123 4567</span>
-                      </div>
+                      {selectedTeamMember.phone && (
+                        <div className="py-2 flex">
+                          <span className="w-1/3 text-sm text-gray-500">Phone</span>
+                          <span className="w-2/3 text-sm font-medium">{selectedTeamMember.phone}</span>
+                        </div>
+                      )}
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Slack</span>
-                        <span className="w-2/3 text-sm font-medium">@{selectedTeamMember.name.split(' ')[0].toLowerCase()}</span>
+                        <span className="w-2/3 text-sm font-medium">@{(selectedTeamMember.name || selectedTeamMember.email).split(' ')[0].toLowerCase()}</span>
                       </div>
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Location</span>
-                        <span className="w-2/3 text-sm font-medium">Istanbul, Turkey</span>
-                      </div>
+                      {selectedTeamMember.location && (
+                        <div className="py-2 flex">
+                          <span className="w-1/3 text-sm text-gray-500">Location</span>
+                          <span className="w-2/3 text-sm font-medium">{selectedTeamMember.location}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
                   
@@ -561,7 +535,7 @@ export default function TeamPage() {
               <Button 
                 variant="outline" 
                 className="w-full h-10"
-                onClick={() => window.location.href = `/agency-member/messages?user=${selectedTeamMember.id}`}
+                onClick={() => window.location.href = `/agency-member/messages?user=${selectedTeamMember.clerkId}`}
               >
                 <Mail className="h-4 w-4 mr-2" />
                 Send Message
