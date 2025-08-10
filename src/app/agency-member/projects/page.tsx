@@ -128,6 +128,85 @@ const getClientAvatar = (clientName: string) => {
   return `https://api.dicebear.com/7.x/lorelei/svg?seed=${seed}`;
 };
 
+// Client name component to fetch and display client info
+const ClientName = ({ clientId }: { clientId: string }) => {
+  const clientUser = useQuery(
+    api.users.getUserByClerkId,
+    { clerkId: clientId }
+  );
+  
+  return (
+    <span className="text-sm font-medium text-gray-700">
+      {clientUser?.name || clientUser?.email || clientId}
+    </span>
+  );
+};
+
+// Project row component to handle individual client data fetching
+const ProjectRow = ({ 
+  project, 
+  currentUser, 
+  onOpenProjectDetail 
+}: { 
+  project: Project; 
+  currentUser: any;
+  onOpenProjectDetail: (project: Project) => void;
+}) => {
+  // Get client info from users table
+  const clientUser = useQuery(
+    api.users.getUserByClerkId,
+    { clerkId: project.clientId }
+  );
+
+  return (
+    <tr 
+      className="hover:bg-gray-50 cursor-pointer"
+      onClick={() => onOpenProjectDetail(project)}
+    >
+      <td className="px-6 py-4 whitespace-nowrap">
+        <div className="text-sm font-medium text-gray-900">{project.title}</div>
+      </td>
+      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+        {clientUser?.name || clientUser?.email || project.clientId}
+      </td>
+      <td className="px-6 py-4 whitespace-nowrap">
+        <StatusBadge status={project.status} />
+      </td>
+      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+        {project.dueDate ? new Date(project.dueDate).toLocaleDateString('en-US', { 
+          month: 'short', 
+          day: 'numeric', 
+          year: 'numeric' 
+        }) : 'No deadline'}
+      </td>
+      <td className="px-6 py-4 whitespace-nowrap">
+        <div className="flex items-center">
+          <div className="h-8 w-8 rounded-full overflow-hidden mr-2 bg-blue-100 flex items-center justify-center">
+            <span className="text-xs font-semibold text-blue-600">
+              {currentUser?.name?.charAt(0) || currentUser?.email?.charAt(0) || 'U'}
+            </span>
+          </div>
+          <span className="text-sm">{currentUser?.name || currentUser?.email || 'You'}</span>
+        </div>
+      </td>
+      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+        ${project.budget?.toLocaleString() || 'N/A'}
+      </td>
+      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+        <button 
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenProjectDetail(project);
+          }}
+          className="text-gray-400 hover:text-gray-500"
+        >
+          <MoreHorizontalIcon className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </td>
+    </tr>
+  );
+};
+
 export default function ProjectsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [slidePanelOpen, setSlidePanelOpen] = useState(false);
@@ -313,49 +392,14 @@ export default function ProjectsPage() {
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-          {filteredProjects.map((project) => {
-            return (
-              <tr 
-                key={project._id}
-                className="hover:bg-gray-50 cursor-pointer"
-                onClick={() => handleOpenProjectDetail(project)}
-              >
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm font-medium text-gray-900">{project.title}</div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {project.clientId}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <StatusBadge status={project.status} />
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {project.dueDate ? new Date(project.dueDate).toLocaleDateString('en-US', { 
-                    month: 'short', 
-                    day: 'numeric', 
-                    year: 'numeric' 
-                  }) : 'No deadline'}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  Current User
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  ${project.budget?.toLocaleString() || 'N/A'}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <button 
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleOpenProjectDetail(project);
-                    }}
-                    className="text-gray-400 hover:text-gray-500"
-                  >
-                    <MoreHorizontalIcon className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </td>
-              </tr>
-            )}
-          )}
+          {filteredProjects.map((project) => (
+            <ProjectRow 
+              key={project._id}
+              project={project}
+              currentUser={currentUser}
+              onOpenProjectDetail={handleOpenProjectDetail}
+            />
+          ))}
           </tbody>
         </table>
         {filteredProjects.length === 0 && (
@@ -592,7 +636,7 @@ export default function ProjectsPage() {
                         <Building className="h-4 w-4" />
                       </AvatarFallback>
                     </Avatar>
-                    <span className="text-sm font-medium text-gray-700">{selectedProject.clientId}</span>
+                    <ClientName clientId={selectedProject.clientId} />
                   </div>
                 </div>
                 
@@ -643,7 +687,7 @@ export default function ProjectsPage() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-sm text-gray-600">Stay in touch with your client</p>
-                        <p className="text-xs text-gray-500">Client: {selectedProject.clientId}</p>
+                        <p className="text-xs text-gray-500">Client: <ClientName clientId={selectedProject.clientId} /></p>
                       </div>
                       <Button 
                         variant="outline" 
