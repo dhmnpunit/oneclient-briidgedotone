@@ -1,8 +1,10 @@
 "use client";
 import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ROLES, UserRole } from "@/lib/clerk-roles";
+import { useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -28,26 +30,42 @@ function getUserDashboardUrl(userRole: string): string {
 export default function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
   const { user, isLoaded } = useUser();
   const router = useRouter();
+  const [isRedirecting, setIsRedirecting] = useState(false);
+  
+  // Get user from Convex to check their actual role
+  const convexUser = useQuery(api.users.getCurrentUser);
 
   useEffect(() => {
-    if (isLoaded) {
+    if (isLoaded && !isRedirecting) {
       // Check if user is authenticated
       if (!user) {
+        setIsRedirecting(true);
         router.push("/sign-in");
         return;
       }
 
-      // Check if user has required role
-      const userRole = user.unsafeMetadata?.role as string;
+      // Wait for Convex user data to load
+      if (convexUser === undefined) {
+        return; // Still loading
+      }
+
+      // Check if user has required role in Convex
+      let userRole = convexUser?.businessRole;
+      
+      // Fallback to Clerk metadata if no Convex role (for regular sign-ups)
+      if (!userRole) {
+        userRole = user.unsafeMetadata?.role as string;
+      }
       
       if (userRole !== requiredRole) {
+        setIsRedirecting(true);
         // Redirect to user's own dashboard instead of unauthorized page
         const userDashboard = getUserDashboardUrl(userRole);
         router.push(userDashboard);
         return;
       }
     }
-  }, [user, isLoaded, requiredRole, router]);
+  }, [user, isLoaded, convexUser, requiredRole, router, isRedirecting]);
 
   // Show loading while checking auth
   if (!isLoaded) {
@@ -72,8 +90,35 @@ export default function ProtectedRoute({ children, requiredRole }: ProtectedRout
     );
   }
 
-  // Check role
-  const userRole = user.unsafeMetadata?.role as string;
+  // If still redirecting, show loading
+  if (isRedirecting) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-gray-600">Redirecting to your dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Still loading Convex data
+  if (convexUser === undefined) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-2 text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Check role (same logic as useEffect)
+  let userRole = convexUser?.businessRole;
+  if (!userRole) {
+    userRole = user.unsafeMetadata?.role as string;
+  }
+  
   if (userRole !== requiredRole) {
     return (
       <div className="min-h-screen flex items-center justify-center">

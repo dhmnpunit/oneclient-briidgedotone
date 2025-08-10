@@ -25,26 +25,29 @@ export default function OnboardingPage() {
     if (convexUser) {
       // User exists in Convex
       if (convexUser.businessRole) {
-        // User already has a role - redirect them
+        // User already has a role - redirect them with small delay to prevent loop
         console.log("User already has role:", convexUser.businessRole);
         
-        switch (convexUser.businessRole) {
-          case 'agency_owner':
-            router.push('/agency-owner/dashboard');
-            break;
-          case 'agency_member':
-            router.push('/agency-member/dashboard');
-            break;
-          case 'freelancer':
-            router.push('/freelancer/dashboard');
-            break;
-          case 'client':
-            router.push('/client/dashboard');
-            break;
-          default:
-            // Stay on onboarding if role is unknown
-            setCheckingRole(false);
-        }
+        setTimeout(() => {
+          switch (convexUser.businessRole) {
+            case 'agency_owner':
+              router.push('/agency-owner/dashboard');
+              break;
+            case 'agency_member':
+              router.push('/agency-member/dashboard');
+              break;
+            case 'freelancer':
+              router.push('/freelancer/dashboard');
+              break;
+            case 'client':
+              router.push('/client/dashboard');
+              break;
+            default:
+              // Stay on onboarding if role is unknown
+              setCheckingRole(false);
+          }
+        }, 100);
+        return;
       } else {
         // User exists but no role - show onboarding
         setCheckingRole(false);
