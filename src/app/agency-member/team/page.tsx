@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { X, Mail, Calendar, Briefcase, Award, Clock, Download } from "lucide-react";
+import { X, Mail, Calendar, Briefcase, Award, Clock } from "lucide-react";
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -556,43 +556,16 @@ export default function TeamPage() {
               </Tabs>
             </div>
             
-            {/* Action buttons */}
-            <div className="mt-6 space-y-3">
-              <div className="flex gap-2">
-                <Button className="flex-1 bg-black hover:bg-gray-800 text-white h-10">
-                  Assign to Project
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="flex-1 h-10"
-                  onClick={() => window.location.href = `/agency-member/messages?user=${selectedTeamMember.id}`}
-                >
-                  <Mail className="h-4 w-4 mr-2" />
-                  Message
-                </Button>
-              </div>
-              <div className="flex gap-2">
-                <Button 
-                  variant="outline" 
-                  className="flex-1 h-10"
-                  onClick={() => {
-                    alert("Edit team member functionality would go here");
-                    handleCloseProfileSlider();
-                  }}
-                >
-                  Edit Profile
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="flex-1 h-10"
-                  onClick={() => {
-                    alert("Download profile as PDF functionality would go here");
-                  }}
-                >
-                  <Download className="h-4 w-4 mr-2" />
-                  Download PDF
-                </Button>
-              </div>
+            {/* Action buttons - View only for agency members */}
+            <div className="mt-6">
+              <Button 
+                variant="outline" 
+                className="w-full h-10"
+                onClick={() => window.location.href = `/agency-member/messages?user=${selectedTeamMember.id}`}
+              >
+                <Mail className="h-4 w-4 mr-2" />
+                Send Message
+              </Button>
             </div>
           </div>
         )}
