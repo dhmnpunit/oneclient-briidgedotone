@@ -225,8 +225,8 @@ export default function TeamPage() {
               <div className="flex flex-col items-center mb-6">
                 <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
                   <Image 
-                    src={getAvatarUrl(selectedTeamMember.avatarSeed)} 
-                    alt={selectedTeamMember.name}
+                    src={getAvatarUrl(selectedTeamMember.name || selectedTeamMember.email)} 
+                    alt={selectedTeamMember.name || selectedTeamMember.email}
                     width={96}
                     height={96}
                     style={{ width: '100%', height: 'auto' }}
@@ -235,12 +235,12 @@ export default function TeamPage() {
                       // Fallback to first letter of name if image fails
                       const target = e.target as HTMLImageElement;
                       target.style.display = 'none';
-                      target.parentElement!.innerHTML = `<div class="flex items-center justify-center w-full h-full text-lg font-semibold">${selectedTeamMember.name.charAt(0)}</div>`;
+                      target.parentElement!.innerHTML = `<div class="flex items-center justify-center w-full h-full text-lg font-semibold">${(selectedTeamMember.name || selectedTeamMember.email).charAt(0)}</div>`;
                     }}
                   />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900">{selectedTeamMember.name}</h3>
-                <p className="text-sm text-gray-500 mb-2">{selectedTeamMember.role}</p>
+                <h3 className="text-xl font-bold text-gray-900">{selectedTeamMember.name || selectedTeamMember.email}</h3>
+                <p className="text-sm text-gray-500 mb-2">{selectedTeamMember.jobTitle || selectedTeamMember.businessRole}</p>
                 
                 {/* Status badge */}
                 <div className="mb-3">
@@ -251,11 +251,11 @@ export default function TeamPage() {
                 
                 <div className="flex items-center space-x-1 text-amber-500">
                   {[...Array(5)].map((_, i) => (
-                    <span key={i} className={`text-lg ${i < Math.floor(selectedTeamMember.rating) ? 'text-amber-500' : 'text-gray-300'}`}>
+                    <span key={i} className="text-lg text-gray-300">
                       ★
                     </span>
                   ))}
-                  <span className="text-sm text-gray-700 ml-1">({selectedTeamMember.rating})</span>
+                  <span className="text-sm text-gray-700 ml-1">(Rating not available)</span>
                 </div>
               </div>
               
@@ -371,8 +371,7 @@ export default function TeamPage() {
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Capacity</span>
                         <span className="w-2/3 text-sm font-medium">
-                          {selectedTeamMember.projects >= 10 ? "85% allocated" : 
-                          selectedTeamMember.projects >= 5 ? "65% allocated" : "40% allocated"}
+                          Available for new assignments
                         </span>
                       </div>
                     </div>
@@ -405,16 +404,23 @@ export default function TeamPage() {
                     
                     <div className="divide-y divide-gray-100">
                       <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Active Projects</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.projects}</span>
+                        <span className="w-1/3 text-sm text-gray-500">Status</span>
+                        <span className="w-2/3 text-sm font-medium">Active Team Member</span>
                       </div>
                       <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Rating</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.rating}/5</span>
+                        <span className="w-1/3 text-sm text-gray-500">Role</span>
+                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.jobTitle || selectedTeamMember.businessRole}</span>
                       </div>
                       <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Completion Rate</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.completionRate}%</span>
+                        <span className="w-1/3 text-sm text-gray-500">Department</span>
+                        <span className="w-2/3 text-sm font-medium">
+                          {(selectedTeamMember.jobTitle || selectedTeamMember.businessRole || "").includes("Developer") || 
+                           (selectedTeamMember.jobTitle || selectedTeamMember.businessRole || "").includes("Engineer") 
+                            ? "Engineering" 
+                            : (selectedTeamMember.jobTitle || selectedTeamMember.businessRole || "").includes("Designer") 
+                              ? "Design" 
+                              : "Operations"}
+                        </span>
                       </div>
                     </div>
                     
@@ -480,50 +486,11 @@ export default function TeamPage() {
                     </h4>
                     
                     <div className="space-y-3">
-                      {[...Array(Math.min(selectedTeamMember.projects, 3))].map((_, i) => (
-                        <div key={i} className="p-3 border border-gray-100 rounded-md hover:bg-gray-50">
-                          <div className="flex justify-between items-start">
-                            <div>
-                              <h5 className="text-sm font-medium">Project {i + 1}</h5>
-                              <p className="text-xs text-gray-500">Client: Example Client {i + 1}</p>
-                              <p className="text-xs text-gray-500 mt-1">
-                                Role: {
-                                  ["Lead Developer", "UI Designer", "QA Engineer"][i] || selectedTeamMember.role
-                                }
-                              </p>
-                            </div>
-                            <span className={`text-xs px-2 py-1 rounded-full ${
-                              ['bg-blue-100 text-blue-800', 'bg-green-100 text-green-800', 'bg-amber-100 text-amber-800'][i]
-                            }`}>
-                              {['In Progress', 'Completed', 'On Hold'][i]}
-                            </span>
-                          </div>
-                          <div className="mt-2">
-                            <div className="flex justify-between text-xs mb-1">
-                              <span>Progress</span>
-                              <span>{[75, 100, 40][i]}%</span>
-                            </div>
-                            <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                              <div 
-                                className={`h-full ${['bg-blue-500', 'bg-green-500', 'bg-amber-500'][i]}`}
-                                style={{ width: `${[75, 100, 40][i]}%` }}
-                              ></div>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                      
-                      {selectedTeamMember.projects === 0 && (
-                        <p className="text-sm text-gray-500 text-center py-2">No active projects</p>
-                      )}
-                      
-                      {selectedTeamMember.projects > 3 && (
-                        <div className="text-center pt-2">
-                          <Button variant="outline" size="sm" className="text-xs">
-                            View all {selectedTeamMember.projects} projects
-                          </Button>
-                        </div>
-                      )}
+                      <p className="text-sm text-gray-500 text-center py-4">
+                        Project assignments are managed by agency owners.
+                        <br />
+                        Contact your agency owner to view project details.
+                      </p>
                     </div>
                   </div>
                 </TabsContent>
