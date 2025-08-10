@@ -1,17 +1,72 @@
 "use client";
 import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ROLES } from "@/lib/clerk-roles";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 
 export default function OnboardingPage() {
-  const { user } = useUser();
+  const { user, isLoaded: clerkLoaded } = useUser();
   const router = useRouter();
   const [selectedRole, setSelectedRole] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
+  const [checkingRole, setCheckingRole] = useState(true);
   const syncUser = useMutation(api.users.syncUserFromClerk);
+  const convexUser = useQuery(api.users.getCurrentUser);
+
+  // Check if user already has a role
+  useEffect(() => {
+    if (!clerkLoaded || !user) {
+      setCheckingRole(false);
+      return;
+    }
+
+    if (convexUser) {
+      // User exists in Convex
+      if (convexUser.businessRole) {
+        // User already has a role - redirect them
+        console.log("User already has role:", convexUser.businessRole);
+        
+        switch (convexUser.businessRole) {
+          case 'agency_owner':
+            router.push('/agency-owner/dashboard');
+            break;
+          case 'agency_member':
+            router.push('/agency-member/dashboard');
+            break;
+          case 'freelancer':
+            router.push('/freelancer/dashboard');
+            break;
+          case 'client':
+            router.push('/client/dashboard');
+            break;
+          default:
+            // Stay on onboarding if role is unknown
+            setCheckingRole(false);
+        }
+      } else {
+        // User exists but no role - show onboarding
+        setCheckingRole(false);
+      }
+    } else if (convexUser === null) {
+      // User doesn't exist in Convex - show onboarding
+      setCheckingRole(false);
+    }
+    // If convexUser is undefined, still loading
+  }, [clerkLoaded, user, convexUser, router]);
+
+  // Show loading while checking for existing role
+  if (checkingRole) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Setting up your account...</p>
+        </div>
+      </div>
+    );
+  }
 
   const handleRoleSelection = async () => {
     if (!user || !selectedRole) return;
