@@ -866,8 +866,8 @@ export default function TasksTablePage() {
                                 <DropdownMenuItem onClick={() => handleOpenTaskDetail(task)}>
                                   View Details
               </DropdownMenuItem>
-                                <DropdownMenuItem>Update Status</DropdownMenuItem>
-                                <DropdownMenuItem>Add Comment</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleOpenTaskDetail(task)}>Update Status</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleOpenTaskDetail(task)}>Add Comment</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
                           </td>
@@ -916,7 +916,7 @@ export default function TasksTablePage() {
                      <PencilSquareIcon className="h-5 w-5 text-gray-500" />
                   </Button>
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-5 w-5 text-gray-500" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem>Request Help</DropdownMenuItem><DropdownMenuItem>Message Team</DropdownMenuItem><DropdownMenuItem>Report Issue</DropdownMenuItem></DropdownMenuContent>
+                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-5 w-5 text-gray-500" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onClick={() => window.location.href = `/agency-member/messages?task=${selectedTask?._id}&help=true`}>Request Help</DropdownMenuItem><DropdownMenuItem onClick={() => window.location.href = `/agency-member/messages?project=${selectedTask?.projectId}`}>Message Team</DropdownMenuItem><DropdownMenuItem onClick={() => window.location.href = `/agency-member/messages?task=${selectedTask?._id}&issue=true`}>Report Issue</DropdownMenuItem></DropdownMenuContent>
                   </DropdownMenu>
                   <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTaskDetailPanelOpen(false)} title="Close Panel">
                     <X className="h-5 w-5 text-gray-500" />
@@ -986,6 +986,27 @@ export default function TasksTablePage() {
                       {selectedTask.description || "No description provided."}
                     </p>
                       </div>
+
+                  {/* Team Communication */}
+                  <div className="bg-white rounded-lg p-4 border border-gray-200">
+                    <h4 className="text-sm font-medium text-gray-700 mb-3">Team Communication</h4>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-gray-600">Need help or want to discuss this task?</p>
+                        <p className="text-xs text-gray-500">Connect with your project team</p>
+                      </div>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => {
+                          window.location.href = `/agency-member/messages?project=${selectedTask.projectId}`;
+                        }}
+                      >
+                        <MessageSquare className="h-4 w-4 mr-2" />
+                        Message Team
+                      </Button>
+                    </div>
+                  </div>
                       
                   {/* Details Section */} 
                   <div className="bg-white rounded-lg p-4 border border-gray-200">
@@ -1214,12 +1235,22 @@ export default function TasksTablePage() {
               </Tabs>
             </div>
             
-            {/* Optional Fixed Footer - Example: Mark Complete Button */}
+            {/* Fixed Footer - Task Actions */}
             {selectedTask.status !== 'completed' && (
-              <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-3">
+              <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-3 space-y-2">
                 <Button className="w-full">
                   <CheckCircle className="h-4 w-4 mr-2" />
                   Mark as Complete
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="w-full"
+                  onClick={() => {
+                    window.location.href = `/agency-member/messages?task=${selectedTask._id}&help=true`;
+                  }}
+                >
+                  <MessageSquare className="h-4 w-4 mr-2" />
+                  Request Help
                 </Button>
               </div>
                     )}
