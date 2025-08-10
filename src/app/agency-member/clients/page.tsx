@@ -208,12 +208,6 @@ export default function ClientsPage() {
           <Button variant="outline" className="border border-gray-300 bg-white text-gray-700 h-10 px-4">
             <Download className="h-4 w-4 mr-2" /> Export
           </Button>
-          <Button 
-            className="bg-black hover:bg-gray-800 text-white h-10 px-4"
-            onClick={handleAddClientClick}
-          >
-            <Plus className="h-4 w-4 mr-2" /> Add Client
-          </Button>
         </div>
       </div>
 
@@ -357,46 +351,6 @@ export default function ClientsPage() {
                               <span>View Details</span>
                             </button>
                             
-                            <button
-                              className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left flex items-center"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleEditClient(client);
-                                setActiveDropdown(null);
-                              }}
-                            >
-                              <Edit className="h-4 w-4 mr-2 text-gray-500" />
-                              <span>Edit Client</span>
-                            </button>
-                            
-                            <div className="border-t border-gray-100 my-1"></div>
-                            
-                            <button
-                              className="px-4 py-2 text-sm text-green-600 hover:bg-gray-50 w-full text-left flex items-center"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                // Add project functionality would go here
-                                console.log('Add project for', client.id);
-                                setActiveDropdown(null);
-                              }}
-                            >
-                              <PlusCircle className="h-4 w-4 mr-2 text-green-500" />
-                              <span>Add Project</span>
-                            </button>
-                            
-                            <div className="border-t border-gray-100 my-1"></div>
-                            
-                            <button
-                              className="px-4 py-2 text-sm text-red-600 hover:bg-gray-50 w-full text-left flex items-center"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteClient(client);
-                                setActiveDropdown(null);
-                              }}
-                            >
-                              <Trash2 className="h-4 w-4 mr-2 text-red-500" />
-                              <span>Delete Client</span>
-                            </button>
                           </div>
                         )}
                       </div>
@@ -624,15 +578,6 @@ export default function ClientsPage() {
                   View Projects
                 </Button>
                 
-                <Button 
-                  className="w-full bg-black hover:bg-gray-800 text-white h-10"
-                  onClick={() => {
-                    handleEditClient(selectedClient);
-                    setClientDetailPanelOpen(false);
-                  }}
-                >
-                  Edit Client
-                </Button>
               </div>
             </div>
           </div>
