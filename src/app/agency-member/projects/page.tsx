@@ -15,7 +15,8 @@ import {
   ListTodo,
   Building,
   FileText,
-  Briefcase
+  Briefcase,
+  Mail
 } from "lucide-react";
 import { PencilSquareIcon, ShareIcon, EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -637,6 +638,26 @@ export default function ProjectsPage() {
                     </p>
                   </div>
 
+                  <div className="bg-white rounded-lg p-4 mb-4 border border-gray-200">
+                    <h4 className="text-sm font-medium text-gray-700 mb-3">Client Communication</h4>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-gray-600">Stay in touch with your client</p>
+                        <p className="text-xs text-gray-500">Client: {selectedProject.clientId}</p>
+                      </div>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => {
+                          window.location.href = `/agency-member/messages?user=${selectedProject.clientId}`;
+                        }}
+                      >
+                        <Mail className="h-4 w-4 mr-2" />
+                        Message Client
+                      </Button>
+                    </div>
+                  </div>
+
                   <div className="bg-white rounded-lg p-4 mb-2 border border-gray-200">
                     <h4 className="text-sm font-medium text-gray-700 mb-3">Project Details</h4>
                     
@@ -737,6 +758,16 @@ export default function ProjectsPage() {
               <Button variant="outline" className="flex-1 h-10 space-x-2">
                 <FileText className="h-4 w-4" />
                 <span>Generate Report</span>
+              </Button>
+              
+              <Button 
+                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white h-10 space-x-2"
+                onClick={() => {
+                  window.location.href = `/agency-member/messages?project=${selectedProject._id}`;
+                }}
+              >
+                <Mail className="h-4 w-4" />
+                <span>Message Team</span>
               </Button>
             </div>
           </div>
