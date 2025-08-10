@@ -227,16 +227,8 @@ export default function TeamPage() {
       
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold">Team Members</h1>
-          <p className="text-muted-foreground text-sm">Manage your team members and their access</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button 
-            variant="default"
-            onClick={() => setShowAddMemberSlider(true)}
-          >
-            <Plus className="h-4 w-4 mr-2" /> Add Team Member
-          </Button>
+          <h1 className="text-2xl font-bold">Team Directory</h1>
+          <p className="text-muted-foreground text-sm">View your team members and collaborate</p>
         </div>
       </div>
 
