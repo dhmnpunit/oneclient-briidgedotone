@@ -13,7 +13,8 @@ import {
   Edit,
   PlusCircle,
   Trash2,
-  ClipboardCheckIcon
+  ClipboardCheckIcon,
+  Mail
 } from "lucide-react";
 import { 
   UserIcon,
@@ -368,6 +369,18 @@ export default function ClientsPage() {
                               <span>View Details</span>
                             </button>
                             
+                            <button
+                              className="px-4 py-2 text-sm text-blue-600 hover:bg-gray-50 w-full text-left flex items-center"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                window.location.href = `/agency-member/messages?user=${client.clerkId}`;
+                                setActiveDropdown(null);
+                              }}
+                            >
+                              <Mail className="h-4 w-4 mr-2 text-blue-500" />
+                              <span>Send Message</span>
+                            </button>
+                            
                           </div>
                         )}
                       </div>
@@ -471,6 +484,15 @@ export default function ClientsPage() {
                   View Projects
                 </Button>
                 
+                <Button 
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white h-10"
+                  onClick={() => {
+                    window.location.href = `/agency-member/messages?user=${selectedClient.clerkId}`;
+                  }}
+                >
+                  <Mail className="h-4 w-4 mr-2" />
+                  Send Message
+                </Button>
               </div>
             </div>
           </div>
