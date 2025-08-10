@@ -46,6 +46,9 @@ import { Calendar as CalendarLucideIcon, ChevronsUpDown, Check as CheckIcon } fr
 import { Calendar as ShadCalendar } from "@/components/ui/calendar";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
 import { format } from "date-fns";
+import { useQuery } from "convex/react";
+import { api } from "../../../../convex/_generated/api";
+import { useUser } from "@clerk/nextjs";
 
 // Define types
 interface Subtask {
@@ -279,6 +282,14 @@ function formatRelativeTime(dateString: string | undefined) {
 
 // Main component
 export default function TasksTablePage() {
+  // Get current user and their assigned tasks from Convex
+  const { isLoaded } = useUser();
+  const currentUser = useQuery(api.users.getCurrentUser);
+  const assignedTasks = useQuery(
+    api.tasks.getTasksForUser,
+    currentUser?.clerkId ? { userId: currentUser.clerkId } : "skip"
+  );
+
   // Consolidated filter state
   const [filters, setFilters] = useState({
     project: 'all',
@@ -404,30 +415,33 @@ export default function TasksTablePage() {
     return { total: allInReview.length, mine: myInReview.length };
   }, [ownerId]);
 
-  // Update Filtering Logic
+  // Update Filtering Logic - use assignedTasks from Convex
   const filteredTasks = useMemo(() => {
-    return tasks.filter(task => {
-      // Active tab filtering still takes priority
-      if (activeTab === 'my-tasks') {
-        if (task.assignedToId !== ownerId) return false;
-        // Apply status filter if needed for 'My Tasks' tab
-        return filters.statuses.size === 0 || filters.statuses.has(task.status);
-      }
+    if (!assignedTasks) return [];
+    
+    return assignedTasks.filter(task => {
+      // Convert Convex task structure to match expected interface
+      const taskWithCorrectIds = {
+        ...task,
+        assignedToId: task.assignedTo,
+        id: task._id
+      };
+      
+      // Active tab filtering
       if (activeTab === 'overdue') {
-        if (!isOverdue(task)) return false;
+        if (!isOverdue(taskWithCorrectIds)) return false;
         // Apply project filter if needed for 'Overdue' tab
         return filters.project === 'all' || task.projectId === filters.project;
       }
 
-      // Default filtering ('All Tasks' tab) using consolidated state
+      // Default filtering using consolidated state
       const matchesProject = filters.project === 'all' || task.projectId === filters.project;
       const matchesStatus = filters.statuses.size === 0 || filters.statuses.has(task.status);
-      const matchesAssignee = filters.assignee === 'all' || task.assignedToId === filters.assignee;
       const matchesPriority = filters.priority === 'all' || task.priority === filters.priority;
 
-      return matchesProject && matchesStatus && matchesAssignee && matchesPriority;
+      return matchesProject && matchesStatus && matchesPriority;
     });
-  }, [filters, activeTab, isOverdue, ownerId]);
+  }, [assignedTasks, filters, activeTab, isOverdue]);
 
   // Group tasks by project
   const tasksByProject = useMemo(() => {
@@ -631,13 +645,27 @@ export default function TasksTablePage() {
     newTaskAssigneeId, newTaskDescription, newTaskEstHours, ownerId
   ]);
   
+  // Show loading state while data is being fetched
+  if (!isLoaded || !currentUser) {
+    return (
+      <div className="p-6 space-y-6">
+        <div className="flex items-center justify-center min-h-96">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+            <p className="mt-2 text-gray-600">Loading your assigned tasks...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-6 space-y-6">
       {/* Header (Simplified) */}
       <div className="flex justify-between items-center">
         <div>
-        <h1 className="text-2xl font-bold">Tasks</h1>
-          <p className="text-muted-foreground">Manage and track all tasks across your projects</p>
+        <h1 className="text-2xl font-bold">My Tasks</h1>
+          <p className="text-muted-foreground">View and update your assigned tasks</p>
         </div>
       </div>
       
@@ -786,7 +814,12 @@ export default function TasksTablePage() {
             <CheckCircle className="h-12 w-12" />
           </div>
           <h3 className="text-lg font-medium">No tasks found</h3>
-          <p className="text-gray-500 mt-1">Try adjusting your filters</p>
+          <p className="text-gray-500 mt-1">
+            {assignedTasks === undefined 
+              ? "Loading tasks..." 
+              : "No tasks assigned to you yet. Contact your agency owner to get task assignments."
+            }
+          </p>
         </div>
       ) : (
         <div className="space-y-8">
