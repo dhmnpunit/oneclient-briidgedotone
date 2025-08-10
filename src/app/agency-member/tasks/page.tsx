@@ -308,17 +308,7 @@ export default function TasksTablePage() {
   const [newSubtaskText, setNewSubtaskText] = useState("");
   const [tasksData, setTasksData] = useState<Task[]>(tasks);
 
-  // State for Add Task Slider
-  const [isAddTaskPanelOpen, setIsAddTaskPanelOpen] = useState(false);
-  const [newTaskTitle, setNewTaskTitle] = useState("");
-  const [newTaskProjectId, setNewTaskProjectId] = useState<string | undefined>(undefined);
-  const [newTaskAssigneeId, setNewTaskAssigneeId] = useState<string | undefined>(undefined);
-  const [newTaskDueDate, setNewTaskDueDate] = useState<Date | undefined>(undefined);
-  const [newTaskPriority, setNewTaskPriority] = useState<Task['priority']>('medium');
-  const [newTaskStatus, setNewTaskStatus] = useState<Task['status']>('todo');
-  const [newTaskDescription, setNewTaskDescription] = useState("");
-  const [newTaskEstHours, setNewTaskEstHours] = useState<number | undefined>(undefined);
-  const [showAddTaskOptionalFields, setShowAddTaskOptionalFields] = useState(false);
+  // Add Task functionality removed - agency members cannot create tasks
 
   // Helper to check if any filters are active (excluding 'all')
   const areFiltersActive = useMemo(() => {
@@ -381,39 +371,43 @@ export default function TasksTablePage() {
     return dueDate < today;
   };
 
-  // --- Calculate Stats (using the full 'tasks' list) ---
-  const ownerId = '3'; // Assuming agency owner is id 3 from mock data
+  // --- Calculate Member-Specific Stats (using assignedTasks from Convex) ---
   const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
   const oneWeekFromNow = useMemo(() => { const d = new Date(today); d.setDate(d.getDate() + 7); return d; }, [today]);
 
-  // Combined Stats Calculation
+  // Member-Specific Stats Calculation
   const openStats = useMemo(() => {
-    const allOpen = tasks.filter(t => t.status !== 'completed');
-    const myOpen = allOpen.filter(t => t.assignedToId === ownerId);
-    return { total: allOpen.length, mine: myOpen.length };
-  }, [ownerId]);
+    if (!assignedTasks) return { total: 0, mine: 0 };
+    const myOpen = assignedTasks.filter(t => t.status !== 'completed');
+    return { total: myOpen.length, mine: myOpen.length };
+  }, [assignedTasks]);
 
   const overdueStats = useMemo(() => {
-    const allOverdue = tasks.filter(t => isOverdue(t));
-    const myOverdue = allOverdue.filter(t => t.assignedToId === ownerId);
-    return { total: allOverdue.length, mine: myOverdue.length };
-  }, [ownerId, isOverdue]);
+    if (!assignedTasks) return { total: 0, mine: 0 };
+    const myOverdue = assignedTasks.filter(t => {
+      if (t.status === 'completed') return false;
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const dueDate = new Date(t.dueDate); dueDate.setHours(0, 0, 0, 0);
+      return dueDate < today;
+    });
+    return { total: myOverdue.length, mine: myOverdue.length };
+  }, [assignedTasks]);
 
   const dueThisWeekStats = useMemo(() => {
-    const allDue = tasks.filter(t => {
+    if (!assignedTasks) return { total: 0, mine: 0 };
+    const myDue = assignedTasks.filter(t => {
       if (t.status === 'completed') return false;
       const dueDate = new Date(t.dueDate); dueDate.setHours(0, 0, 0, 0);
       return dueDate >= today && dueDate < oneWeekFromNow;
     });
-    const myDue = allDue.filter(t => t.assignedToId === ownerId);
-    return { total: allDue.length, mine: myDue.length };
-  }, [ownerId, today, oneWeekFromNow]);
+    return { total: myDue.length, mine: myDue.length };
+  }, [assignedTasks, today, oneWeekFromNow]);
 
   const inReviewStats = useMemo(() => {
-    const allInReview = tasks.filter(t => t.status === 'review');
-    const myInReview = allInReview.filter(t => t.assignedToId === ownerId);
-    return { total: allInReview.length, mine: myInReview.length };
-  }, [ownerId]);
+    if (!assignedTasks) return { total: 0, mine: 0 };
+    const myInReview = assignedTasks.filter(t => t.status === 'review');
+    return { total: myInReview.length, mine: myInReview.length };
+  }, [assignedTasks]);
 
   // Update Filtering Logic - use assignedTasks from Convex
   const filteredTasks = useMemo(() => {
@@ -586,64 +580,9 @@ export default function TasksTablePage() {
     }
   };
 
-  // Add Task Handlers
-  const resetAddTaskForm = () => {
-    setNewTaskTitle("");
-    setNewTaskProjectId(undefined);
-    setNewTaskAssigneeId(undefined);
-    setNewTaskDueDate(undefined);
-    setNewTaskPriority('medium');
-    setNewTaskStatus('todo');
-    setNewTaskDescription("");
-    setNewTaskEstHours(undefined);
-    setShowAddTaskOptionalFields(false);
-  };
+  // Add Task handlers removed - agency members cannot create tasks
 
-  const handleOpenAddTaskPanel = () => {
-    resetAddTaskForm();
-    setIsAddTaskPanelOpen(true);
-  };
-
-  const handleCloseAddTaskPanel = () => {
-    setIsAddTaskPanelOpen(false);
-  };
-
-  const handleCreateTask = useCallback(() => {
-    if (!newTaskTitle.trim() || !newTaskProjectId) {
-      alert("Please provide a Title and select a Project.");
-      return;
-    }
-
-    const newTask: Task = {
-      id: `task-${Date.now()}`,
-      title: newTaskTitle.trim(),
-      projectId: newTaskProjectId,
-      status: newTaskStatus,
-      priority: newTaskPriority,
-      dueDate: newTaskDueDate ? format(newTaskDueDate, 'yyyy-MM-dd') : '',
-      assignedToId: newTaskAssigneeId || '',
-      createdBy: ownerId,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      description: newTaskDescription.trim(),
-      estimatedHours: newTaskEstHours,
-      progress: 0,
-      activities: [{
-          timestamp: new Date().toISOString(),
-          text: 'created the task',
-          userId: ownerId
-      }],
-      comments: [],
-      attachments: [],
-      subtasks: [],
-    };
-
-    setTasksData(prevTasks => [newTask, ...prevTasks]);
-    handleCloseAddTaskPanel();
-  }, [
-    newTaskTitle, newTaskProjectId, newTaskStatus, newTaskPriority, newTaskDueDate,
-    newTaskAssigneeId, newTaskDescription, newTaskEstHours, ownerId
-  ]);
+  // Task creation removed - agency members cannot create tasks
   
   // Show loading state while data is being fetched
   if (!isLoaded || !currentUser) {
@@ -675,17 +614,17 @@ export default function TasksTablePage() {
           className="bg-white rounded-lg border p-4 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" 
           onClick={() => handleStatCardClick('open')}
         >
-          <div className="text-sm text-muted-foreground">Open Tasks</div>
+          <div className="text-sm text-muted-foreground">My Open Tasks</div>
           <div className="text-2xl font-bold">{openStats.total}</div>
-          <div className="text-xs text-muted-foreground mt-1">Mine: {openStats.mine}</div>
+          <div className="text-xs text-muted-foreground mt-1">Tasks assigned to you</div>
         </button>
         <button 
           className="bg-white rounded-lg border p-4 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" 
           onClick={() => handleStatCardClick('overdue')}
         >
-          <div className="text-sm text-muted-foreground">Overdue</div>
+          <div className="text-sm text-muted-foreground">My Overdue</div>
           <div className="text-2xl font-bold">{overdueStats.total}</div>
-          <div className="text-xs text-muted-foreground mt-1">Mine: {overdueStats.mine}</div>
+          <div className="text-xs text-muted-foreground mt-1">Past due date</div>
         </button>
         <button 
           className="bg-white rounded-lg border p-4 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" 
@@ -693,7 +632,7 @@ export default function TasksTablePage() {
         >
           <div className="text-sm text-muted-foreground">Due This Week</div>
           <div className="text-2xl font-bold">{dueThisWeekStats.total}</div>
-          <div className="text-xs text-muted-foreground mt-1">Mine: {dueThisWeekStats.mine}</div>
+          <div className="text-xs text-muted-foreground mt-1">Next 7 days</div>
         </button>
         <button 
           className="bg-white rounded-lg border p-4 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" 
@@ -701,7 +640,7 @@ export default function TasksTablePage() {
         >
           <div className="text-sm text-muted-foreground">In Review</div>
           <div className="text-2xl font-bold">{inReviewStats.total}</div>
-          <div className="text-xs text-muted-foreground mt-1">Mine: {inReviewStats.mine}</div>
+          <div className="text-xs text-muted-foreground mt-1">Awaiting feedback</div>
         </button>
         </div>
 
@@ -1217,8 +1156,8 @@ export default function TasksTablePage() {
                     <div className="p-4 border-t border-gray-200 bg-gray-50">
                        <div className="flex items-start space-x-3">
                          <Avatar className="h-8 w-8 mt-1"> 
-                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(ownerId).name)}`} alt={getTeamMember(ownerId).name} />
-                            <AvatarFallback className="text-xs">{getTeamMember(ownerId).name.charAt(0)}</AvatarFallback>
+                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(currentUser?.name || 'User')}`} alt={currentUser?.name || 'User'} />
+                            <AvatarFallback className="text-xs">{currentUser?.name?.charAt(0) || 'U'}</AvatarFallback>
                          </Avatar>
                          <div className="flex-1 space-y-2">
                             <Textarea 
