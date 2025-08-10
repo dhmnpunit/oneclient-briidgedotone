@@ -224,10 +224,6 @@ export default function ProjectsPage() {
             <Download className="h-4 w-4 mr-2" />
             Export
           </Button>
-          <Button onClick={handleAddNewProject}>
-            <Plus className="h-4 w-4 mr-2" />
-            New Project
-          </Button>
         </div>
       </div>
 
@@ -519,14 +515,6 @@ export default function ProjectsPage() {
               <X className="h-4 w-4" />
               <span>Cancel</span>
             </Button>
-            <Button 
-              type="submit"
-              form="newProjectForm"
-              className="flex-1 bg-primary hover:bg-primary/90 text-white h-10 space-x-2"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Create Project</span>
-            </Button>
           </div>
         </div>
       </div>
@@ -661,10 +649,6 @@ export default function ProjectsPage() {
                     )}
                   </div>
                   
-                  <Button className="w-full bg-primary hover:bg-primary/90 text-white h-10">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Team Member
-                  </Button>
                 </TabsContent>
                 
                 <TabsContent value="tasks" className="space-y-4">
@@ -697,10 +681,6 @@ export default function ProjectsPage() {
                     )}
                   </div>
 
-                  <Button className="w-full bg-primary hover:bg-primary/90 text-white h-10">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add New Task
-                  </Button>
                 </TabsContent>
                 
                 <TabsContent value="documents" className="space-y-4">
@@ -713,10 +693,6 @@ export default function ProjectsPage() {
                     </div>
                   </div>
 
-                  <Button className="w-full bg-primary hover:bg-primary/90 text-white h-10">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Upload Document
-                  </Button>
                 </TabsContent>
               </Tabs>
             </div>
@@ -725,10 +701,6 @@ export default function ProjectsPage() {
               <Button variant="outline" className="flex-1 h-10 space-x-2">
                 <FileText className="h-4 w-4" />
                 <span>Generate Report</span>
-              </Button>
-              <Button className="flex-1 bg-primary hover:bg-primary/90 text-white h-10 space-x-2">
-                <PencilSquareIcon className="h-4 w-4" />
-                <span>Edit Project</span>
               </Button>
             </div>
           </div>
