@@ -23,6 +23,7 @@ import Avatar from "boring-avatars";
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { useUser } from '@clerk/nextjs';
+import { ClientInvitationForm } from "@/components/clients";
 
 // Define client data structure
 interface Client {
@@ -62,6 +63,7 @@ export default function FreelancerClientsPage() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [slidePanelOpen, setSlidePanelOpen] = useState(false);
   const [clientDetailPanelOpen, setClientDetailPanelOpen] = useState(false);
+  const [inviteClientPanelOpen, setInviteClientPanelOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [clientsData, setClientsData] = useState<Client[]>([]);
   const [newClient, setNewClient] = useState<Partial<Client>>({
@@ -164,6 +166,12 @@ export default function FreelancerClientsPage() {
     }
   };
 
+  const handleInvitationSuccess = () => {
+    // Callback for when invitation is sent successfully
+    // The freelancer clients list will automatically refresh via Convex query
+    setInviteClientPanelOpen(false);
+  };
+
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -227,9 +235,9 @@ export default function FreelancerClientsPage() {
           </Button>
           <Button 
             className="bg-black hover:bg-gray-800 text-white h-10 px-4"
-            onClick={handleAddClientClick}
+            onClick={() => setInviteClientPanelOpen(true)}
           >
-            <Plus className="h-4 w-4 mr-2" /> Add Client
+            <Plus className="h-4 w-4 mr-2" /> Invite Client
           </Button>
         </div>
       </div>
@@ -689,6 +697,13 @@ export default function FreelancerClientsPage() {
           </div>
         )}
       </div>
+
+      {/* Client Invitation Form */}
+      <ClientInvitationForm
+        isOpen={inviteClientPanelOpen}
+        onClose={() => setInviteClientPanelOpen(false)}
+        onSuccess={handleInvitationSuccess}
+      />
 
       {/* Overlay for slide panels */}
       {(slidePanelOpen || clientDetailPanelOpen) && (
