@@ -37,6 +37,9 @@ interface Client {
   joinedDate: string;
   avatar: string;
   avatarColors: string[];
+  isPendingInvitation?: boolean;
+  invitationId?: string;
+  personalMessage?: string;
 }
 
 // Mock data removed - now using real Convex data
@@ -44,12 +47,6 @@ interface Client {
 // Renamed function to FreelancerClientsPage
 export default function FreelancerClientsPage() {
   const { user } = useUser();
-  
-  // Get real data from Convex
-  const projects = useQuery(
-    api.projects.getProjectsByOwner,
-    user?.id ? { ownerId: user.id } : "skip"
-  ) || [];
   
   // Get clients specifically for this freelancer
   const freelancerClients = useQuery(
@@ -62,9 +59,6 @@ export default function FreelancerClientsPage() {
     api.clientInvitations.getPendingInvitations,
     user?.id ? { inviterUserId: user.id } : "skip"
   );
-  
-  // TODO: Will implement proper client invitation system
-  // const createClient = useMutation(api.clients.createFreelancerClient);
   
   const [statusFilter, setStatusFilter] = useState("All");
   const [clientDetailPanelOpen, setClientDetailPanelOpen] = useState(false);
@@ -418,17 +412,43 @@ export default function FreelancerClientsPage() {
                             
                             <div className="border-t border-gray-100 my-1"></div>
                             
-                            <button
-                              className="px-4 py-2 text-sm text-red-600 hover:bg-gray-50 w-full text-left flex items-center"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteClient(client);
-                                setActiveDropdown(null);
-                              }}
-                            >
-                              <Trash2 className="h-4 w-4 mr-2 text-red-500" />
-                              <span>Delete Client</span>
-                            </button>
+                            {client.isPendingInvitation ? (
+                              <button
+                                className="px-4 py-2 text-sm text-red-600 hover:bg-gray-50 w-full text-left flex items-center"
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  if (client.invitationId && confirm(`Cancel invitation for ${client.email}?`)) {
+                                    try {
+                                      // Cancel invitation via API
+                                      await fetch('/api/invitations/client/cancel', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ invitationId: client.invitationId }),
+                                      });
+                                      // The invitation will be removed from the list automatically
+                                    } catch (error) {
+                                      console.error('Failed to cancel invitation:', error);
+                                    }
+                                  }
+                                  setActiveDropdown(null);
+                                }}
+                              >
+                                <X className="h-4 w-4 mr-2 text-red-500" />
+                                <span>Cancel Invitation</span>
+                              </button>
+                            ) : (
+                              <button
+                                className="px-4 py-2 text-sm text-red-600 hover:bg-gray-50 w-full text-left flex items-center"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteClient(client);
+                                  setActiveDropdown(null);
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4 mr-2 text-red-500" />
+                                <span>Delete Client</span>
+                              </button>
+                            )}
                           </div>
                         )}
                       </div>
