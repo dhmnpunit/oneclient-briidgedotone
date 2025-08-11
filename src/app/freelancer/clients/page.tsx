@@ -17,8 +17,7 @@ import {
 import { 
   UserIcon,
   ShieldCheckIcon,
-  CurrencyDollarIcon,
-  BriefcaseIcon
+  CurrencyDollarIcon
 } from "@heroicons/react/24/outline";
 import Avatar from "boring-avatars";
 import { useQuery } from 'convex/react';
@@ -91,7 +90,7 @@ export default function FreelancerClientsPage() {
       const convertedClients: Client[] = realClients.map((client, index) => ({
         id: client.clerkId,
         name: client.name || client.email || 'Unknown Client',
-        company: client.agencyId || 'Company',
+        company: 'Company', // Will be updated when we have real client company data
         email: client.email || '',
         phone: client.phone || '',
         status: 'Active', // Default status for real clients
@@ -111,7 +110,6 @@ export default function FreelancerClientsPage() {
   // Calculate freelancer-focused stats
   const totalClients = clientsData.length;
   const activeClients = clientsData.filter(c => c.status === 'Active').length;
-  const activeProjects = projects.filter(p => p.status === 'in_progress').length;
   const totalRevenue = 12500; // Placeholder - should come from real invoices/payments
 
   // Filter clients based on search term and status
@@ -263,7 +261,7 @@ export default function FreelancerClientsPage() {
       {/* Stats and table container */}
       <div className="mb-6">
         {/* Quick Stats - Adjusted some cards for freelancer context */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
           <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
             <div className="flex items-center justify-between">
               <div>
@@ -294,20 +292,6 @@ export default function FreelancerClientsPage() {
             </div>
           </div>
           
-          <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-[#707070]">Active Projects</p>
-                <p className="text-2xl font-medium text-[#333333]">{activeProjects}</p>
-              </div>
-              <div className="bg-[#F5F5F5] p-3 rounded-full">
-                <BriefcaseIcon className="w-6 h-6 text-[#333333]" />
-              </div>
-            </div>
-            <div className="mt-2 flex items-center text-xs text-[#707070]">
-              <span className="bg-purple-50 text-purple-700 px-2 py-1 rounded-full border border-purple-100">In progress</span>
-            </div>
-          </div>
           
           <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
             <div className="flex items-center justify-between">
