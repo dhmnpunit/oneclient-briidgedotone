@@ -17,7 +17,8 @@ import {
 import { 
   UserIcon,
   ShieldCheckIcon,
-  CurrencyDollarIcon
+  CurrencyDollarIcon,
+  BriefcaseIcon
 } from "@heroicons/react/24/outline";
 import Avatar from "boring-avatars";
 import { useQuery } from 'convex/react';
@@ -107,10 +108,11 @@ export default function FreelancerClientsPage() {
     }
   }, [realClients, projects]);
 
-  // Calculate stats (Adjusted for freelancer context)
+  // Calculate freelancer-focused stats
   const totalClients = clientsData.length;
-  const maxClients = 10; // Maximum allowed clients (can be adjusted for freelancer tier)
-  const totalRevenue = 12500; // Placeholder for total revenue (should reflect freelancer's revenue)
+  const activeClients = clientsData.filter(c => c.status === 'Active').length;
+  const activeProjects = projects.filter(p => p.status === 'in_progress').length;
+  const totalRevenue = 12500; // Placeholder - should come from real invoices/payments
 
   // Filter clients based on search term and status
   const filteredClients = clientsData.filter(client => {
@@ -272,9 +274,8 @@ export default function FreelancerClientsPage() {
                 <UserIcon className="w-6 h-6 text-[#333333]" />
               </div>
             </div>
-            {/* Optional: Adjust or remove maxClients concept for freelancer */}
             <div className="mt-2 flex items-center text-xs text-[#707070]">
-              <span className="bg-blue-50 text-blue-700 px-2 py-1 rounded-full border border-blue-100">{maxClients - totalClients} slots left</span>
+              <span className="bg-blue-50 text-blue-700 px-2 py-1 rounded-full border border-blue-100">Total clients</span>
             </div>
           </div>
           
@@ -282,34 +283,31 @@ export default function FreelancerClientsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-[#707070]">Active Clients</p>
-                <p className="text-2xl font-medium text-[#333333]">{clientsData.filter(c => c.status === 'Active').length}</p>
+                <p className="text-2xl font-medium text-[#333333]">{activeClients}</p>
               </div>
               <div className="bg-[#F5F5F5] p-3 rounded-full">
                 <ShieldCheckIcon className="w-6 h-6 text-[#333333]" />
               </div>
             </div>
             <div className="mt-2 flex items-center text-xs text-[#707070]">
-              <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">{clientsData.filter(c => c.status === 'Active').length} of {totalClients} clients</span>
+              <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">{activeClients} of {totalClients} clients</span>
             </div>
           </div>
           
-          {/* Removed Clients per Member card as it's less relevant for freelancers */}
-          {/* 
           <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-[#707070]">Clients per Member</p>
-                <p className="text-2xl font-medium text-[#333333]">{clientsPerMember}</p>
+                <p className="text-sm text-[#707070]">Active Projects</p>
+                <p className="text-2xl font-medium text-[#333333]">{activeProjects}</p>
               </div>
               <div className="bg-[#F5F5F5] p-3 rounded-full">
-                <UserGroupIcon className="w-6 h-6 text-[#333333]" />
+                <BriefcaseIcon className="w-6 h-6 text-[#333333]" />
               </div>
             </div>
             <div className="mt-2 flex items-center text-xs text-[#707070]">
-              <span className="bg-purple-50 text-purple-700 px-2 py-1 rounded-full border border-purple-100">{teamMembers} team members</span>
+              <span className="bg-purple-50 text-purple-700 px-2 py-1 rounded-full border border-purple-100">In progress</span>
             </div>
           </div>
-          */}
           
           <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
             <div className="flex items-center justify-between">
