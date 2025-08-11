@@ -38,81 +38,7 @@ interface Client {
   avatarColors: string[];
 }
 
-// Mock data for clients
-const initialClientsData: Client[] = [
-  {
-    id: "c1",
-    name: "Ahmet Yilmaz",
-    company: "Tech Solutions Inc.",
-    email: "ahmet@techsolutions.com",
-    phone: "+90 555 123 4567",
-    status: "Active",
-    projects: 5,
-    joinedDate: "Feb 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Ahmet Yilmaz`,
-    avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"]
-  },
-  {
-    id: "c2",
-    name: "Zeynep Ozturk",
-    company: "Digital Marketing Co.",
-    email: "zeynep@digitalmarketing.com",
-    phone: "+90 555 234 5678",
-    status: "Active",
-    projects: 3,
-    joinedDate: "Apr 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Zeynep Ozturk`,
-    avatarColors: ["#A0B9C6", "#7A9CA5", "#6C7E8E", "#4B5A72", "#324267"]
-  },
-  {
-    id: "c3",
-    name: "Mehmet Kaya",
-    company: "Innovate Solutions",
-    email: "mehmet@innovate.com",
-    phone: "+90 555 345 6789",
-    status: "Inactive",
-    projects: 2,
-    joinedDate: "Jun 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Mehmet Kaya`,
-    avatarColors: ["#F5BB9C", "#EE9480", "#EB6877", "#D83F87", "#A91CF0"]
-  },
-  {
-    id: "c4",
-    name: "Ayse Demir",
-    company: "Creative Designs",
-    email: "ayse@creativedesigns.com",
-    phone: "+90 555 456 7890",
-    status: "Pending",
-    projects: 1,
-    joinedDate: "Aug 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Ayse Demir`,
-    avatarColors: ["#5E7CE2", "#72A1ED", "#7CCAED", "#92F2DA", "#B8F7D4"]
-  },
-  {
-    id: "c5",
-    name: "Mustafa Celik",
-    company: "Global Enterprises",
-    email: "mustafa@global.com",
-    phone: "+90 555 567 8901",
-    status: "Active",
-    projects: 4,
-    joinedDate: "Oct 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Mustafa Celik`,
-    avatarColors: ["#6FD08C", "#A2E665", "#CAF7CE", "#E2F6D3", "#F9F7D3"]
-  },
-  {
-    id: "c6",
-    name: "Elif Yildiz",
-    company: "Smart Solutions",
-    email: "elif@smartsolutions.com",
-    phone: "+90 555 678 9012",
-    status: "Active",
-    projects: 2,
-    joinedDate: "Dec 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Elif Yildiz`,
-    avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"]
-  }
-];
+// Mock data removed - now using real Convex data
 
 // Renamed function to FreelancerClientsPage
 export default function FreelancerClientsPage() {
@@ -133,7 +59,7 @@ export default function FreelancerClientsPage() {
   const [slidePanelOpen, setSlidePanelOpen] = useState(false);
   const [clientDetailPanelOpen, setClientDetailPanelOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-  const [clientsData, setClientsData] = useState<Client[]>(initialClientsData);
+  const [clientsData, setClientsData] = useState<Client[]>([]);
   const [newClient, setNewClient] = useState<Partial<Client>>({
     name: "",
     company: "",
