@@ -1,7 +1,6 @@
 "use client"
 
 import { Card, CardContent } from "@/components/ui/card";
-import { mockClients, mockProjects } from "@/lib/mock-data";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { MoreHorizontal, RefreshCw } from "lucide-react";
 import { UserGroupIcon, BriefcaseIcon, CurrencyDollarIcon, StarIcon } from "@heroicons/react/24/outline";
@@ -11,11 +10,24 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { useState, useEffect } from "react";
 import { Project } from "@/types/project";
+import { useQuery } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
+import { useUser } from '@clerk/nextjs';
 
 export default function FreelancerDashboard() {
-  // Calculate stats from projects
-  const totalClients = new Set(mockProjects.map(p => p.clientId)).size;
-  const activeProjects = mockProjects.filter(p => p.status === 'in-progress').length;
+  const { user } = useUser();
+  
+  // Get real data from Convex
+  const projects = useQuery(
+    api.projects.getProjectsByOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
+  
+  const clients = useQuery(api.messages.getAllUsers) || [];
+  
+  // Calculate stats from real projects
+  const totalClients = new Set(projects.map(p => p.clientId)).size;
+  const activeProjects = projects.filter(p => p.status === 'in_progress').length;
   const totalRevenueMonthly = 4500; // This would come from actual billing/payment data
   const clientSatisfaction = 4.8; // This would come from actual client feedback/ratings
   
@@ -63,28 +75,32 @@ export default function FreelancerDashboard() {
   const [projectsWithProgress, setProjectsWithProgress] = useState<Array<Project & { progress: number; clientName: string; teamMembers: TeamMember[] }>>([]);
   
   useEffect(() => {
-    const enhancedProjects = mockProjects.slice(0, 5).map(project => {
-      const client = mockClients.find(c => c.id === project.clientId);
+    if (projects.length === 0) return;
+    
+    const enhancedProjects = projects.slice(0, 5).map(project => {
+      const client = clients.find(c => c.clerkId === project.clientId);
       
-      const teamMembers: TeamMember[] = Array(3).fill(0).map((_, i) => ({
+      const teamMembers: TeamMember[] = Array(1).fill(0).map((_, i) => ({
         id: `member-${i}`,
-        name: `Team Member ${i + 1}`,
-        avatar: `/avatars/placeholder.svg`
+        name: user?.fullName || 'Freelancer',
+        avatar: user?.imageUrl || `/avatars/placeholder.svg`
       }));
       
       return {
         ...project,
-        createdBy: project.assignedToId, 
-        createdAt: new Date(), 
-        updatedAt: new Date(), 
-        progress: Math.floor(Math.random() * 100),
-        clientName: client?.company || 'Unknown Client',
+        id: project._id,
+        name: project.title,
+        status: project.status,
+        dueDate: project.dueDate,
+        clientId: project.clientId,
+        progress: project.progress || Math.floor(Math.random() * 100),
+        clientName: client?.name || client?.email || 'Unknown Client',
         teamMembers
       };
     });
     
     setProjectsWithProgress(enhancedProjects);
-  }, []);
+  }, [projects, clients, user]);
   
   // Define a more specific type for the project in handleOpenDrawer
   const handleOpenDrawer = (project: Project & { progress: number; clientName: string; teamMembers: TeamMember[] }) => {
