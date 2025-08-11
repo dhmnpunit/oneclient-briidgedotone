@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { 
   Plus, 
@@ -56,6 +56,12 @@ export default function FreelancerClientsPage() {
     api.clients.getFreelancerClients,
     user?.id ? { freelancerId: user.id } : "skip"
   ) || [];
+
+  // Get pending client invitations
+  const pendingInvitations = useQuery(
+    api.clientInvitations.getPendingInvitations,
+    user?.id ? { inviterUserId: user.id } : "skip"
+  );
   
   // TODO: Will implement proper client invitation system
   // const createClient = useMutation(api.clients.createFreelancerClient);
@@ -110,14 +116,43 @@ export default function FreelancerClientsPage() {
     }
   }, [freelancerClients]);
 
+  // Combine existing clients with pending invitations
+  const allClientsData = useMemo(() => {
+    const existingClients = [...clientsData];
+    
+    // Add pending invitations as "Pending" clients
+    if (pendingInvitations) {
+      const pendingClients: Client[] = pendingInvitations.map((invitation) => ({
+        id: `invitation-${invitation._id}`,
+        name: invitation.email.split('@')[0] || 'Unknown',
+        company: invitation.companyName || 'Not specified',
+        email: invitation.email,
+        phone: 'Not provided',
+        status: 'Pending' as const,
+        projects: 0,
+        joinedDate: new Date(invitation.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+        avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=${invitation.email}`,
+        avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"],
+        isPendingInvitation: true,
+        invitationId: invitation._id,
+        personalMessage: invitation.personalMessage,
+      }));
+      
+      return [...existingClients, ...pendingClients];
+    }
+    
+    return existingClients;
+  }, [clientsData, pendingInvitations]);
+
   // Calculate freelancer-focused stats
-  const totalClients = clientsData.length;
-  const activeClients = clientsData.filter(c => c.status === 'Active').length;
-  const totalLeads = clientsData.filter(c => c.status === 'Lead').length;
+  const totalClients = allClientsData.length;
+  const activeClients = allClientsData.filter(c => c.status === 'Active').length;
+  const totalLeads = allClientsData.filter(c => c.status === 'Lead').length;
+  const pendingClients = allClientsData.filter(c => c.status === 'Pending').length;
   const totalRevenue = 12500; // Placeholder - should come from real invoices/payments
 
   // Filter clients based on search term and status
-  const filteredClients = clientsData.filter(client => {
+  const filteredClients = allClientsData.filter(client => {
     const matchesStatus = statusFilter === "All" || client.status === statusFilter;
     
     return matchesStatus;
