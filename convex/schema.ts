@@ -64,7 +64,7 @@ export default defineSchema({
     assignedToId: v.string(), // Agency or Freelancer Clerk user ID
     assignedMemberId: v.optional(v.string()), // Specific agency member
     companyName: v.optional(v.string()),
-    status: v.union(v.literal("active"), v.literal("inactive")),
+    status: v.union(v.literal("active"), v.literal("inactive"), v.literal("lead"), v.literal("pending")),
     assignedAt: v.number(),
   })
     .index("by_clerk_id", ["clerkId"])

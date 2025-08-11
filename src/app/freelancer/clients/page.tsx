@@ -50,13 +50,14 @@ export default function FreelancerClientsPage() {
     user?.id ? { ownerId: user.id } : "skip"
   ) || [];
   
-  const allUsers = useQuery(api.messages.getAllUsers) || [];
+  // Get clients specifically for this freelancer
+  const freelancerClients = useQuery(
+    api.clients.getFreelancerClients,
+    user?.id ? { freelancerId: user.id } : "skip"
+  ) || [];
   
   // Mutation for creating clients
   const createClient = useMutation(api.clients.createFreelancerClient);
-  
-  // Extract clients from projects and combine with all users
-  const realClients = allUsers.filter(u => u.businessRole === 'client');
   
   const [statusFilter, setStatusFilter] = useState("All");
   const [slidePanelOpen, setSlidePanelOpen] = useState(false);
@@ -87,28 +88,25 @@ export default function FreelancerClientsPage() {
 
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
-  // Sync real client data with local state
+  // Sync freelancer client data with local state
   useEffect(() => {
-    if (realClients.length > 0) {
-      const convertedClients: Client[] = realClients.map((client, index) => ({
+    if (freelancerClients.length > 0) {
+      const convertedClients: Client[] = freelancerClients.map((client, index) => ({
         id: client.clerkId,
-        name: client.name || client.email || 'Unknown Client',
-        company: 'Company', // Will be updated when we have real client company data
-        email: client.email || '',
-        phone: client.phone || '',
-        status: 'Active', // Default status for real clients
-        projects: projects.filter(p => p.clientId === client.clerkId).length,
-        joinedDate: new Date(client.createdAt || Date.now()).toLocaleDateString('en-US', { 
-          month: 'short', 
-          year: 'numeric' 
-        }),
-        avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=${client.name || client.email}`,
+        name: client.name,
+        company: client.company,
+        email: client.email,
+        phone: client.phone,
+        status: (client.status.charAt(0).toUpperCase() + client.status.slice(1)) as "Active" | "Inactive" | "Pending" | "Lead",
+        projects: client.projects, // Real project count from database
+        joinedDate: client.joinedDate,
+        avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=${client.name}`,
         avatarColors: avatarColorPalettes[index % avatarColorPalettes.length]
       }));
       
       setClientsData(convertedClients);
     }
-  }, [realClients, projects]);
+  }, [freelancerClients]);
 
   // Calculate freelancer-focused stats
   const totalClients = clientsData.length;
@@ -162,7 +160,7 @@ export default function FreelancerClientsPage() {
         email: newClient.email || "",
         company: newClient.company || "",
         phone: newClient.phone || "",
-        status: newClient.status === "Lead" || newClient.status === "Pending" ? "inactive" : "active"
+        status: newClient.status?.toLowerCase() as "active" | "inactive" | "lead" | "pending" || "lead"
       });
 
       // Reset form and close panel

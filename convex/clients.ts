@@ -55,7 +55,7 @@ export const createFreelancerClient = mutation({
     email: v.string(),
     company: v.optional(v.string()),
     phone: v.optional(v.string()),
-    status: v.union(v.literal("active"), v.literal("inactive"))
+    status: v.union(v.literal("active"), v.literal("inactive"), v.literal("lead"), v.literal("pending"))
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -85,5 +85,51 @@ export const createFreelancerClient = mutation({
     });
 
     return { clientUserId, clientId };
+  },
+});
+
+// Get clients for a freelancer with real project data
+export const getFreelancerClients = query({
+  args: { freelancerId: v.string() },
+  handler: async (ctx, args) => {
+    // Get clients assigned to this freelancer
+    const clients = await ctx.db
+      .query("clients")
+      .withIndex("by_assigned_to", (q) => q.eq("assignedToId", args.freelancerId))
+      .collect();
+
+    // Get user details and project counts for each client
+    const clientsWithDetails = await Promise.all(
+      clients.map(async (client) => {
+        const user = await ctx.db
+          .query("users")
+          .withIndex("by_clerk_id", (q) => q.eq("clerkId", client.clerkId))
+          .first();
+
+        // Get real project count for this client
+        const projects = await ctx.db
+          .query("projects")
+          .filter((q) => q.eq(q.field("clientId"), client.clerkId))
+          .collect();
+
+        return {
+          _id: client._id,
+          clerkId: client.clerkId,
+          name: user?.name || user?.email || "Unknown Client",
+          email: user?.email || "",
+          company: user?.company || client.companyName || "Company",
+          phone: user?.phone || "",
+          status: client.status, // lead, pending, active, inactive
+          projects: projects.length,
+          joinedDate: new Date(client.assignedAt).toLocaleDateString('en-US', { 
+            month: 'short', 
+            year: 'numeric' 
+          }),
+          createdAt: client.assignedAt,
+        };
+      })
+    );
+
+    return clientsWithDetails.sort((a, b) => b.createdAt - a.createdAt); // Newest first
   },
 });
