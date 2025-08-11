@@ -3,7 +3,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { MoreHorizontal, RefreshCw } from "lucide-react";
-import { UserGroupIcon, BriefcaseIcon, CurrencyDollarIcon, StarIcon } from "@heroicons/react/24/outline";
+import { UserGroupIcon, BriefcaseIcon, CurrencyDollarIcon, StarIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -25,11 +25,22 @@ export default function FreelancerDashboard() {
   
   const clients = useQuery(api.messages.getAllUsers) || [];
   
-  // Calculate stats from real projects
+  const tasks = useQuery(
+    api.tasks.getTasksForUser,
+    user?.id ? { userId: user.id } : "skip"
+  ) || [];
+  
+  // Calculate stats from real projects and tasks
   const totalClients = new Set(projects.map(p => p.clientId)).size;
   const activeProjects = projects.filter(p => p.status === 'in_progress').length;
   const totalRevenueMonthly = 4500; // This would come from actual billing/payment data
   const clientSatisfaction = 4.8; // This would come from actual client feedback/ratings
+  
+  // Task-based stats for better freelancer insights
+  const openTasks = tasks.filter(t => t.status !== 'completed').length;
+  const overdueTasks = tasks.filter(t => 
+    t.dueDate && new Date(t.dueDate) < new Date() && t.status !== 'completed'
+  ).length;
   
   // Revenue chart data for monthly revenue
   const revenueData = [
@@ -194,19 +205,22 @@ export default function FreelancerDashboard() {
            </div>
         </div>
 
-        {/* Card 3: Total Revenue (Monthly Example) */}
+        {/* Card 3: Open Tasks */}
         <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]"> 
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-[#707070]">Revenue (This Month)</p>
-              <p className="text-3xl font-medium text-[#333333]">${totalRevenueMonthly.toLocaleString()}</p>
+              <p className="text-sm text-[#707070]">Open Tasks</p>
+              <p className="text-3xl font-medium text-[#333333]">{openTasks}</p>
             </div>
             <div className="bg-[#F5F5F5] p-3 rounded-full">
-              <CurrencyDollarIcon className="w-6 h-6 text-[#333333]" />
+              <CheckCircleIcon className="w-6 h-6 text-[#333333]" />
             </div>
           </div>
-           {/* Optional: Add comparison like % change */}
-          {/* <div className="mt-2 flex items-center text-xs text-green-500">+5% from last month</div> */}
+          {overdueTasks > 0 && (
+            <div className="mt-2 flex items-center text-xs text-red-600">
+              <span className="bg-red-50 text-red-700 px-2 py-1 rounded-full border border-red-100">{overdueTasks} overdue</span>
+            </div>
+          )}
         </div>
         
         {/* Card 4: Client Satisfaction */}
