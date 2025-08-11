@@ -110,6 +110,7 @@ export default function FreelancerClientsPage() {
   // Calculate freelancer-focused stats
   const totalClients = clientsData.length;
   const activeClients = clientsData.filter(c => c.status === 'Active').length;
+  const totalLeads = clientsData.filter(c => c.status === 'Lead').length;
   const totalRevenue = 12500; // Placeholder - should come from real invoices/payments
 
   // Filter clients based on search term and status
@@ -261,7 +262,7 @@ export default function FreelancerClientsPage() {
       {/* Stats and table container */}
       <div className="mb-6">
         {/* Quick Stats - Adjusted some cards for freelancer context */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
             <div className="flex items-center justify-between">
               <div>
@@ -287,8 +288,9 @@ export default function FreelancerClientsPage() {
                 <ShieldCheckIcon className="w-6 h-6 text-[#333333]" />
               </div>
             </div>
-            <div className="mt-2 flex items-center text-xs text-[#707070]">
-              <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">{activeClients} of {totalClients} clients</span>
+            <div className="mt-2 flex items-center text-xs text-[#707070] space-x-2">
+              <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">{activeClients} active</span>
+              <span className="bg-blue-50 text-blue-700 px-2 py-1 rounded-full border border-blue-100">{totalLeads} leads</span>
             </div>
           </div>
           
@@ -313,7 +315,7 @@ export default function FreelancerClientsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-[#707070]">Avg. Project Value</p>
-                <p className="text-2xl font-medium text-[#333333]">${(totalRevenue / totalClients).toFixed(2)}</p>
+                <p className="text-2xl font-medium text-[#333333]">${totalClients > 0 ? (totalRevenue / totalClients).toFixed(0) : '0'}</p>
               </div>
               <div className="bg-[#F5F5F5] p-3 rounded-full">
                 {/* Choose a relevant icon */}
