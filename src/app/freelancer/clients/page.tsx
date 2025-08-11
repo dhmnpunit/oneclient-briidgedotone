@@ -67,18 +67,10 @@ export default function FreelancerClientsPage() {
   // const createClient = useMutation(api.clients.createFreelancerClient);
   
   const [statusFilter, setStatusFilter] = useState("All");
-  const [slidePanelOpen, setSlidePanelOpen] = useState(false);
   const [clientDetailPanelOpen, setClientDetailPanelOpen] = useState(false);
   const [inviteClientPanelOpen, setInviteClientPanelOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [clientsData, setClientsData] = useState<Client[]>([]);
-  const [newClient, setNewClient] = useState<Partial<Client>>({
-    name: "",
-    company: "",
-    email: "",
-    phone: "",
-    status: "Lead"
-  });
   
   // Define a set of color palettes for avatars
   const avatarColorPalettes = [
@@ -88,11 +80,6 @@ export default function FreelancerClientsPage() {
     ["#5E7CE2", "#72A1ED", "#7CCAED", "#92F2DA", "#B8F7D4"],
     ["#6FD08C", "#A2E665", "#CAF7CE", "#E2F6D3", "#F9F7D3"]
   ];
-
-  // Select a random palette for the new client
-  const [avatarPalette, setAvatarPalette] = useState(
-    avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]
-  );
 
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
@@ -169,31 +156,6 @@ export default function FreelancerClientsPage() {
     console.log("Edit client:", client.id);
   };
 
-  const handleAddClientClick = () => {
-    setSlidePanelOpen(true);
-    // Generate a new random color palette for the avatar
-    setAvatarPalette(avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]);
-  };
-
-  const handleClosePanel = () => {
-    setSlidePanelOpen(false);
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setNewClient(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    // Temporarily disabled - will implement proper client invitation system
-    alert('Client creation temporarily disabled while implementing proper invitation system.');
-    setSlidePanelOpen(false);
-  };
 
   const handleDeleteClient = (client: Client) => {
     if (confirm(`Are you sure you want to delete ${client.name}?`)) {
@@ -486,152 +448,6 @@ export default function FreelancerClientsPage() {
         )}
       </div>
 
-      {/* Add Client Slide Panel */}
-      <div 
-        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
-          slidePanelOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
-        <div className="p-6 h-full flex flex-col">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-bold">Add New Client</h2>
-            <button onClick={handleClosePanel} className="text-gray-500 hover:text-gray-700">
-              <X className="h-6 w-6" />
-            </button>
-          </div>
-          
-          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
-            {/* Avatar Preview */}
-            <div className="flex flex-col items-center mb-6">
-              <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
-                <Avatar 
-                  name={newClient.name || ""}
-                  variant="beam"
-                  colors={avatarPalette}
-                  size={96}
-                />
-              </div>
-              <div className="flex items-center space-x-2">
-                <p className="text-xs text-gray-500">Random avatar</p>
-                <button 
-                  type="button" 
-                  onClick={() => setAvatarPalette(avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)])}
-                  className="text-xs text-blue-600 hover:text-blue-800"
-                >
-                  Generate new
-                </button>
-              </div>
-            </div>
-
-            {/* Basic Information */}
-            <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-              <h4 className="text-sm font-medium text-gray-700 mb-3">Basic Information</h4>
-              
-              <div className="divide-y divide-gray-100">
-                <div className="py-2 flex items-center">
-                  <label htmlFor="name" className="w-1/3 text-sm text-gray-500">
-                    Client Name
-                  </label>
-                  <div className="w-2/3">
-                    <input
-                      type="text"
-                      id="name"
-                      name="name"
-                      value={newClient.name}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      required
-                    />
-                  </div>
-                </div>
-                
-                <div className="py-2 flex items-center">
-                  <label htmlFor="company" className="w-1/3 text-sm text-gray-500">
-                    Company
-                  </label>
-                  <div className="w-2/3">
-                    <input
-                      type="text"
-                      id="company"
-                      name="company"
-                      value={newClient.company}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      required
-                    />
-                  </div>
-                </div>
-                
-                <div className="py-2 flex items-center">
-                  <label htmlFor="status" className="w-1/3 text-sm text-gray-500">
-                    Status
-                  </label>
-                  <div className="w-2/3">
-                    <select
-                      id="status"
-                      name="status"
-                      value={newClient.status}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                    >
-                      <option value="Active">Active</option>
-                      <option value="Inactive">Inactive</option>
-                      <option value="Pending">Pending</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-            </div>
-            
-            {/* Contact Information */}
-            <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-              <h4 className="text-sm font-medium text-gray-700 mb-3">Contact Information</h4>
-              
-              <div className="divide-y divide-gray-100">
-                <div className="py-2 flex items-center">
-                  <label htmlFor="email" className="w-1/3 text-sm text-gray-500">
-                    Email
-                  </label>
-                  <div className="w-2/3">
-                    <input
-                      type="email"
-                      id="email"
-                      name="email"
-                      value={newClient.email}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      required
-                    />
-                  </div>
-                </div>
-                
-                <div className="py-2 flex items-center">
-                  <label htmlFor="phone" className="w-1/3 text-sm text-gray-500">
-                    Phone
-                  </label>
-                  <div className="w-2/3">
-                    <input
-                      type="tel"
-                      id="phone"
-                      name="phone"
-                      value={newClient.phone}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      required
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-            
-            <div className="mt-6">
-              <Button type="submit" className="w-full bg-black hover:bg-gray-800 text-white h-10">
-                Add Client
-          </Button>
-            </div>
-          </form>
-        </div>
-      </div>
 
       {/* Client Details Slide Panel */}
       <div 
@@ -740,14 +556,11 @@ export default function FreelancerClientsPage() {
         onSuccess={handleInvitationSuccess}
       />
 
-      {/* Overlay for slide panels */}
-      {(slidePanelOpen || clientDetailPanelOpen) && (
+      {/* Overlay for client details panel */}
+      {clientDetailPanelOpen && (
         <div 
           className="fixed inset-0 bg-black/10 z-40"
-          onClick={() => {
-            if (slidePanelOpen) setSlidePanelOpen(false);
-            if (clientDetailPanelOpen) setClientDetailPanelOpen(false);
-          }}
+          onClick={() => setClientDetailPanelOpen(false)}
         />
       )}
     </div>
