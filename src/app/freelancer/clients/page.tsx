@@ -20,6 +20,9 @@ import {
   CurrencyDollarIcon
 } from "@heroicons/react/24/outline";
 import Avatar from "boring-avatars";
+import { useQuery } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
+import { useUser } from '@clerk/nextjs';
 
 // Define client data structure
 interface Client {
@@ -28,7 +31,7 @@ interface Client {
   company: string;
   email: string;
   phone: string;
-  status: "Active" | "Inactive" | "Pending";
+  status: "Active" | "Inactive" | "Pending" | "Lead";
   projects: number;
   joinedDate: string;
   avatar: string;
@@ -113,6 +116,19 @@ const initialClientsData: Client[] = [
 
 // Renamed function to FreelancerClientsPage
 export default function FreelancerClientsPage() {
+  const { user } = useUser();
+  
+  // Get real data from Convex
+  const projects = useQuery(
+    api.projects.getProjectsByOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
+  
+  const allUsers = useQuery(api.messages.getAllUsers) || [];
+  
+  // Extract clients from projects and combine with all users
+  const realClients = allUsers.filter(u => u.businessRole === 'client');
+  
   const [statusFilter, setStatusFilter] = useState("All");
   const [slidePanelOpen, setSlidePanelOpen] = useState(false);
   const [clientDetailPanelOpen, setClientDetailPanelOpen] = useState(false);
@@ -123,7 +139,7 @@ export default function FreelancerClientsPage() {
     company: "",
     email: "",
     phone: "",
-    status: "Pending"
+    status: "Lead"
   });
   
   // Define a set of color palettes for avatars
@@ -141,6 +157,29 @@ export default function FreelancerClientsPage() {
   );
 
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+
+  // Sync real client data with local state
+  useEffect(() => {
+    if (realClients.length > 0) {
+      const convertedClients: Client[] = realClients.map((client, index) => ({
+        id: client.clerkId,
+        name: client.name || client.email || 'Unknown Client',
+        company: client.agencyId || 'Company',
+        email: client.email || '',
+        phone: client.phone || '',
+        status: 'Active', // Default status for real clients
+        projects: projects.filter(p => p.clientId === client.clerkId).length,
+        joinedDate: new Date(client.createdAt || Date.now()).toLocaleDateString('en-US', { 
+          month: 'short', 
+          year: 'numeric' 
+        }),
+        avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=${client.name || client.email}`,
+        avatarColors: avatarColorPalettes[index % avatarColorPalettes.length]
+      }));
+      
+      setClientsData(convertedClients);
+    }
+  }, [realClients, projects]);
 
   // Calculate stats (Adjusted for freelancer context)
   const totalClients = clientsData.length;
@@ -193,7 +232,7 @@ export default function FreelancerClientsPage() {
       company: newClient.company || "",
       email: newClient.email || "",
       phone: newClient.phone || "",
-      status: newClient.status as "Active" | "Inactive" | "Pending" || "Pending",
+      status: newClient.status as "Active" | "Inactive" | "Pending" | "Lead" || "Lead",
       projects: 0,
       joinedDate: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
       avatar: "",  // We'll render the avatar directly using the component
@@ -265,7 +304,7 @@ export default function FreelancerClientsPage() {
               <ChevronDown className="h-4 w-4 ml-2" />
             </Button>
             <div className="absolute top-full mt-1 z-10 bg-white border border-gray-200 rounded-md shadow-lg py-1 hidden">
-              {["All", "Active", "Inactive", "Pending"].map((status) => (
+              {["All", "Active", "Inactive", "Pending", "Lead"].map((status) => (
                 <div
                   key={status}
                   className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer"
@@ -424,6 +463,8 @@ export default function FreelancerClientsPage() {
                           ? 'bg-green-100 text-green-800' 
                           : client.status === 'Pending'
                           ? 'bg-yellow-100 text-yellow-800'
+                          : client.status === 'Lead'
+                          ? 'bg-blue-100 text-blue-800'
                           : 'bg-gray-100 text-gray-800'
                       }`}>
                         {client.status}
@@ -699,6 +740,8 @@ export default function FreelancerClientsPage() {
                       ? 'bg-green-100 text-green-800' 
                       : selectedClient.status === 'Pending'
                       ? 'bg-yellow-100 text-yellow-800'
+                      : selectedClient.status === 'Lead'
+                      ? 'bg-blue-100 text-blue-800'
                       : 'bg-gray-100 text-gray-800'
                   }`}>
                     {selectedClient.status}
