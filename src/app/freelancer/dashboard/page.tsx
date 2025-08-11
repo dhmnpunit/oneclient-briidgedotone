@@ -13,11 +13,11 @@ import { useState, useEffect } from "react";
 import { Project } from "@/types/project";
 
 export default function FreelancerDashboard() {
-  // Placeholder data for the new 8 stat cards - Commented out as unused
-  // const totalClients = 5; 
-  // const activeProjects = 3;
-  // const totalRevenueMonthly = 4500;
-  // const clientSatisfaction = 4.8; // e.g., out of 5
+  // Calculate stats from projects
+  const totalClients = new Set(mockProjects.map(p => p.clientId)).size;
+  const activeProjects = mockProjects.filter(p => p.status === 'in-progress').length;
+  const totalRevenueMonthly = 4500; // This would come from actual billing/payment data
+  const clientSatisfaction = 4.8; // This would come from actual client feedback/ratings
   
   // Revenue chart data for monthly revenue
   const revenueData = [
