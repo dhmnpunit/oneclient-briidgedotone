@@ -56,8 +56,8 @@ export default function FreelancerClientsPage() {
     user?.id ? { freelancerId: user.id } : "skip"
   ) || [];
   
-  // Mutation for creating clients
-  const createClient = useMutation(api.clients.createFreelancerClient);
+  // TODO: Will implement proper client invitation system
+  // const createClient = useMutation(api.clients.createFreelancerClient);
   
   const [statusFilter, setStatusFilter] = useState("All");
   const [slidePanelOpen, setSlidePanelOpen] = useState(false);
@@ -153,34 +153,9 @@ export default function FreelancerClientsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    try {
-      // Create client in database
-      await createClient({
-        name: newClient.name || "",
-        email: newClient.email || "",
-        company: newClient.company || "",
-        phone: newClient.phone || "",
-        status: newClient.status?.toLowerCase() as "active" | "inactive" | "lead" | "pending" || "lead"
-      });
-
-      // Reset form and close panel
-      setNewClient({
-        name: "",
-        company: "",
-        email: "",
-        phone: "",
-        status: "Lead"
-      });
-      setSlidePanelOpen(false);
-      
-      // Generate a new palette for the next client
-      setAvatarPalette(avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]);
-      
-      // Note: The client list will auto-update via the useQuery hook
-    } catch (error) {
-      console.error('Failed to create client:', error);
-      alert('Failed to create client. Please try again.');
-    }
+    // Temporarily disabled - will implement proper client invitation system
+    alert('Client creation temporarily disabled while implementing proper invitation system.');
+    setSlidePanelOpen(false);
   };
 
   const handleDeleteClient = (client: Client) => {
