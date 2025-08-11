@@ -20,7 +20,7 @@ import {
   CurrencyDollarIcon
 } from "@heroicons/react/24/outline";
 import Avatar from "boring-avatars";
-import { useQuery } from 'convex/react';
+import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { useUser } from '@clerk/nextjs';
 
@@ -51,6 +51,9 @@ export default function FreelancerClientsPage() {
   ) || [];
   
   const allUsers = useQuery(api.messages.getAllUsers) || [];
+  
+  // Mutation for creating clients
+  const createClient = useMutation(api.clients.createFreelancerClient);
   
   // Extract clients from projects and combine with all users
   const realClients = allUsers.filter(u => u.businessRole === 'client');
@@ -149,38 +152,37 @@ export default function FreelancerClientsPage() {
     }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Create a new client with a generated ID
-    const newClientComplete: Client = {
-      id: `c${clientsData.length + 1}`,
-      name: newClient.name || "",
-      company: newClient.company || "",
-      email: newClient.email || "",
-      phone: newClient.phone || "",
-      status: newClient.status as "Active" | "Inactive" | "Pending" | "Lead" || "Lead",
-      projects: 0,
-      joinedDate: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
-      avatar: "",  // We'll render the avatar directly using the component
-      avatarColors: [...avatarPalette] // Store the color palette
-    };
-    
-    // Add the new client to the clients array
-    setClientsData(prev => [...prev, newClientComplete]);
-    
-    // Reset form and close panel
-    setNewClient({
-      name: "",
-      company: "",
-      email: "",
-      phone: "",
-      status: "Pending"
-    });
-    setSlidePanelOpen(false);
-    
-    // Generate a new palette for the next client
-    setAvatarPalette(avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]);
+    try {
+      // Create client in database
+      await createClient({
+        name: newClient.name || "",
+        email: newClient.email || "",
+        company: newClient.company || "",
+        phone: newClient.phone || "",
+        status: newClient.status === "Lead" || newClient.status === "Pending" ? "inactive" : "active"
+      });
+
+      // Reset form and close panel
+      setNewClient({
+        name: "",
+        company: "",
+        email: "",
+        phone: "",
+        status: "Lead"
+      });
+      setSlidePanelOpen(false);
+      
+      // Generate a new palette for the next client
+      setAvatarPalette(avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]);
+      
+      // Note: The client list will auto-update via the useQuery hook
+    } catch (error) {
+      console.error('Failed to create client:', error);
+      alert('Failed to create client. Please try again.');
+    }
   };
 
   const handleDeleteClient = (client: Client) => {
