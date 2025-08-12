@@ -269,7 +269,7 @@ export default function ClientInvitationPage() {
                             headerSubtitle: 'hidden',
                           }
                         }}
-                        redirectUrl={`/invite/client/${token}`}
+                        forceRedirectUrl={`/invite/client/${token}`}
                       />
                     </div>
                   )}

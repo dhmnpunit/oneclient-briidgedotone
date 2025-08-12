@@ -2,6 +2,11 @@ import { Resend } from 'resend';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+// IMPORTANT: Email domain configuration
+// - For production: Change 'from' email to use your verified domain (e.g., 'noreply@yourdomain.com')
+// - To verify domain: Go to https://resend.com/domains and add your domain
+// - Current setup uses 'onboarding@resend.dev' which works for testing without domain verification
+
 interface InvitationEmailData {
   recipientEmail: string;
   inviterName?: string;
@@ -115,7 +120,7 @@ The OneClient Team
 
   try {
     const { data: emailData, error } = await resend.emails.send({
-      from: 'OneClient <noreply@oneclient.live>',
+      from: 'OneClient <onboarding@resend.dev>', // Use Resend's test domain for now
       to: [recipientEmail],
       subject,
       html,
@@ -124,7 +129,11 @@ The OneClient Team
 
     if (error) {
       console.error('Resend email error:', error);
-      throw new Error(`Failed to send email: ${error.message}`);
+      // Handle the error object properly - it might not have a message property
+      const errorMessage = typeof error === 'object' && error !== null 
+        ? (error as any).error || (error as any).message || JSON.stringify(error)
+        : String(error);
+      throw new Error(`Failed to send email: ${errorMessage}`);
     }
 
     return { success: true, emailId: emailData?.id };

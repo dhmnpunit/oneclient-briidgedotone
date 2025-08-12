@@ -131,7 +131,7 @@ export const acceptInvitation = mutation({
       acceptedAt: Date.now(),
     });
 
-    // Update user with invitation relationship
+    // Update user with invitation relationship and set client role
     const existingUser = await ctx.db
       .query("users")
       .withIndex("by_clerk_id", (q) => q.eq("clerkId", args.clerkUserId))
@@ -139,8 +139,23 @@ export const acceptInvitation = mutation({
 
     if (existingUser) {
       await ctx.db.patch(existingUser._id, {
+        businessRole: "client" as const,
         invitedByUserId: invitation.inviterUserId,
         invitedByAgencyId: invitation.inviterAgencyId,
+        agencyId: invitation.inviterAgencyId,
+        updatedAt: Date.now(),
+      });
+    } else {
+      // Create user if doesn't exist (edge case)
+      await ctx.db.insert("users", {
+        clerkId: args.clerkUserId,
+        email: invitation.email,
+        name: invitation.name || "",
+        businessRole: "client" as const,
+        invitedByUserId: invitation.inviterUserId,
+        invitedByAgencyId: invitation.inviterAgencyId,
+        agencyId: invitation.inviterAgencyId,
+        createdAt: Date.now(),
         updatedAt: Date.now(),
       });
     }
