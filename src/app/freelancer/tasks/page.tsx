@@ -149,7 +149,7 @@ function formatRelativeTime(timestamp: number | undefined) {
 export default function FreelancerTasksPage() {
   const { user } = useUser();
   
-  // Query real tasks from database
+  // Query real tasks from database (freelancer's tasks only)
   const tasks = useQuery(
     api.tasks.getTasksForUser,
     user?.id ? { userId: user.id } : "skip"
@@ -161,12 +161,19 @@ export default function FreelancerTasksPage() {
     user?.id ? { ownerId: user.id } : "skip"
   ) || [];
 
-  // Consolidated filter state
+  // Debug: Verify data is properly filtered to freelancer only
+  console.log('Freelancer Data:', {
+    userId: user?.id,
+    projectCount: projects.length,
+    taskCount: tasks.length,
+    projects: projects.map(p => ({ id: p._id, title: p.title, owner: p.ownerId })),
+    tasks: tasks.map(t => ({ id: t._id, title: t.title, projectId: t.projectId }))
+  });
+
+  // Consolidated filter state (simplified for freelancer)
   const [filters, setFilters] = useState({
     project: 'all',
     statuses: new Set<string>(),
-    // Assignee filter might be less relevant or fixed for freelancer
-    assignee: user?.id || '', // Default/fixed to the freelancer 
     priority: 'all',
   });
   // Removed 'my-tasks' tab as all tasks are the freelancer's
@@ -284,7 +291,6 @@ export default function FreelancerTasksPage() {
       // Apply standard filters
       const matchesProject = filters.project === 'all' || task.projectId === filters.project;
       const matchesStatus = filters.statuses.size === 0 || filters.statuses.has(task.status);
-      // Assignee filter is implicitly freelancerId if not removed entirely
       const matchesPriority = filters.priority === 'all' || task.priority === filters.priority;
 
       return matchesProject && matchesStatus && matchesPriority;
@@ -323,7 +329,6 @@ export default function FreelancerTasksPage() {
     setFilters({
       project: 'all',
       statuses: new Set<string>(),
-      assignee: user?.id || '', // Reset to current user
       priority: 'all',
     });
   };
@@ -340,7 +345,6 @@ export default function FreelancerTasksPage() {
         setFilters({
           project: 'all',
           statuses: new Set<string>(['blocked']),
-          assignee: user?.id || '',
           priority: 'all',
         });
         break;
@@ -353,7 +357,6 @@ export default function FreelancerTasksPage() {
          setFilters({
            project: 'all',
            statuses: new Set<string>(['todo', 'in_progress']), // Explicitly set open statuses
-           assignee: user?.id || '',
            priority: 'all',
          });
          break;
@@ -594,20 +597,6 @@ export default function FreelancerTasksPage() {
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
 
-              {/* Assignee Filter - Removed for Freelancer */}
-              {/* 
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>Assignee</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                   <DropdownMenuRadioGroup value={filters.assignee} onValueChange={(value) => setFilters(prev => ({ ...prev, assignee: value }))}>
-                      <DropdownMenuRadioItem value="all">All Assignees</DropdownMenuRadioItem>
-                      {teamMembers.map(member => (
-                          <DropdownMenuRadioItem key={member.id} value={member.id}>{member.name}</DropdownMenuRadioItem>
-                      ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-              */}
 
               {/* Priority Filter */} 
                <DropdownMenuSub>
