@@ -34,7 +34,7 @@ interface Project {
   id: string;
   title: string;
   client: string;
-  status: 'Planned' | 'In Progress' | 'Completed' | 'On Hold';
+  status: 'planned' | 'in_progress' | 'completed' | 'on_hold' | 'cancelled';
   dueDate: string;
   progress: number;
   description: string;
@@ -58,22 +58,41 @@ interface StatusBadgeProps {
 const StatusBadge = ({ status }: StatusBadgeProps) => {
   const getStatusStyles = () => {
     switch (status) {
-      case "In Progress":
+      case "in_progress":
         return "bg-blue-100 text-blue-800";
-      case "Completed":
+      case "completed":
         return "bg-green-100 text-green-800";
-      case "On Hold":
+      case "on_hold":
         return "bg-amber-100 text-amber-800";
-      case "Planned":
+      case "planned":
         return "bg-purple-100 text-purple-800";
+      case "cancelled":
+        return "bg-red-100 text-red-800";
       default:
         return "bg-gray-100 text-gray-800";
     }
   };
 
+  const getDisplayText = () => {
+    switch (status) {
+      case "in_progress":
+        return "In Progress";
+      case "completed":
+        return "Completed";
+      case "on_hold":
+        return "On Hold";
+      case "planned":
+        return "Planned";
+      case "cancelled":
+        return "Cancelled";
+      default:
+        return status;
+    }
+  };
+
   return (
     <Badge className={`${getStatusStyles()} font-medium`}>
-      {status}
+      {getDisplayText()}
     </Badge>
   );
 };
@@ -117,7 +136,7 @@ export default function FreelancerProjectsPage() {
   const [newProject, setNewProject] = useState({
     title: "",
     client: "",
-    status: "Planned" as const,
+    status: "planned" as const,
     dueDate: "",
     description: "",
     startDate: new Date().toISOString().split('T')[0]
@@ -149,7 +168,7 @@ export default function FreelancerProjectsPage() {
     }));
   };
 
-  const handleStatusChange = (status: 'Planned' | 'In Progress' | 'Completed' | 'On Hold') => {
+  const handleStatusChange = (status: 'planned' | 'in_progress' | 'completed' | 'on_hold' | 'cancelled') => {
     setNewProject(prev => ({ ...prev, status }));
   };
 
@@ -161,7 +180,7 @@ export default function FreelancerProjectsPage() {
       id: `p${projects.length + 1}`,
       title: newProject.title || "",
       client: newProject.client || "",
-      status: newProject.status || "Planned",
+      status: newProject.status || "planned",
       dueDate: newProject.dueDate || new Date().toISOString().split('T')[0],
       progress: 0,
       description: newProject.description || "",
@@ -177,7 +196,7 @@ export default function FreelancerProjectsPage() {
     setNewProject({
       title: "",
       client: "",
-      status: "Planned",
+      status: "planned",
       dueDate: "",
       description: "",
       startDate: new Date().toISOString().split('T')[0]
@@ -424,10 +443,10 @@ export default function FreelancerProjectsPage() {
                           <SelectValue placeholder="Select status" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Planned">Planned</SelectItem>
-                          <SelectItem value="In Progress">In Progress</SelectItem>
-                          <SelectItem value="On Hold">On Hold</SelectItem>
-                          <SelectItem value="Completed">Completed</SelectItem>
+                          <SelectItem value="planned">Planned</SelectItem>
+                          <SelectItem value="in_progress">In Progress</SelectItem>
+                          <SelectItem value="on_hold">On Hold</SelectItem>
+                          <SelectItem value="completed">Completed</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
