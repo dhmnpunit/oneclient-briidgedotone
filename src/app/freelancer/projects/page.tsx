@@ -288,7 +288,7 @@ export default function FreelancerProjectsPage() {
                   </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {project.clientId}
+                  {project.clientName || project.clientId || 'Unknown Client'}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <StatusBadge status={project.status} />
@@ -557,12 +557,12 @@ export default function FreelancerProjectsPage() {
                 <div className="flex items-center mt-1 mb-2">
                         <div className="flex items-center">
                     <Avatar className="h-9 w-9 mr-2 border border-gray-200 bg-white">
-                      <AvatarImage src={getClientAvatar(selectedProject.client)} alt={selectedProject.client} />
+                      <AvatarImage src={getClientAvatar(selectedProject.clientName || selectedProject.clientId)} alt={selectedProject.clientName || selectedProject.clientId} />
                       <AvatarFallback className="bg-blue-100 text-blue-600">
                         <Building className="h-4 w-4" />
                               </AvatarFallback>
                             </Avatar>
-                    <span className="text-sm font-medium text-gray-700">{selectedProject.client}</span>
+                    <span className="text-sm font-medium text-gray-700">{selectedProject.clientName || selectedProject.clientId || 'Unknown Client'}</span>
                   </div>
                       </div>
                       

@@ -93,7 +93,7 @@ export const deleteProject = mutation({
   },
 });
 
-// Get projects by owner (agency owner or freelancer)
+// Get projects by owner (agency owner or freelancer) with client information
 export const getProjectsByOwner = query({
   args: { ownerId: v.string() },
   handler: async (ctx, args) => {
@@ -107,16 +107,17 @@ export const getProjectsByOwner = query({
       return [];
     }
     
+    let projects = [];
+    
     // If agency owner, return all agency projects
     if (user.businessRole === "agency_owner") {
-      return await ctx.db
+      projects = await ctx.db
         .query("projects")
         .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
         .collect();
     }
-    
     // If agency member, return only assigned projects
-    if (user.businessRole === "agency_member") {
+    else if (user.businessRole === "agency_member") {
       // Get assignments for this user
       const assignments = await ctx.db
         .query("projectAssignments")
@@ -125,7 +126,6 @@ export const getProjectsByOwner = query({
       
       // Get the projects for these assignments
       const projectIds = assignments.map(a => a.projectId);
-      const projects = [];
       
       for (const projectId of projectIds) {
         const project = await ctx.db.get(projectId);
@@ -133,15 +133,32 @@ export const getProjectsByOwner = query({
           projects.push(project);
         }
       }
-      
-      return projects;
+    }
+    // For freelancers and others, return their owned projects
+    else {
+      projects = await ctx.db
+        .query("projects")
+        .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
+        .collect();
     }
     
-    // For freelancers and others, return their owned projects
-    return await ctx.db
-      .query("projects")
-      .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
-      .collect();
+    // Enrich projects with client information
+    const enrichedProjects = [];
+    for (const project of projects) {
+      // Get client information
+      const client = await ctx.db
+        .query("users")
+        .filter((q) => q.eq(q.field("clerkId"), project.clientId))
+        .first();
+      
+      enrichedProjects.push({
+        ...project,
+        clientName: client?.name || client?.email || project.clientId,
+        clientCompany: client?.company,
+      });
+    }
+    
+    return enrichedProjects;
   },
 });
 
