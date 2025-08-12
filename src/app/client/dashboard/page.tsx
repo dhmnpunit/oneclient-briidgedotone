@@ -136,11 +136,10 @@ export default function ClientDashboardPage() {
   
   const router = useRouter();
 
-  // Commented out unused variables
-  // const clientActiveProjectsCount = clientProjects.filter(p => p.status === 'In Progress' || p.status === 'Planned').length; 
-  // const clientUnreadMessages = 3;
-  // const clientPendingInvoices = 1;
-  // const clientFilesShared = recentActivity.filter(a => a.type === 'file_uploaded').length;
+  const clientActiveProjectsCount = clientProjects.filter(p => p.status === 'In Progress' || p.status === 'Planned').length; 
+  const clientUnreadMessages = 3;
+  const clientPendingInvoices = 1;
+  const clientFilesShared = recentActivity.filter(a => a.type === 'file_uploaded').length;
 
   const handleRowClick = (projectId: string) => {
     router.push(`/client/projects?projectId=${projectId}`);

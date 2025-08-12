@@ -1,29 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, clerkClient } from '@clerk/nextjs/server';
+import { createClerkClient } from '@clerk/nextjs/server';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '../../../../../../convex/_generated/api';
 
 const convex = new ConvexHttpClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
+const clerk = createClerkClient({
+  secretKey: process.env.CLERK_SECRET_KEY
+});
 
 export async function POST(req: NextRequest) {
   try {
-    // Check authentication
-    const { userId } = auth();
-    
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     // Parse request body
     const body = await req.json();
-    const { token } = body;
+    const { token, clerkUserId } = body;
 
     if (!token) {
       return NextResponse.json({ error: 'Token is required' }, { status: 400 });
     }
 
+    if (!clerkUserId) {
+      return NextResponse.json({ error: 'User ID is required' }, { status: 400 });
+    }
+
     // Update Clerk user metadata to set client role
-    await clerkClient.users.updateUserMetadata(userId, {
+    await clerk.users.updateUserMetadata(clerkUserId, {
       unsafeMetadata: {
         role: 'client',
       },
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     // Accept invitation via Convex (this will also set the role in Convex)
     await convex.mutation(api.clientInvitations.acceptInvitation, {
       token,
-      clerkUserId: userId,
+      clerkUserId,
     });
 
     return NextResponse.json({ success: true });

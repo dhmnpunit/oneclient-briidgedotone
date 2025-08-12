@@ -35,7 +35,13 @@ export default function ClientInvitationPage() {
   useEffect(() => {
     // If user is already signed in and we have a valid invitation, accept it
     if (isLoaded && user && invitation && !isAccepting) {
-      handleAcceptInvitation();
+      // Add delay to ensure Clerk's server-side auth is synchronized
+      // This prevents "Unauthorized" errors when redirecting after signup
+      const timer = setTimeout(() => {
+        handleAcceptInvitation();
+      }, 2000); // 2 second delay for auth sync
+      
+      return () => clearTimeout(timer);
     }
   }, [isLoaded, user, invitation]);
 
@@ -243,18 +249,30 @@ export default function ClientInvitationPage() {
                   {isLoaded && user ? (
                     // User is already signed in
                     <div className="text-center">
-                      <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
-                      <h3 className="text-xl font-semibold mb-2">Welcome back!</h3>
-                      <p className="text-gray-600 mb-6">
-                        You're already signed in. Click below to accept the invitation and get started.
-                      </p>
-                      <Button 
-                        onClick={handleAcceptInvitation}
-                        disabled={isAccepting}
-                        className="w-full"
-                      >
-                        {isAccepting ? 'Accepting Invitation...' : 'Accept Invitation & Continue'}
-                      </Button>
+                      {isAccepting ? (
+                        <>
+                          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                          <h3 className="text-xl font-semibold mb-2">Setting up your account...</h3>
+                          <p className="text-gray-600">
+                            Please wait while we complete your invitation acceptance.
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
+                          <h3 className="text-xl font-semibold mb-2">Welcome back!</h3>
+                          <p className="text-gray-600 mb-6">
+                            Preparing your invitation...
+                          </p>
+                          <div className="flex justify-center">
+                            <div className="animate-pulse flex space-x-1">
+                              <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
+                              <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
+                              <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
+                            </div>
+                          </div>
+                        </>
+                      )}
                     </div>
                   ) : (
                     // User needs to sign up
