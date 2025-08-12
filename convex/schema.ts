@@ -170,6 +170,16 @@ export default defineSchema({
       v.literal("high")
     ),
     
+    // Task categorization for freelancers
+    category: v.optional(v.union(
+      v.literal("client_work"),
+      v.literal("admin"),
+      v.literal("business_dev"),
+      v.literal("personal"),
+      v.literal("learning")
+    )),
+    isBillable: v.optional(v.boolean()), // Whether this task is billable to client
+    
     // Timeline
     dueDate: v.optional(v.number()),
     completedAt: v.optional(v.number()),
