@@ -160,6 +160,25 @@ export const acceptInvitation = mutation({
       });
     }
 
+    // Create entry in clients table for the client-agency/freelancer relationship
+    // Check if client relationship already exists to prevent duplicates
+    const existingClient = await ctx.db
+      .query("clients")
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", args.clerkUserId))
+      .filter((q) => q.eq(q.field("assignedToId"), invitation.inviterUserId))
+      .first();
+
+    if (!existingClient) {
+      await ctx.db.insert("clients", {
+        clerkId: args.clerkUserId,
+        assignedToId: invitation.inviterUserId, // The freelancer or agency owner who invited them
+        assignedMemberId: invitation.inviterAgencyId ? invitation.inviterUserId : undefined, // If agency, the specific member
+        companyName: invitation.companyName,
+        status: "active" as const, // Client becomes active when they accept invitation
+        assignedAt: Date.now(),
+      });
+    }
+
     return { success: true };
   },
 });
