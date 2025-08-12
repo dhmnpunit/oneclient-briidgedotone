@@ -25,6 +25,9 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { useQuery, useMutation } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
+import { useUser } from '@clerk/nextjs';
 
 // Define types
 interface Project {
@@ -33,7 +36,6 @@ interface Project {
   client: string;
   status: 'Planned' | 'In Progress' | 'Completed' | 'On Hold';
   dueDate: string;
-  teamMembers: string[]; // Kept for structure, but likely only the freelancer
   progress: number;
   description: string;
   startDate: string;
@@ -46,115 +48,7 @@ interface Task {
   completed: boolean;
 }
 
-// Mock projects data (adjust for freelancer context if needed)
-const projects: Project[] = [
-  {
-    id: "1",
-    title: "Website Redesign",
-    client: "Acme Corp",
-    status: "In Progress",
-    dueDate: "2023-12-15",
-    teamMembers: ["Freelancer"], // Example: Just the freelancer
-    progress: 75,
-    description: "Complete redesign of the corporate website with new branding guidelines and improved user experience.",
-    startDate: "2023-09-01",
-    tasks: [
-      { id: "t1", title: "Wireframing", completed: true },
-      { id: "t2", title: "Design System", completed: true },
-      { id: "t3", title: "Homepage Development", completed: false },
-      { id: "t4", title: "Responsive Testing", completed: false }
-    ]
-  },
-  {
-    id: "2",
-    title: "Mobile App Development",
-    client: "TechStart",
-    status: "In Progress",
-    dueDate: "2024-01-30",
-    teamMembers: ["Freelancer"], 
-    progress: 40,
-    description: "Cross-platform mobile application for customer engagement and retention.",
-    startDate: "2023-10-15",
-    tasks: [
-      { id: "t5", title: "UI/UX Design", completed: true },
-      { id: "t6", title: "Frontend Development", completed: true },
-      { id: "t7", title: "Backend Integration", completed: false },
-      { id: "t8", title: "Authentication System", completed: false },
-      { id: "t9", title: "Testing & Deployment", completed: false }
-    ]
-  },
-  {
-    id: "3",
-    title: "Brand Identity Package",
-    client: "GreenLife",
-    status: "Completed",
-    dueDate: "2023-11-10",
-    teamMembers: ["Freelancer"],
-    progress: 100,
-    description: "Complete branding package including logo design, style guides, and brand assets.",
-    startDate: "2023-08-15",
-    tasks: [
-      { id: "t10", title: "Logo Design", completed: true },
-      { id: "t11", title: "Brand Guidelines", completed: true },
-      { id: "t12", title: "Visual Assets", completed: true },
-      { id: "t13", title: "Brand Implementation", completed: true }
-    ]
-  },
-  {
-    id: "4",
-    title: "Marketing Campaign",
-    client: "InnovateTech",
-    status: "Planned",
-    dueDate: "2024-02-28",
-    teamMembers: ["Freelancer"],
-    progress: 0,
-    description: "Q4 marketing campaign for product launch across all channels.",
-    startDate: "2024-01-15",
-    tasks: [
-      { id: "t14", title: "Campaign Strategy", completed: false },
-      { id: "t15", title: "Content Creation", completed: false },
-      { id: "t16", title: "Media Planning", completed: false },
-      { id: "t17", title: "Performance Analytics", completed: false }
-    ]
-  },
-  {
-    id: "5",
-    title: "E-commerce Platform",
-    client: "FashionForward",
-    status: "In Progress",
-    dueDate: "2024-03-15",
-    teamMembers: ["Freelancer"],
-    progress: 60,
-    description: "Custom e-commerce solution with inventory management system.",
-    startDate: "2023-11-01",
-    tasks: [
-      { id: "t18", title: "Platform Architecture", completed: true },
-      { id: "t19", title: "Frontend Development", completed: true },
-      { id: "t20", title: "Payment Integration", completed: true },
-      { id: "t21", title: "Inventory System", completed: false },
-      { id: "t22", title: "User Testing", completed: false },
-      { id: "t23", title: "Launch Preparation", completed: false }
-    ]
-  },
-  {
-    id: "6",
-    title: "Annual Report Design",
-    client: "Global Finance",
-    status: "On Hold",
-    dueDate: "2024-01-20",
-    teamMembers: ["Freelancer"],
-    progress: 20,
-    description: "Design and layout of annual report for investors and stakeholders.",
-    startDate: "2023-12-01",
-    tasks: [
-      { id: "t24", title: "Content Analysis", completed: true },
-      { id: "t25", title: "Design Concept", completed: false },
-      { id: "t26", title: "Layout Development", completed: false },
-      { id: "t27", title: "Data Visualization", completed: false },
-      { id: "t28", title: "Final Delivery", completed: false }
-    ]
-  }
-];
+// Mock data removed - now using real Convex data
 
 // Status Badge Component
 interface StatusBadgeProps {
@@ -208,17 +102,23 @@ const getClientAvatar = (clientName: string) => {
 
 // Renamed function to FreelancerProjectsPage
 export default function FreelancerProjectsPage() { 
+  const { user } = useUser();
+  
+  // Get real projects from Convex
+  const projects = useQuery(
+    api.projects.getProjectsByOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
+  
   const [statusFilter, setStatusFilter] = useState("all");
   const [slidePanelOpen, setSlidePanelOpen] = useState(false);
   const [projectDetailPanelOpen, setProjectDetailPanelOpen] = useState(false);
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [newProject, setNewProject] = useState<Partial<Project>>({
+  const [selectedProject, setSelectedProject] = useState<any>(null);
+  const [newProject, setNewProject] = useState({
     title: "",
     client: "",
-    status: "Planned",
+    status: "Planned" as const,
     dueDate: "",
-    teamMembers: [],
-    progress: 0,
     description: "",
     startDate: new Date().toISOString().split('T')[0]
   });
@@ -263,7 +163,6 @@ export default function FreelancerProjectsPage() {
       client: newProject.client || "",
       status: newProject.status || "Planned",
       dueDate: newProject.dueDate || new Date().toISOString().split('T')[0],
-      teamMembers: ["Freelancer"], // Default to freelancer
       progress: 0,
       description: newProject.description || "",
       startDate: newProject.startDate || new Date().toISOString().split('T')[0],
@@ -280,8 +179,6 @@ export default function FreelancerProjectsPage() {
       client: "",
       status: "Planned",
       dueDate: "",
-      teamMembers: [],
-      progress: 0,
       description: "",
       startDate: new Date().toISOString().split('T')[0]
     });
@@ -309,10 +206,10 @@ export default function FreelancerProjectsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Projects</SelectItem>
-              <SelectItem value="In Progress">In Progress</SelectItem>
-              <SelectItem value="Completed">Completed</SelectItem>
-              <SelectItem value="On Hold">On Hold</SelectItem>
-              <SelectItem value="Planned">Planned</SelectItem>
+              <SelectItem value="in_progress">In Progress</SelectItem>
+              <SelectItem value="completed">Completed</SelectItem>
+              <SelectItem value="on_hold">On Hold</SelectItem>
+              <SelectItem value="planned">Planned</SelectItem>
             </SelectContent>
           </Select>
           <Button variant="outline">
@@ -335,13 +232,13 @@ export default function FreelancerProjectsPage() {
         <div className="bg-white p-4 rounded-lg border border-gray-200">
           <p className="text-sm text-gray-500 mb-1">In Progress</p>
           <p className="text-2xl font-semibold text-[#444]">
-            {projects.filter(p => p.status === 'In Progress').length}
+            {projects.filter(p => p.status === 'in_progress').length}
           </p>
         </div>
         <div className="bg-white p-4 rounded-lg border border-gray-200">
           <p className="text-sm text-gray-500 mb-1">Completed</p>
           <p className="text-2xl font-semibold text-[#444]">
-            {projects.filter(p => p.status === 'Completed').length}
+            {projects.filter(p => p.status === 'completed').length}
           </p>
         </div>
         <div className="bg-white p-4 rounded-lg border border-gray-200">
@@ -368,10 +265,6 @@ export default function FreelancerProjectsPage() {
               <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Deadline
               </th>
-              {/* Removed Team column for freelancer view */}
-              {/* <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Team
-              </th> */}
               <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Progress
               </th>
@@ -383,7 +276,7 @@ export default function FreelancerProjectsPage() {
           <tbody className="bg-white divide-y divide-gray-200">
           {filteredProjects.map((project) => (
               <tr 
-              key={project.id}
+              key={project._id}
                 className="hover:bg-gray-50 cursor-pointer"
                 onClick={() => handleOpenProjectDetail(project)}
               >
@@ -395,22 +288,18 @@ export default function FreelancerProjectsPage() {
                   </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {project.client}
+                  {project.clientId}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <StatusBadge status={project.status} />
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {new Date(project.dueDate).toLocaleDateString('en-US', { 
+                  {project.dueDate ? new Date(project.dueDate).toLocaleDateString('en-US', { 
                     month: 'short', 
                     day: 'numeric', 
                     year: 'numeric' 
-                  })}
+                  }) : 'No due date'}
                 </td>
-                {/* Removed TeamAvatars cell for freelancer */}
-                {/* <td className="px-6 py-4 whitespace-nowrap">
-                  <TeamAvatars members={project.teamMembers} />
-                </td> */}
                 <td className="px-6 py-4 whitespace-nowrap">
                   <ProgressBar percentage={project.progress} />
                 </td>
@@ -606,7 +495,6 @@ export default function FreelancerProjectsPage() {
                   </div>
                 </div>
               </div>
-              {/* Team Members section might be removed or simplified for freelancer */}
             </form>
           </div>
           
@@ -700,11 +588,6 @@ export default function FreelancerProjectsPage() {
                     <Info className="h-4 w-4 mr-2" />
                     Details
                   </TabsTrigger>
-                  {/* Removed Team tab for freelancer view - ensured UsersIcon ref removed */}
-                  {/* <TabsTrigger value="team" className="flex items-center flex-1">
-                    <Users_Icon_Removed className="h-4 w-4 mr-2" />
-                    Team
-                  </TabsTrigger> */}
                   <TabsTrigger value="tasks" className="flex items-center flex-1">
                     <ListTodo className="h-4 w-4 mr-2" />
                     Tasks
@@ -750,9 +633,6 @@ export default function FreelancerProjectsPage() {
                     </div>
                   </div>
                 </TabsContent>
-                
-                {/* Team tab content - Removed for freelancer */}
-                {/* <TabsContent value="team" className="space-y-4"> ... </TabsContent> */}
                 
                 {/* Tasks tab content */}
                 <TabsContent value="tasks" className="space-y-4">
