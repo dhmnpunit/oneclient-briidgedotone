@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useState, useRef, useMemo } from 'react';
+import { useQuery } from "convex/react";
+import { useUser } from "@clerk/nextjs";
+import { api } from "../../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { 
   Download, 
@@ -15,7 +18,8 @@ import {
   Send, 
   Clock,
   AlertCircle,
-  Eye
+  Eye,
+  FileText
 } from "lucide-react";
 import Avatar from "boring-avatars";
 import jsPDF from 'jspdf';
@@ -36,6 +40,7 @@ interface InvoiceItem {
 // Invoice interface
 interface Invoice {
   id: string;
+  invoiceNumber: string;
   client: string;
   clientName: string;
   clientEmail: string;
@@ -50,103 +55,6 @@ interface Invoice {
   items: InvoiceItem[];
 }
 
-// Sample invoice data
-const invoicesData: Invoice[] = [
-  {
-    id: "INV-2023-001",
-    client: "Acme Corporation",
-    clientName: "Ahmet Yilmaz",
-    clientEmail: "ahmet@techsolutions.com",
-    project: "Website Redesign",
-    amount: "$2,500.00",
-    issueDate: "Oct 1, 2023",
-    dueDate: "Oct 15, 2023",
-    status: "paid",
-    avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"],
-    paymentMethod: "Credit Card",
-    notes: "Payment received on time. Thank you!",
-    items: [
-      { id: "item1", description: "Website Design", quantity: 1, unitPrice: 1500, total: 1500 },
-      { id: "item2", description: "Responsive Development", quantity: 1, unitPrice: 800, total: 800 },
-      { id: "item3", description: "Content Migration", quantity: 2, unitPrice: 100, total: 200 }
-    ]
-  },
-  {
-    id: "INV-2023-002",
-    client: "TechStart Inc",
-    clientName: "Zeynep Ozturk",
-    clientEmail: "zeynep@digitalmarketing.com",
-    project: "Mobile App Development",
-    amount: "$1,750.50",
-    issueDate: "Oct 5, 2023",
-    dueDate: "Oct 20, 2023",
-    status: "paid",
-    avatarColors: ["#A0B9C6", "#7A9CA5", "#6C7E8E", "#4B5A72", "#324267"],
-    paymentMethod: "Bank Transfer",
-    notes: "Payment for phase 1 development work",
-    items: [
-      { id: "item4", description: "UI/UX Design", quantity: 1, unitPrice: 850, total: 850 },
-      { id: "item5", description: "Front-end Development", quantity: 1, unitPrice: 900.50, total: 900.50 }
-    ]
-  },
-  {
-    id: "INV-2023-003",
-    client: "Global Solutions",
-    clientName: "Mehmet Kaya",
-    clientEmail: "mehmet@innovate.com",
-    project: "SEO Optimization",
-    amount: "$3,200.00",
-    issueDate: "Oct 10, 2023",
-    dueDate: "Oct 25, 2023",
-    status: "pending",
-    avatarColors: ["#F5BB9C", "#EE9480", "#EB6877", "#D83F87", "#A91CF0"],
-    paymentMethod: "PayPal",
-    notes: "Awaiting payment confirmation",
-    items: [
-      { id: "item6", description: "SEO Audit", quantity: 1, unitPrice: 800, total: 800 },
-      { id: "item7", description: "Keyword Research", quantity: 1, unitPrice: 600, total: 600 },
-      { id: "item8", description: "Content Optimization", quantity: 6, unitPrice: 300, total: 1800 }
-    ]
-  },
-  {
-    id: "INV-2023-004",
-    client: "InnovateTech",
-    clientName: "Ayse Demir",
-    clientEmail: "ayse@creativedesigns.com",
-    project: "Backend Development",
-    amount: "$4,500.00",
-    issueDate: "Sep 15, 2023",
-    dueDate: "Sep 30, 2023",
-    status: "overdue",
-    avatarColors: ["#5E7CE2", "#72A1ED", "#7CCAED", "#92F2DA", "#B8F7D4"],
-    paymentMethod: "Credit Card",
-    notes: "Second payment reminder sent on Oct 5",
-    items: [
-      { id: "item9", description: "API Development", quantity: 1, unitPrice: 2200, total: 2200 },
-      { id: "item10", description: "Database Integration", quantity: 1, unitPrice: 1800, total: 1800 },
-      { id: "item11", description: "Authentication System", quantity: 1, unitPrice: 500, total: 500 }
-    ]
-  },
-  {
-    id: "INV-2023-005",
-    client: "Digital Dynamics",
-    clientName: "Mustafa Celik",
-    clientEmail: "mustafa@global.com",
-    project: "Content Marketing",
-    amount: "$2,800.75",
-    issueDate: "Oct 15, 2023",
-    dueDate: "Oct 30, 2023",
-    status: "pending",
-    avatarColors: ["#6FD08C", "#A2E665", "#CAF7CE", "#E2F6D3", "#F9F7D3"],
-    paymentMethod: "Bank Transfer",
-    notes: "Invoice sent with project delivery",
-    items: [
-      { id: "item12", description: "Content Strategy", quantity: 1, unitPrice: 950, total: 950 },
-      { id: "item13", description: "Blog Articles (5)", quantity: 5, unitPrice: 250, total: 1250 },
-      { id: "item14", description: "Social Media Content", quantity: 3, unitPrice: 200.25, total: 600.75 }
-    ]
-  }
-];
 
 // Calculate invoice total - Move this function up before useMemo hooks
 const calculateTotal = (items: InvoiceItem[]) => {
@@ -164,7 +72,76 @@ const calculateTotal = (items: InvoiceItem[]) => {
 
 export default function InvoicesPage() {
   const [filter, setFilter] = useState<Status>("All");
-  const [localInvoicesData] = useState(invoicesData);
+  const { user } = useUser();
+  
+  // Get user-specific invoice data from Convex
+  const convexInvoices = useQuery(
+    api.invoices.getInvoicesForUser, 
+    user?.id ? { userId: user.id } : "skip"
+  );
+  const isLoading = convexInvoices === undefined;
+  
+  // Get clients and projects data for name lookup
+  const clients = useQuery(
+    api.projects.getClientsForOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  );
+  const projects = useQuery(
+    api.projects.getProjectsByOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  );
+  
+  // Helper functions to get names by ID
+  const getClientName = (clientId: string) => {
+    const client = clients?.find(c => c.id === clientId);
+    return client?.name || 'Unknown Client';
+  };
+  
+  const getClientEmail = (clientId: string) => {
+    const client = clients?.find(c => c.id === clientId);
+    return client?.email || 'unknown@email.com';
+  };
+  
+  const getProjectName = (projectId: string) => {
+    const project = projects?.find(p => p._id === projectId);
+    return project?.title || 'Unknown Project';
+  };
+  
+  // Transform Convex data to match existing interface structure
+  const localInvoicesData = useMemo(() => {
+    // If still loading, return empty array
+    if (isLoading || !clients || !projects) {
+      return [];
+    }
+    
+    // If no invoices in database, return empty array (show empty state)
+    if (convexInvoices!.length === 0) {
+      return [];
+    }
+    
+    return convexInvoices!.map(invoice => {
+      const clientName = getClientName(invoice.clientId);
+      const clientEmail = getClientEmail(invoice.clientId);
+      const projectName = invoice.projectId ? getProjectName(invoice.projectId) : "General Services";
+      
+      return {
+        id: invoice._id,
+        invoiceNumber: invoice.number,
+        client: clientName,
+        clientName: clientName,
+        clientEmail: clientEmail,
+        project: projectName,
+        amount: formatCurrency(invoice.total),
+        issueDate: new Date(invoice.issueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        dueDate: new Date(invoice.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        status: invoice.status === 'sent' ? 'pending' : invoice.status,
+        avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"], // Default colors
+        paymentMethod: "Credit Card", // Default for now
+        notes: invoice.notes || "",
+        items: [] // Will be populated when we fetch invoice items
+      };
+    });
+  }, [convexInvoices, isLoading, clients, projects]);
   const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
   const [invoiceDetailPanelOpen, setInvoiceDetailPanelOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
@@ -172,11 +149,16 @@ export default function InvoicesPage() {
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const pdfPreviewRef = useRef<HTMLDivElement>(null);
 
-  // Calculate totals for stat cards
+  // Helper function to parse currency amount back to number
+  const parseAmount = (amountString: string) => {
+    return parseFloat(amountString.replace(/[$,]/g, ''));
+  };
+
+  // Calculate totals for stat cards using actual invoice amounts
   const totalInvoiced = useMemo(() => {
     return formatCurrency(
       localInvoicesData.reduce((sum, invoice) => {
-        return sum + calculateTotal(invoice.items);
+        return sum + parseAmount(invoice.amount);
       }, 0)
     );
   }, [localInvoicesData]);
@@ -186,7 +168,7 @@ export default function InvoicesPage() {
       localInvoicesData
         .filter(invoice => invoice.status === 'paid')
         .reduce((sum, invoice) => {
-          return sum + calculateTotal(invoice.items);
+          return sum + parseAmount(invoice.amount);
         }, 0)
     );
   }, [localInvoicesData]);
@@ -196,7 +178,7 @@ export default function InvoicesPage() {
       localInvoicesData
         .filter(invoice => invoice.status === 'pending')
         .reduce((sum, invoice) => {
-          return sum + calculateTotal(invoice.items);
+          return sum + parseAmount(invoice.amount);
         }, 0)
     );
   }, [localInvoicesData]);
@@ -206,7 +188,7 @@ export default function InvoicesPage() {
       localInvoicesData
         .filter(invoice => invoice.status === 'overdue')
         .reduce((sum, invoice) => {
-          return sum + calculateTotal(invoice.items);
+          return sum + parseAmount(invoice.amount);
         }, 0)
     );
   }, [localInvoicesData]);
@@ -219,8 +201,13 @@ export default function InvoicesPage() {
       return <span className="px-2 py-1 text-xs font-medium rounded-full bg-yellow-100 text-yellow-800">Pending</span>;
     } else if (status === "overdue") {
       return <span className="px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-800">Overdue</span>;
+    } else if (status === "draft") {
+      return <span className="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800">Draft</span>;
+    } else if (status === "canceled") {
+      return <span className="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-600">Canceled</span>;
     }
-    return null;
+    // Fallback for unknown status
+    return <span className="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800">{status}</span>;
   };
 
   // Download CSV of invoices
@@ -262,7 +249,7 @@ export default function InvoicesPage() {
       pdf.setFontSize(22);
       pdf.text("INVOICE", 20, 20);
       pdf.setFontSize(12);
-      pdf.text(selectedInvoice.id, 20, 28);
+      pdf.text(selectedInvoice.invoiceNumber, 20, 28);
       
       // Company info
       pdf.setFontSize(16);
@@ -371,7 +358,7 @@ export default function InvoicesPage() {
       pdf.text("Thank you for your business!", 105, finalY + 42, { align: 'center' });
       
       // Save the PDF
-      pdf.save(`Invoice-${selectedInvoice.id}.pdf`);
+      pdf.save(`Invoice-${selectedInvoice.invoiceNumber}.pdf`);
       
     } catch (error) {
       console.error("Error generating PDF:", error);
@@ -447,13 +434,15 @@ export default function InvoicesPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-[#DDDDDD] rounded-lg overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead>
-            <tr className="bg-[#F9F9F9]">
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
-                Invoice ID
-              </th>
+      {/* Invoices table or empty state */}
+      {localInvoicesData.length > 0 ? (
+        <div className="bg-white border border-[#DDDDDD] rounded-lg overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead>
+              <tr className="bg-[#F9F9F9]">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
+                  Invoice Number
+                </th>
               <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">
                 Client
               </th>
@@ -488,7 +477,7 @@ export default function InvoicesPage() {
                   onClick={() => handleOpenInvoiceDetail(invoice)}
                 >
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-[#333333]">
-                    {invoice.id}
+                    {invoice.invoiceNumber}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
@@ -530,7 +519,27 @@ export default function InvoicesPage() {
               ))}
           </tbody>
         </table>
-      </div>
+        </div>
+      ) : (
+        /* Empty State */
+        <div className="bg-white border border-[#DDDDDD] rounded-lg p-12">
+          <div className="flex flex-col items-center text-center max-w-md mx-auto">
+            <div className="w-16 h-16 bg-[#F9F9F9] rounded-full flex items-center justify-center mb-6 border border-[#DDDDDD]">
+              <FileText className="h-8 w-8 text-[#707070]" />
+            </div>
+            <h3 className="text-xl font-semibold text-[#333333] mb-3">
+              No invoices yet
+            </h3>
+            <p className="text-[#707070] mb-6 leading-relaxed">
+              You haven&apos;t created any invoices yet. Start by creating your first invoice to manage your client billing.
+            </p>
+            <Button variant="default" className="flex items-center gap-2" onClick={() => {}}>
+              <Plus className="h-4 w-4" />
+              Create Your First Invoice
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Invoice Details Slide Panel */}
       <div 
@@ -552,7 +561,7 @@ export default function InvoicesPage() {
               
               <div className="flex flex-col gap-4">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-xl font-bold text-gray-900">Invoice {selectedInvoice.id}</h3>
+                  <h3 className="text-xl font-bold text-gray-900">Invoice {selectedInvoice.invoiceNumber}</h3>
                   <StatusBadge status={selectedInvoice.status} />
                 </div>
                 
@@ -774,7 +783,7 @@ export default function InvoicesPage() {
                 <div className="flex justify-between items-start mb-8">
                   <div>
                     <h2 className="text-2xl font-bold text-gray-900">INVOICE</h2>
-                    <p className="text-gray-600 mt-1">{selectedInvoice.id}</p>
+                    <p className="text-gray-600 mt-1">{selectedInvoice.invoiceNumber}</p>
                   </div>
                   <div className="text-right">
                     <div className="text-xl font-bold mb-1">Your Company Name</div>
