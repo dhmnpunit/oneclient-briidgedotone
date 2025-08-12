@@ -128,11 +128,21 @@ export default function FreelancerProjectsPage() {
     api.projects.getProjectsByOwner,
     user?.id ? { ownerId: user.id } : "skip"
   ) || [];
+
+  // Get clients for project creation dropdown
+  const clients = useQuery(
+    api.projects.getClientsForOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
+
+  // Convex mutation for creating projects
+  const createProject = useMutation(api.projects.createProject);
   
   const [statusFilter, setStatusFilter] = useState("all");
   const [slidePanelOpen, setSlidePanelOpen] = useState(false);
   const [projectDetailPanelOpen, setProjectDetailPanelOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<any>(null);
+  const [isCreating, setIsCreating] = useState(false);
   const [newProject, setNewProject] = useState({
     title: "",
     client: "",
@@ -172,36 +182,58 @@ export default function FreelancerProjectsPage() {
     setNewProject(prev => ({ ...prev, status }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleClientChange = (clientId: string) => {
+    setNewProject(prev => ({ ...prev, client: clientId }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Create a new project with a generated ID
-    const newProjectComplete: Project = {
-      id: `p${projects.length + 1}`,
-      title: newProject.title || "",
-      client: newProject.client || "",
-      status: newProject.status || "planned",
-      dueDate: newProject.dueDate || new Date().toISOString().split('T')[0],
-      progress: 0,
-      description: newProject.description || "",
-      startDate: newProject.startDate || new Date().toISOString().split('T')[0],
-      tasks: []
-    };
-    
-    // In a real app, you would add the new project to the projects array
-    console.log("New project created:", newProjectComplete);
-    // TODO: Add logic to update the actual projects list state
-    
-    // Reset form and close panel
-    setNewProject({
-      title: "",
-      client: "",
-      status: "planned",
-      dueDate: "",
-      description: "",
-      startDate: new Date().toISOString().split('T')[0]
-    });
-    setSlidePanelOpen(false);
+    if (isCreating) return; // Prevent multiple submissions
+
+    if (!user?.id) {
+      console.error("User not authenticated");
+      return;
+    }
+
+    if (!newProject.title.trim()) {
+      console.error("Project title is required");
+      return;
+    }
+
+    if (!newProject.client) {
+      console.error("Please select a client");
+      return;
+    }
+
+    setIsCreating(true);
+    try {
+      await createProject({
+        title: newProject.title.trim(),
+        description: newProject.description || undefined,
+        clientId: newProject.client,
+        ownerId: user.id,
+        status: newProject.status,
+        dueDate: newProject.dueDate ? new Date(newProject.dueDate).getTime() : undefined,
+      });
+
+      // Reset form and close panel on success
+      setNewProject({
+        title: "",
+        client: "",
+        status: "planned",
+        dueDate: "",
+        description: "",
+        startDate: new Date().toISOString().split('T')[0]
+      });
+      setSlidePanelOpen(false);
+      
+    } catch (error) {
+      console.error("Failed to create project:", error);
+      // TODO: Show user-friendly error message
+    } finally {
+      setIsCreating(false);
+    }
   };
   
   return (
@@ -421,15 +453,23 @@ export default function FreelancerProjectsPage() {
                       Client
                     </Label>
                     <div className="w-2/3">
-                      <Input
-                        type="text"
-                        id="client"
-                        name="client"
-                        value={newProject.client}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                        required
-                      />
+                      <Select value={newProject.client} onValueChange={handleClientChange}>
+                        <SelectTrigger className="w-full border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium">
+                          <SelectValue placeholder="Select client" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {clients.map((client) => (
+                            <SelectItem key={client.id} value={client.id}>
+                              {client.name} {client.type === 'pending' && '(Pending)'}
+                            </SelectItem>
+                          ))}
+                          {clients.length === 0 && (
+                            <SelectItem value="no-clients" disabled>
+                              No clients available
+                            </SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
 
@@ -530,10 +570,11 @@ export default function FreelancerProjectsPage() {
             <Button 
               type="submit"
               form="newProjectForm"
-              className="flex-1 bg-primary hover:bg-primary/90 text-white h-10 space-x-2"
+              disabled={isCreating}
+              className="flex-1 bg-primary hover:bg-primary/90 text-white h-10 space-x-2 disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
-              <span>Create Project</span>
+              <span>{isCreating ? "Creating..." : "Create Project"}</span>
             </Button>
           </div>
         </div>
