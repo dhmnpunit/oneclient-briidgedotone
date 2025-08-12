@@ -151,6 +151,12 @@ export default function InvoicesPage() {
   const [invoiceCreationPanelOpen, setInvoiceCreationPanelOpen] = useState(false);
   const pdfPreviewRef = useRef<HTMLDivElement>(null);
   
+  // Get detailed invoice data when one is selected
+  const selectedInvoiceDetails = useQuery(
+    api.invoices.getInvoiceById,
+    selectedInvoice ? { invoiceId: selectedInvoice.id as any } : "skip"
+  );
+  
   // Invoice mutations
   const updateInvoiceStatus = useMutation(api.invoices.updateInvoiceStatus);
 
@@ -312,9 +318,10 @@ export default function InvoicesPage() {
       pdf.text("Unit Price", colStart[2] + 15, startY + 5, { align: 'right' });
       pdf.text("Total", colStart[3] + 15, startY + 5, { align: 'right' });
       
-      // Draw line items
+      // Draw line items - use real data if available
       let currentY = startY + 8;
-      selectedInvoice.items.forEach((item, index) => {
+      const itemsToUse = selectedInvoiceDetails?.items || [];
+      itemsToUse.forEach((item, index) => {
         // Stripe alternating rows for readability
         if (index % 2 === 0) {
           pdf.setFillColor(250, 250, 250);
@@ -325,7 +332,7 @@ export default function InvoicesPage() {
         pdf.text(item.description, colStart[0], currentY + 5);
         pdf.text(item.quantity.toString(), colStart[1] + 5, currentY + 5, { align: 'center' });
         pdf.text(formatCurrency(item.unitPrice), colStart[2] + 15, currentY + 5, { align: 'right' });
-        pdf.text(formatCurrency(item.total), colStart[3] + 15, currentY + 5, { align: 'right' });
+        pdf.text(formatCurrency(item.totalAmount), colStart[3] + 15, currentY + 5, { align: 'right' });
         
         currentY += 8;
       });
@@ -336,7 +343,7 @@ export default function InvoicesPage() {
       currentY += 5;
       pdf.setFont("helvetica", "bold");
       pdf.text("Total:", 165, currentY + 5);
-      pdf.text(formatCurrency(calculateTotal(selectedInvoice.items)), 190, currentY + 5, { align: 'right' });
+      pdf.text(formatCurrency(selectedInvoiceDetails?.total || 0), 190, currentY + 5, { align: 'right' });
       
       // Final Y position is after the table
       const finalY = currentY + 15;
@@ -640,11 +647,45 @@ export default function InvoicesPage() {
                   </div>
                 </div>
 
+                {/* Financial Breakdown - Show if detailed data is available */}
+                {selectedInvoiceDetails && (
+                  <div className="bg-white rounded-lg p-4 border border-gray-200">
+                    <h4 className="text-sm font-medium text-gray-700 mb-3">Financial Breakdown</h4>
+                    
+                    <div className="divide-y divide-gray-100">
+                      <div className="py-2 flex justify-between">
+                        <span className="text-sm text-gray-500">Subtotal</span>
+                        <span className="text-sm font-medium text-gray-700">
+                          {formatCurrency(selectedInvoiceDetails.subtotal)}
+                        </span>
+                      </div>
+                      
+                      {selectedInvoiceDetails.taxAmount && selectedInvoiceDetails.taxAmount > 0 && (
+                        <div className="py-2 flex justify-between">
+                          <span className="text-sm text-gray-500">
+                            Tax ({selectedInvoiceDetails.taxRate}%)
+                          </span>
+                          <span className="text-sm font-medium text-gray-700">
+                            {formatCurrency(selectedInvoiceDetails.taxAmount)}
+                          </span>
+                        </div>
+                      )}
+                      
+                      <div className="py-2 flex justify-between border-t border-gray-200 pt-3">
+                        <span className="text-sm font-semibold text-gray-900">Total</span>
+                        <span className="text-sm font-semibold text-gray-900">
+                          {formatCurrency(selectedInvoiceDetails.total)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {/* Invoice notes */}
                 <div className="bg-white rounded-lg p-4 border border-gray-200">
                   <h4 className="text-sm font-medium text-gray-700 mb-2">Notes</h4>
                   <p className="text-sm text-gray-600">
-                    {selectedInvoice.notes || "No notes provided."}
+                    {selectedInvoiceDetails?.notes || selectedInvoice.notes || "No notes provided."}
                   </p>
                 </div>
                 
@@ -694,8 +735,8 @@ export default function InvoicesPage() {
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {selectedInvoice.items.map((item: InvoiceItem) => (
-                          <tr key={item.id}>
+                        {selectedInvoiceDetails?.items.map((item) => (
+                          <tr key={item._id}>
                             <td className="px-4 py-3 text-sm text-gray-900">
                               {item.description}
                             </td>
@@ -706,10 +747,16 @@ export default function InvoicesPage() {
                               {formatCurrency(item.unitPrice)}
                             </td>
                             <td className="px-4 py-3 text-sm text-gray-900 text-right whitespace-nowrap">
-                              {formatCurrency(item.total)}
+                              {formatCurrency(item.totalAmount)}
                             </td>
                           </tr>
-                        ))}
+                        )) || (
+                          <tr>
+                            <td colSpan={4} className="px-4 py-8 text-center text-gray-500">
+                              {selectedInvoiceDetails ? "No line items found" : "Loading..."}
+                            </td>
+                          </tr>
+                        )}
                       </tbody>
                       <tfoot className="bg-gray-50">
                         <tr>
@@ -717,7 +764,7 @@ export default function InvoicesPage() {
                             Total
                           </td>
                           <td className="px-4 py-3 text-sm font-medium text-gray-900 text-right whitespace-nowrap">
-                            {formatCurrency(calculateTotal(selectedInvoice.items))}
+                            {selectedInvoiceDetails ? formatCurrency(selectedInvoiceDetails.total) : "Loading..."}
                           </td>
                         </tr>
                       </tfoot>
@@ -739,7 +786,7 @@ export default function InvoicesPage() {
                     variant="outline" 
                     className="flex-1" 
                     onClick={downloadInvoicePDF}
-                    disabled={isGeneratingPDF}
+                    disabled={isGeneratingPDF || !selectedInvoiceDetails}
                   >
                     {isGeneratingPDF ? (
                       <span className="inline-block animate-spin mr-2">⏳</span>
@@ -755,7 +802,12 @@ export default function InvoicesPage() {
                     <Send className="h-4 w-4 mr-2" />
                     Send Reminder
                   </Button>
-                  <Button variant="outline" className="flex-1" onClick={previewInvoice}>
+                  <Button 
+                    variant="outline" 
+                    className="flex-1" 
+                    onClick={previewInvoice}
+                    disabled={!selectedInvoiceDetails}
+                  >
                     <Eye className="h-4 w-4 mr-2" />
                     Preview
                   </Button>
@@ -852,19 +904,25 @@ export default function InvoicesPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {selectedInvoice.items.map((item, index) => (
-                      <tr key={item.id} className={index % 2 === 0 ? 'bg-gray-50' : 'bg-white'}>
+                    {selectedInvoiceDetails?.items.map((item, index) => (
+                      <tr key={item._id} className={index % 2 === 0 ? 'bg-gray-50' : 'bg-white'}>
                         <td className="py-3">{item.description}</td>
                         <td className="py-3 text-center">{item.quantity}</td>
                         <td className="py-3 text-right">{formatCurrency(item.unitPrice)}</td>
-                        <td className="py-3 text-right">{formatCurrency(item.total)}</td>
+                        <td className="py-3 text-right">{formatCurrency(item.totalAmount)}</td>
                       </tr>
-                    ))}
+                    )) || (
+                      <tr>
+                        <td colSpan={4} className="py-8 text-center text-gray-500">
+                          {selectedInvoiceDetails ? "No line items found" : "Loading..."}
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                   <tfoot className="border-t border-gray-200 font-semibold">
                     <tr>
                       <td colSpan={3} className="py-3 text-right">Total</td>
-                      <td className="py-3 text-right">{formatCurrency(calculateTotal(selectedInvoice.items))}</td>
+                      <td className="py-3 text-right">{selectedInvoiceDetails ? formatCurrency(selectedInvoiceDetails.total) : "Loading..."}</td>
                     </tr>
                   </tfoot>
                 </table>
@@ -896,7 +954,7 @@ export default function InvoicesPage() {
               </Button>
               <Button 
                 onClick={downloadInvoicePDF} 
-                disabled={isGeneratingPDF}
+                disabled={isGeneratingPDF || !selectedInvoiceDetails}
               >
                 {isGeneratingPDF ? (
                   <span className="inline-block animate-spin mr-2">⏳</span>
