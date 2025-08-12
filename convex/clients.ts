@@ -16,16 +16,21 @@ export const getAssignedClients = query({
     // Get the user details for each client
     const clientsWithDetails = await Promise.all(
       clients.map(async (client) => {
-        const user = await ctx.db
-          .query("users")
-          .withIndex("by_clerk_id", (q) => q.eq("clerkId", client.clerkId))
-          .first();
+        // Skip if clerkId is not set (pending clients)
+        let user = null;
+        let projects: any[] = [];
+        
+        if (client.clerkId) {
+          user = await ctx.db
+            .query("users")
+            .withIndex("by_clerk_id", (q) => q.eq("clerkId", client.clerkId!))
+            .first();
 
-        // Get project counts for this client
-        const projects = await ctx.db
-          .query("projects")
-          .filter((q) => q.eq(q.field("clientId"), client.clerkId))
-          .collect();
+          projects = await ctx.db
+            .query("projects")
+            .filter((q) => q.eq(q.field("clientId"), client.clerkId!))
+            .collect();
+        }
 
         const totalProjects = projects.length;
         const activeProjects = projects.filter(p => p.status === "in_progress").length;
@@ -33,8 +38,8 @@ export const getAssignedClients = query({
         return {
           _id: client._id,
           clerkId: client.clerkId,
-          name: user?.name,
-          email: user?.email || "",
+          name: user?.name || client.email?.split('@')[0] || 'Pending Client',
+          email: user?.email || client.email || '',
           company: user?.company || client.companyName,
           status: client.status,
           assignedAt: client.assignedAt,
@@ -63,22 +68,27 @@ export const getFreelancerClients = query({
     // Get user details and project counts for each client
     const clientsWithDetails = await Promise.all(
       clients.map(async (client) => {
-        const user = await ctx.db
-          .query("users")
-          .withIndex("by_clerk_id", (q) => q.eq("clerkId", client.clerkId))
-          .first();
+        // Skip if clerkId is not set (pending clients)
+        let user = null;
+        let projects: any[] = [];
+        
+        if (client.clerkId) {
+          user = await ctx.db
+            .query("users")
+            .withIndex("by_clerk_id", (q) => q.eq("clerkId", client.clerkId!))
+            .first();
 
-        // Get real project count for this client
-        const projects = await ctx.db
-          .query("projects")
-          .filter((q) => q.eq(q.field("clientId"), client.clerkId))
-          .collect();
+          projects = await ctx.db
+            .query("projects")
+            .filter((q) => q.eq(q.field("clientId"), client.clerkId!))
+            .collect();
+        }
 
         return {
           _id: client._id,
           clerkId: client.clerkId,
-          name: user?.name || user?.email || "Unknown Client",
-          email: user?.email || "",
+          name: user?.name || client.email?.split('@')[0] || "Pending Client",
+          email: user?.email || client.email || "",
           company: user?.company || client.companyName || "Company",
           phone: user?.phone || "",
           status: client.status, // lead, pending, active, inactive
