@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
+import { useQuery, useMutation } from "convex/react";
+import { useUser } from "@clerk/nextjs";
+import { api } from "../../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { 
   Plus,
@@ -55,31 +58,33 @@ interface Subtask {
 }
 
 interface Task {
-  id: string;
+  _id: string;
   title: string;
-  description: string;
+  description?: string;
   projectId: string;
-  status: "todo" | "in-progress" | "review" | "completed";
+  status: "todo" | "in_progress" | "completed" | "blocked";
   priority: "low" | "medium" | "high";
-  dueDate: string;
-  assignedToId: string; // In freelancer context, this might always be the freelancer's ID
-  createdBy: string;
-  createdAt: string;
-  updatedAt: string;
-  completedAt?: string;
+  dueDate?: number; // timestamp
+  assignedTo?: string; // In freelancer context, this might always be the freelancer's ID
+  assignedBy?: string;
+  createdAt: number; // timestamp
+  updatedAt: number; // timestamp
+  completedAt?: number; // timestamp
   estimatedHours?: number;
   actualHours?: number;
-  progress: number;
-  activities?: { timestamp: string; text: string; userId: string }[];
-  comments?: { id: string; text: string; userId: string; timestamp: string }[];
-  attachments?: { id: string; name: string; url: string; type: string }[];
+  order: number;
+  // These will be populated from separate queries later
   subtasks?: Subtask[];
+  comments?: { id: string; text: string; userId: string; timestamp: number }[];
+  attachments?: { id: string; name: string; url: string; type: string }[];
+  activities?: { timestamp: number; text: string; userId: string }[];
 }
 
 interface Project {
-  id: string;
-  name: string;
-  client: string;
+  _id: string;
+  title: string;
+  clientName?: string;
+  clientId: string;
 }
 
 interface TeamMember {
@@ -90,174 +95,20 @@ interface TeamMember {
   avatar: string;
 }
 
-// Mock data (Adjustments for freelancer context)
-const projects: Project[] = [
-  { id: "1", name: "Website Redesign", client: "Acme Corp" },
-  { id: "2", name: "Mobile App Development", client: "TechStart" },
-  { id: "3", name: "Brand Identity Package", client: "GreenLife" },
-  { id: "4", name: "Marketing Campaign", client: "InnovateTech" },
-  { id: "5", name: "E-commerce Platform", client: "FashionForward" }
-];
-
-// For freelancer, teamMembers might just include the freelancer themselves
-const teamMembers: TeamMember[] = [
-  { id: "freelancer-1", name: "Sercan Yayla", email: "sercan.yayla@example.com", role: "freelancer", avatar: "/avatars/sercan-yayla.jpg" }
-];
-
-const freelancerId = "freelancer-1"; // Assume this is the logged-in freelancer's ID
-
-// Mock tasks data (Adjust assignedToId and createdBy for freelancer context)
-const tasks: Task[] = [
-  {
-    id: "task-1",
-    title: "Design Homepage Mockup",
-    description: "Create a high-fidelity mockup for the new homepage design.\nFocus on user engagement and clear call-to-actions.",
-    projectId: "1", // Updated projectId to match mock projects
-    status: "in-progress",
-    priority: "high",
-    dueDate: "2024-08-15",
-    assignedToId: freelancerId,
-    createdBy: freelancerId, // Or a client ID if applicable
-    createdAt: "2024-07-20T10:00:00Z",
-    updatedAt: "2024-07-28T14:30:00Z",
-    progress: 60,
-    estimatedHours: 8,
-    actualHours: 10,
-    activities: [ { timestamp: "2024-07-28T14:30:00Z", text: "updated progress to 60%", userId: freelancerId }, { timestamp: "2024-07-20T10:00:00Z", text: "created the task", userId: freelancerId } ],
-    comments: [ { id: "c1", text: "Ensure the primary CTA stands out.", userId: "client-1", timestamp: "2024-07-25T09:30:00Z" }, { id: "c2", text: "Agreed. I'll use a contrasting color and larger size.", userId: freelancerId, timestamp: "2024-07-25T10:15:00Z" } ],
-    attachments: [ { id: "a1", name: "brand-guidelines.pdf", url: "#", type: "PDF Document" }, { id: "a2", name: "inspiration-moodboard.png", url: "#", type: "Image File" } ],
-    subtasks: [
-      { id: "sub-1", text: "Define color palette", isCompleted: true },
-      { id: "sub-2", text: "Wireframe hero section", isCompleted: true },
-      { id: "sub-3", text: "Design features section", isCompleted: false },
-      { id: "sub-4", text: "Prototype interactions", isCompleted: false },
-    ],
-  },
-  {
-    id: "task-2",
-    title: "Develop API Endpoint for User Auth",
-    description: "Build the backend endpoint for user login and registration.",
-    projectId: "2", // Updated projectId
-    status: "todo",
-    priority: "high",
-    dueDate: "2024-08-20",
-    assignedToId: freelancerId,
-    createdBy: freelancerId,
-    createdAt: "2024-07-22T11:00:00Z",
-    updatedAt: "2024-07-22T11:00:00Z",
-    progress: 0,
-    estimatedHours: 12,
-  },
-   {
-    id: "task-3",
-    title: "Design App Icons",
-    description: "Create icon set for the mobile application",
-    projectId: "2",
-    status: "review",
-    priority: "medium",
-    dueDate: "2023-09-10",
-    assignedToId: freelancerId,
-    createdBy: freelancerId,
-    createdAt: "2023-08-25",
-    updatedAt: "2023-09-05",
-    estimatedHours: 16,
-    actualHours: 14,
-    progress: 85
-  },
-  {
-    id: "task-4",
-    title: "Implement Authentication Flow",
-    description: "Develop user authentication and authorization flows",
-    projectId: "2",
-    status: "in-progress",
-    priority: "high",
-    dueDate: "2023-09-15",
-    assignedToId: freelancerId,
-    createdBy: freelancerId,
-    createdAt: "2023-08-30",
-    updatedAt: "2023-09-05",
-    estimatedHours: 24,
-    actualHours: 18,
-    progress: 75
-  },
-  {
-    id: "task-5",
-    title: "Logo Design Variations",
-    description: "Create 3-5 logo variations based on approved concept",
-    projectId: "3",
-    status: "todo",
-    priority: "high",
-    dueDate: "2023-09-20",
-    assignedToId: freelancerId,
-    createdBy: freelancerId,
-    createdAt: "2023-09-01",
-    updatedAt: "2023-09-01",
-    estimatedHours: 10,
-    actualHours: 0,
-    progress: 0
-  },
-  {
-    id: "task-6",
-    title: "Social Media Content Calendar",
-    description: "Develop content calendar for Q4 campaign",
-    projectId: "4",
-    status: "todo",
-    priority: "medium",
-    dueDate: "2023-09-25",
-    assignedToId: freelancerId,
-    createdBy: freelancerId,
-    createdAt: "2023-09-05",
-    updatedAt: "2023-09-05",
-    estimatedHours: 12,
-    actualHours: 0,
-    progress: 0
-  },
-  {
-    id: "task-7",
-    title: "Product Catalog Integration",
-    description: "Integrate product catalog with e-commerce platform",
-    projectId: "5",
-    status: "in-progress",
-    priority: "high",
-    dueDate: "2023-09-30",
-    assignedToId: freelancerId,
-    createdBy: freelancerId,
-    createdAt: "2023-09-10",
-    updatedAt: "2023-09-15",
-    estimatedHours: 30,
-    actualHours: 12,
-    progress: 40
-  },
-    {
-    id: "task-8",
-    title: "Finalize Report Layout",
-    description: "Apply final design touches to the annual report",
-    projectId: "6", // Assuming project 6 exists or adjust
-    status: "completed",
-    priority: "medium",
-    dueDate: "2024-01-15",
-    assignedToId: freelancerId,
-    createdBy: freelancerId,
-    createdAt: "2024-01-05T09:00:00Z",
-    updatedAt: "2024-01-14T16:00:00Z",
-    completedAt: "2024-01-14T16:00:00Z",
-    progress: 100,
-    estimatedHours: 6,
-    actualHours: 7
-  }
-];
+// Mock data removed - now using real Convex data
+// Mock tasks removed - now using real Convex data
 
 // Helper functions
 function getStatusBadge(status: Task['status']) {
   switch (status) {
     case 'todo':
       return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-200">To Do</Badge>;
-    case 'in-progress':
+    case 'in_progress':
       return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">In Progress</Badge>;
-    case 'review':
-      return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-200">In Review</Badge>;
     case 'completed':
       return <Badge className="bg-green-100 text-green-800 hover:bg-green-200">Completed</Badge>;
+    case 'blocked':
+      return <Badge className="bg-red-100 text-red-800 hover:bg-red-200">Blocked</Badge>;
     default:
       return <Badge>Unknown</Badge>;
 }
@@ -277,9 +128,9 @@ function getPriorityBadge(priority: Task['priority']) {
 }
 
 // Add a helper for relative time formatting (example)
-function formatRelativeTime(dateString: string | undefined) {
-  if (!dateString) return "";
-  const date = new Date(dateString);
+function formatRelativeTime(timestamp: number | undefined) {
+  if (!timestamp) return "";
+  const date = new Date(timestamp);
   const now = new Date();
   const diffSeconds = Math.round((now.getTime() - date.getTime()) / 1000);
   const diffMinutes = Math.round(diffSeconds / 60);
@@ -296,12 +147,26 @@ function formatRelativeTime(dateString: string | undefined) {
 
 // Renamed function to FreelancerTasksPage
 export default function FreelancerTasksPage() {
+  const { user } = useUser();
+  
+  // Query real tasks from database
+  const tasks = useQuery(
+    api.tasks.getTasksForUser,
+    user?.id ? { userId: user.id } : "skip"
+  ) || [];
+  
+  // Query real projects from database (freelancer's projects only)
+  const projects = useQuery(
+    api.projects.getProjectsByOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
+
   // Consolidated filter state
   const [filters, setFilters] = useState({
     project: 'all',
     statuses: new Set<string>(),
     // Assignee filter might be less relevant or fixed for freelancer
-    assignee: freelancerId, // Default/fixed to the freelancer 
+    assignee: user?.id || '', // Default/fixed to the freelancer 
     priority: 'all',
   });
   // Removed 'my-tasks' tab as all tasks are the freelancer's
@@ -314,7 +179,6 @@ export default function FreelancerTasksPage() {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState("");
   const [newSubtaskText, setNewSubtaskText] = useState("");
-  const [tasksData, setTasksData] = useState<Task[]>(tasks);
 
   // State for Add Task Slider
   const [isAddTaskPanelOpen, setIsAddTaskPanelOpen] = useState(false);
@@ -327,31 +191,36 @@ export default function FreelancerTasksPage() {
   const [newTaskEstHours, setNewTaskEstHours] = useState<number | undefined>(undefined);
   const [showAddTaskOptionalFields, setShowAddTaskOptionalFields] = useState(false);
 
-  // Helper to check if any filters are active (excluding 'all' and fixed assignee)
+  // Helper to check if any filters are active (excluding 'all')
   const areFiltersActive = useMemo(() => {
     return filters.project !== 'all' ||
            filters.statuses.size > 0 ||
-           // filters.assignee !== freelancerId || // Assignee filter might be removed
            filters.priority !== 'all';
   }, [filters]);
 
-  // Get team member (freelancer) by ID
+  // Get team member (freelancer) by ID - simplified for freelancer
   const getTeamMember = (id: string | undefined): TeamMember => {
-     // Simplified for freelancer: always return the freelancer's info
-     const member = teamMembers.find(m => m.id === id);
-     return member || { id: '', name: 'Unknown', email: '', role: '', avatar: '' };
+     // For freelancer, just return basic info
+     return { 
+       id: id || '', 
+       name: user?.fullName || user?.firstName || 'You', 
+       email: user?.emailAddresses?.[0]?.emailAddress || '', 
+       role: 'Freelancer', 
+       avatar: user?.imageUrl || '' 
+     };
   };
 
   // Get project by ID
   const getProject = (id: string) => {
-    return projects.find(project => project.id === id) || { name: 'Unknown Project', client: 'Unknown' };
+    return projects.find(project => project._id === id) || { title: 'Unknown Project', clientName: 'Unknown' };
   };
 
   // Format date
-  const formatDate = (dateStr: string | Date | undefined): string => {
-    if (!dateStr) return 'N/A';
+  const formatDate = (timestamp: number | string | Date | undefined): string => {
+    if (!timestamp) return 'N/A';
     try {
-      const date = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
+      const date = typeof timestamp === 'number' ? new Date(timestamp) : 
+                   typeof timestamp === 'string' ? new Date(timestamp) : timestamp;
       return format(date, 'MMM d, yyyy');
     } catch {
       return 'Invalid Date';
@@ -359,11 +228,11 @@ export default function FreelancerTasksPage() {
   };
 
   // Calculate days remaining or overdue
-  const getDaysRemaining = (dateStr: string | undefined): string => {
-    if (!dateStr) return 'N/A';
+  const getDaysRemaining = (timestamp: number | undefined): string => {
+    if (!timestamp) return 'N/A';
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const dueDate = new Date(dateStr);
+    const dueDate = new Date(timestamp);
     dueDate.setHours(0, 0, 0, 0);
     
     const diffTime = dueDate.getTime() - today.getTime();
@@ -382,7 +251,7 @@ export default function FreelancerTasksPage() {
 
   // Determine if a task is overdue
   const isOverdue = (task: Task): boolean => {
-    if (task.status === 'completed') return false;
+    if (task.status === 'completed' || !task.dueDate) return false;
     
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -400,11 +269,11 @@ export default function FreelancerTasksPage() {
   const openStats = useMemo(() => tasks.filter(t => t.status !== 'completed').length, [tasks]);
   const overdueStats = useMemo(() => tasks.filter(t => isOverdue(t)).length, [tasks, isOverdue]);
   const dueThisWeekStats = useMemo(() => tasks.filter(t => {
-    if (t.status === 'completed') return false;
+    if (t.status === 'completed' || !t.dueDate) return false;
     const dueDate = new Date(t.dueDate); dueDate.setHours(0, 0, 0, 0);
     return dueDate >= today && dueDate < oneWeekFromNow;
   }).length, [tasks, today, oneWeekFromNow]);
-  const inReviewStats = useMemo(() => tasks.filter(t => t.status === 'review').length, [tasks]);
+  const blockedStats = useMemo(() => tasks.filter(t => t.status === 'blocked').length, [tasks]);
 
   // Update Filtering Logic for Freelancer
   const filteredTasks = useMemo(() => {
@@ -454,7 +323,7 @@ export default function FreelancerTasksPage() {
     setFilters({
       project: 'all',
       statuses: new Set<string>(),
-      assignee: freelancerId, // Reset to freelancer
+      assignee: user?.id || '', // Reset to current user
       priority: 'all',
     });
   };
@@ -470,8 +339,8 @@ export default function FreelancerTasksPage() {
         setActiveTab('all'); // Stay on 'all' but filter by status
         setFilters({
           project: 'all',
-          statuses: new Set<string>(['review']),
-          assignee: freelancerId,
+          statuses: new Set<string>(['blocked']),
+          assignee: user?.id || '',
           priority: 'all',
         });
         break;
@@ -483,8 +352,8 @@ export default function FreelancerTasksPage() {
          setActiveTab('all');
          setFilters({
            project: 'all',
-           statuses: new Set<string>(['todo', 'in-progress', 'review']), // Explicitly set open statuses
-           assignee: freelancerId,
+           statuses: new Set<string>(['todo', 'in_progress']), // Explicitly set open statuses
+           assignee: user?.id || '',
            priority: 'all',
          });
          break;
@@ -503,7 +372,7 @@ export default function FreelancerTasksPage() {
   // Add comment handler (placeholder)
   const handleAddComment = () => {
     if (!selectedTask || !newComment.trim()) return;
-    console.log(`Adding comment to task ${selectedTask.id}:`, newComment);
+    console.log(`Adding comment to task ${selectedTask._id}:`, newComment);
     // In real app: API call to add comment, update local state/refetch
     setNewComment("");
   };
@@ -512,10 +381,8 @@ export default function FreelancerTasksPage() {
     if (!selectedTask) return;
     if (isEditingTitle) {
       if (editedTitle.trim() && editedTitle !== selectedTask.title) {
-        const updatedTasks = tasksData.map(t =>
-          t.id === selectedTask.id ? { ...t, title: editedTitle.trim() } : t
-        );
-        setTasksData(updatedTasks);
+        // TODO: Update task title via API
+        console.log('Update task title:', selectedTask._id, editedTitle.trim());
         setSelectedTask(prev => prev ? { ...prev, title: editedTitle.trim() } : null);
       } else {
         setEditedTitle(selectedTask.title);
@@ -545,10 +412,8 @@ export default function FreelancerTasksPage() {
       st.id === subtaskId ? { ...st, isCompleted: !st.isCompleted } : st
     ) || [];
 
-    const updatedTasks = tasksData.map(t =>
-      t.id === selectedTask.id ? { ...t, subtasks: updatedSubtasks } : t
-    );
-    setTasksData(updatedTasks);
+    // TODO: Update subtasks via API
+    console.log('Update subtasks:', selectedTask._id, updatedSubtasks);
     setSelectedTask(prev => prev ? { ...prev, subtasks: updatedSubtasks } : null);
   };
 
@@ -561,10 +426,8 @@ export default function FreelancerTasksPage() {
     };
     const updatedSubtasks = [...(selectedTask.subtasks || []), newSubtask];
 
-    const updatedTasks = tasksData.map(t =>
-      t.id === selectedTask.id ? { ...t, subtasks: updatedSubtasks } : t
-    );
-    setTasksData(updatedTasks);
+    // TODO: Update subtasks via API
+    console.log('Update subtasks:', selectedTask._id, updatedSubtasks);
     setSelectedTask(prev => prev ? { ...prev, subtasks: updatedSubtasks } : null);
     setNewSubtaskText("");
   };
@@ -603,31 +466,19 @@ export default function FreelancerTasksPage() {
       return;
     }
 
-    const newTask: Task = {
-      id: `task-${Date.now()}`,
+    // TODO: Create task via API
+    const taskData = {
       title: newTaskTitle.trim(),
       projectId: newTaskProjectId,
       status: newTaskStatus,
       priority: newTaskPriority,
-      dueDate: newTaskDueDate ? format(newTaskDueDate, 'yyyy-MM-dd') : '',
-      assignedToId: freelancerId, // Fixed assignee
-      createdBy: freelancerId, // Assume freelancer creates tasks
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      dueDate: newTaskDueDate ? newTaskDueDate.getTime() : undefined,
+      assignedTo: user?.id, // Fixed assignee
+      createdBy: user?.id || '', // Current user creates tasks
       description: newTaskDescription.trim(),
       estimatedHours: newTaskEstHours,
-      progress: 0,
-      activities: [{
-          timestamp: new Date().toISOString(),
-          text: 'created the task',
-          userId: freelancerId
-      }],
-      comments: [],
-      attachments: [],
-      subtasks: [],
     };
-
-    setTasksData(prevTasks => [newTask, ...prevTasks]);
+    console.log('Create task:', taskData);
     handleCloseAddTaskPanel();
   }, [
     newTaskTitle, newTaskProjectId, newTaskStatus, newTaskPriority, newTaskDueDate,
@@ -675,7 +526,7 @@ export default function FreelancerTasksPage() {
           onClick={() => handleStatCardClick('inReview')}
           >
           <div className="text-sm text-muted-foreground">In Review</div>
-          <div className="text-2xl font-bold">{inReviewStats}</div>
+          <div className="text-2xl font-bold">{tasks.filter(t => t.status === 'blocked').length}</div>
           {/* Removed "Mine:" subtext */}
         </button>
       </div>
@@ -720,7 +571,7 @@ export default function FreelancerTasksPage() {
                   <DropdownMenuRadioGroup value={filters.project} onValueChange={(value) => setFilters(prev => ({ ...prev, project: value }))}>
                     <DropdownMenuRadioItem value="all">All Projects</DropdownMenuRadioItem>
                     {projects.map(project => (
-                      <DropdownMenuRadioItem key={project.id} value={project.id}>{project.name}</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem key={project._id} value={project._id}>{project.title}</DropdownMenuRadioItem>
                     ))}
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
@@ -730,14 +581,14 @@ export default function FreelancerTasksPage() {
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>Status</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  {['todo', 'in-progress', 'review', 'completed'].map(status => (
+                  {['todo', 'in_progress', 'completed', 'blocked'].map(status => (
                     <DropdownMenuCheckboxItem
                       key={status}
                       checked={filters.statuses.has(status)}
                       onCheckedChange={(checked) => handleStatusChange(status, Boolean(checked))}
                       onSelect={(e) => e.preventDefault()} // Prevent closing on check
                     >
-                      {status.charAt(0).toUpperCase() + status.slice(1).replace('-', ' ')}
+                      {status === 'in_progress' ? 'In Progress' : status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ')}
                     </DropdownMenuCheckboxItem>
                   ))}
                 </DropdownMenuSubContent>
@@ -802,7 +653,7 @@ export default function FreelancerTasksPage() {
               <div className="flex justify-between items-center">
                 <div className="flex items-center">
                   <FolderIcon className="h-5 w-5 text-gray-500 mr-2" />
-                  <h2 className="text-base font-medium">{getProject(projectId).name}</h2>
+                  <h2 className="text-base font-medium">{getProject(projectId).title}</h2>
                 </div>
                 <Badge variant="outline">
                   {projectTasks.length} {projectTasks.length === 1 ? 'task' : 'tasks'}
@@ -837,7 +688,7 @@ export default function FreelancerTasksPage() {
                       const progressOffset = circumference - (task.progress / 100) * circumference;
 
                       return (
-                        <tr key={task.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handleOpenTaskDetail(task)}>
+                        <tr key={task._id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handleOpenTaskDetail(task)}>
                           <td className="px-6 py-3">
                             <div className="text-sm font-medium text-gray-900 truncate" title={task.title}>{task.title}</div>
                           </td>
@@ -1032,14 +883,14 @@ export default function FreelancerTasksPage() {
                       <div className="py-2 flex items-center">
                         <span className="w-1/3 text-sm text-gray-500 flex items-center"><FolderIcon className="h-4 w-4 mr-2 opacity-60"/>Project</span>
                         <span className="w-2/3 text-sm font-medium text-gray-800 hover:text-blue-600 cursor-pointer">
-                          {getProject(selectedTask.projectId).name}
+                          {getProject(selectedTask.projectId).title}
                   </span>
                 </div>
                       {/* Client */} 
                       <div className="py-2 flex items-center">
                         <span className="w-1/3 text-sm text-gray-500 flex items-center"><User className="h-4 w-4 mr-2 opacity-60"/>Client</span>
                         <span className="w-2/3 text-sm font-medium text-gray-800 hover:text-blue-600 cursor-pointer">
-                          {getProject(selectedTask.projectId).client} 
+                          {getProject(selectedTask.projectId).clientName} 
                         </span>
                       </div>
                        {/* Created By - Simplified for freelancer */}
@@ -1193,8 +1044,8 @@ export default function FreelancerTasksPage() {
                     <div className="p-4 border-t border-gray-200 bg-gray-50">
                        <div className="flex items-start space-x-3">
                          <Avatar className="h-8 w-8 mt-1"> 
-                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(freelancerId).name)}`} alt={getTeamMember(freelancerId).name} />
-                            <AvatarFallback className="text-xs">{getTeamMember(freelancerId).name.charAt(0)}</AvatarFallback>
+                            <AvatarImage src={user?.imageUrl || `https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(user?.fullName || 'User')}`} alt={user?.fullName || 'User'} />
+                            <AvatarFallback className="text-xs">{(user?.fullName || user?.firstName || 'U').charAt(0)}</AvatarFallback>
                          </Avatar>
                          <div className="flex-1 space-y-2">
                             <Textarea 
@@ -1308,7 +1159,7 @@ export default function FreelancerTasksPage() {
                    className="w-full justify-between font-normal"
                  >
                    {newTaskProjectId
-                     ? projects.find((p) => p.id === newTaskProjectId)?.name
+                     ? projects.find((p) => p._id === newTaskProjectId)?.title
                      : "Select project..."}
                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                  </Button>
@@ -1320,16 +1171,16 @@ export default function FreelancerTasksPage() {
                    <CommandGroup>
                      {projects.map((project) => (
                        <CommandItem
-                         key={project.id}
-                         value={project.name}
+                         key={project._id}
+                         value={project.title}
                          onSelect={() => {
-                           setNewTaskProjectId(project.id);
+                           setNewTaskProjectId(project._id);
                          }}
                        >
                          <CheckIcon
-                           className={`mr-2 h-4 w-4 ${newTaskProjectId === project.id ? "opacity-100" : "opacity-0"}`}
+                           className={`mr-2 h-4 w-4 ${newTaskProjectId === project._id ? "opacity-100" : "opacity-0"}`}
                          />
-                         {project.name} ({project.client})
+                         {project.title} ({project.clientName || 'Unknown Client'})
                        </CommandItem>
                      ))}
                    </CommandGroup>
@@ -1391,8 +1242,8 @@ export default function FreelancerTasksPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="todo">To Do</SelectItem>
-                  <SelectItem value="in-progress">In Progress</SelectItem>
-                  <SelectItem value="review">Review</SelectItem>
+                  <SelectItem value="in_progress">In Progress</SelectItem>
+                  <SelectItem value="blocked">Blocked</SelectItem>
                 </SelectContent>
               </Select>
               </div>
