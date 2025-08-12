@@ -22,14 +22,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'User ID is required' }, { status: 400 });
     }
 
-    // Update Clerk user metadata to set client role
-    await clerk.users.updateUserMetadata(clerkUserId, {
-      unsafeMetadata: {
-        role: 'client',
-      },
-    });
-
-    // Accept invitation via Convex (this will also set the role in Convex)
+    // Accept invitation via Convex (this will set the role in Convex)
+    // Note: We don't update Clerk metadata here to avoid triggering another webhook
     await convex.mutation(api.clientInvitations.acceptInvitation, {
       token,
       clerkUserId,

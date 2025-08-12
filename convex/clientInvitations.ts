@@ -132,25 +132,37 @@ export const acceptInvitation = mutation({
     });
 
     // Update user with invitation relationship and set client role
+    // Only update specific fields to avoid overwriting data set by webhook
     const existingUser = await ctx.db
       .query("users")
       .withIndex("by_clerk_id", (q) => q.eq("clerkId", args.clerkUserId))
       .first();
 
     if (existingUser) {
-      await ctx.db.patch(existingUser._id, {
+      // Only patch fields that might not have been set by webhook or need updating
+      const updateData: any = {
         businessRole: "client" as const,
-        invitedByUserId: invitation.inviterUserId,
-        invitedByAgencyId: invitation.inviterAgencyId,
-        agencyId: invitation.inviterAgencyId,
         updatedAt: Date.now(),
-      });
+      };
+      
+      // Only set invitation fields if they're not already set (to prevent overwriting webhook data)
+      if (!existingUser.invitedByUserId) {
+        updateData.invitedByUserId = invitation.inviterUserId;
+      }
+      if (!existingUser.invitedByAgencyId) {
+        updateData.invitedByAgencyId = invitation.inviterAgencyId;
+      }
+      if (!existingUser.agencyId) {
+        updateData.agencyId = invitation.inviterAgencyId;
+      }
+      
+      await ctx.db.patch(existingUser._id, updateData);
     } else {
-      // Create user if doesn't exist (edge case)
+      // Create user if doesn't exist (edge case - webhook should have created it)
       await ctx.db.insert("users", {
         clerkId: args.clerkUserId,
         email: invitation.email,
-        name: invitation.name || "",
+        name: "",
         businessRole: "client" as const,
         invitedByUserId: invitation.inviterUserId,
         invitedByAgencyId: invitation.inviterAgencyId,

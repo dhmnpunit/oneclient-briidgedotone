@@ -124,14 +124,28 @@ async function handleUserEvent(userData: any) {
 
   // Handle regular user creation/update with explicit role
   if (role) {
-    await convex.mutation(api.users.syncUserFromClerk, {
-      clerkId: userData.id,
-      email: userEmail,
-      name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
-      avatar: userData.image_url,
-      businessRole: role,
-      agencyId: agencyId,
-    });
+    // For client users, check if they might have invitation data we shouldn't overwrite
+    if (role === 'client') {
+      // For clients, only sync basic profile data to avoid overwriting invitation fields
+      await convex.mutation(api.users.syncUserFromClerk, {
+        clerkId: userData.id,
+        email: userEmail,
+        name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
+        avatar: userData.image_url,
+        businessRole: role,
+        // Don't pass agencyId or invitation fields for clients - preserve existing data
+      });
+    } else {
+      // For non-client users, sync normally
+      await convex.mutation(api.users.syncUserFromClerk, {
+        clerkId: userData.id,
+        email: userEmail,
+        name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
+        avatar: userData.image_url,
+        businessRole: role,
+        agencyId: agencyId,
+      });
+    }
   }
 }
 

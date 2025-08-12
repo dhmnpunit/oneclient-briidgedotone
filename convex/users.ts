@@ -24,17 +24,30 @@ export const syncUserFromClerk = mutation({
       .first();
 
     if (existingUser) {
-      // Update existing user
-      await ctx.db.patch(existingUser._id, {
+      // Update existing user - preserve invitation fields if not provided
+      const updateData: any = {
         email: args.email,
         name: args.name,
         avatar: args.avatar,
         businessRole: args.businessRole,
-        agencyId: args.agencyId,
-        invitedByUserId: args.invitedByUserId,
-        invitedByAgencyId: args.invitedByAgencyId,
         updatedAt: Date.now(),
-      });
+      };
+      
+      // Only update agencyId if provided AND not null/undefined, otherwise preserve existing
+      if (args.agencyId !== undefined && args.agencyId !== null) {
+        updateData.agencyId = args.agencyId;
+      }
+      
+      // Only update invitation fields if provided AND not null/undefined, otherwise preserve existing
+      if (args.invitedByUserId !== undefined && args.invitedByUserId !== null) {
+        updateData.invitedByUserId = args.invitedByUserId;
+      }
+      
+      if (args.invitedByAgencyId !== undefined && args.invitedByAgencyId !== null) {
+        updateData.invitedByAgencyId = args.invitedByAgencyId;
+      }
+      
+      await ctx.db.patch(existingUser._id, updateData);
       return existingUser._id;
     } else {
       // Create new user
