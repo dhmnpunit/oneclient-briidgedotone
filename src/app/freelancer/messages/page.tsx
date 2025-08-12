@@ -59,6 +59,8 @@ interface Conversation {
   unreadCount: number;
   isActive: boolean;
   messages: Message[];
+  lastMessageReadStatus?: 'read' | 'sent' | null;
+  isVirtual?: boolean;
 }
 
 // Define color palettes for client avatars
@@ -106,6 +108,14 @@ export default function FreelancerMessagesPage() {
     participantIds.length > 0 ? { clerkIds: participantIds } : "skip"
   ) || [];
   
+  // Get messages for active conversation (skip for virtual conversations)
+  const activeMessages = useQuery(
+    api.messages.getMessagesForConversation,
+    activeConversation && !activeConversation.id.startsWith('virtual_') 
+      ? { conversationId: activeConversation.id as Id<"conversations"> } 
+      : "skip"
+  ) || [];
+
   // Convert database conversations to UI format (clients only)
   const formattedConversations: Conversation[] = conversations
     .filter(conv => {
@@ -129,7 +139,9 @@ export default function FreelancerMessagesPage() {
         timestamp: new Date(conv.lastMessageAt || conv.createdAt).toISOString(),
         unreadCount: conv.unreadCount || 0,
         isActive: false,
-        messages: []
+        messages: [],
+        lastMessageReadStatus: conv.lastMessageReadStatus,
+        isVirtual: conv.isVirtual || false
       };
     });
 
@@ -154,12 +166,28 @@ export default function FreelancerMessagesPage() {
     }
   };
 
+  // Convert database messages to UI format
+  const formattedMessages: Message[] = activeMessages.map((msg) => ({
+    id: msg._id,
+    content: msg.content,
+    timestamp: new Date(msg.timestamp).toISOString(),
+    isOwn: msg.senderId === user?.id,
+    readStatus: msg.readStatus || (msg.senderId === user?.id ? 'sent' : 'read')
+  }));
+
   // Initialize with first conversation if available
   useEffect(() => {
     if (formattedConversations.length > 0 && !activeConversation) {
       setActiveConversation(formattedConversations[0]);
     }
   }, [formattedConversations.length]);
+
+  // Update active conversation with formatted messages
+  useEffect(() => {
+    if (activeConversation && formattedMessages.length > 0) {
+      setActiveConversation(prev => prev ? { ...prev, messages: formattedMessages } : null);
+    }
+  }, [formattedMessages.length, activeConversation?.id]);
 
   // Filter conversations by search term
   const filteredConversations = formattedConversations.filter(conversation => {
@@ -290,8 +318,13 @@ export default function FreelancerMessagesPage() {
                         </div>
                       </div>
                       <div className="flex items-center justify-between">
-                        <div className="text-sm text-gray-500 truncate">
+                        <div className="text-sm text-gray-500 truncate flex items-center gap-1">
                           {conversation.lastMessage}
+                          {conversation.lastMessageReadStatus && (
+                            <div className="ml-1">
+                              {getReadStatusIcon(conversation.lastMessageReadStatus)}
+                            </div>
+                          )}
                         </div>
                         {conversation.unreadCount > 0 && (
                           <Badge variant="default" className="ml-2 h-5 w-5 p-0 flex items-center justify-center rounded-full">
@@ -349,7 +382,22 @@ export default function FreelancerMessagesPage() {
 
             {/* Messages */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {activeConversation.messages.map((message) => (
+              {activeConversation.isVirtual ? (
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-center text-gray-500">
+                    <div className="text-lg font-medium mb-2">Start a conversation</div>
+                    <div className="text-sm">Send your first message to {activeConversation.contactName}</div>
+                  </div>
+                </div>
+              ) : activeConversation.messages.length === 0 ? (
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-center text-gray-500">
+                    <div className="text-lg font-medium mb-2">No messages yet</div>
+                    <div className="text-sm">Start the conversation with {activeConversation.contactName}</div>
+                  </div>
+                </div>
+              ) : (
+                activeConversation.messages.map((message) => (
                 <div
                   key={message.id}
                   className={cn(
@@ -363,8 +411,8 @@ export default function FreelancerMessagesPage() {
                       message.isOwn
                         ? "bg-primary text-white rounded-br-none"
                         : "bg-gray-100 rounded-bl-none"
-                  )}
-                >
+                    )}
+                  >
                     {message.content}
 
                     {message.attachments && message.attachments.length > 0 && (
@@ -383,7 +431,7 @@ export default function FreelancerMessagesPage() {
                               <File className="h-4 w-4" />
                             )}
                             <span className="text-sm truncate">{attachment.name || 'Attachment'}</span>
-                    </div>
+                          </div>
                         ))}
                       </div>
                     )}
@@ -395,7 +443,8 @@ export default function FreelancerMessagesPage() {
                     {message.isOwn && getReadStatusIcon(message.readStatus)}
                   </div>
                 </div>
-              ))}
+                ))
+              )}
             </div>
 
             {/* Message input */}
