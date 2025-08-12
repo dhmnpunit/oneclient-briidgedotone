@@ -238,20 +238,20 @@ export default function FreelancerMessagesPage() {
               <h2 className="text-xl font-bold">Messages</h2>
               <Button size="icon" variant="ghost">
                 <PlusCircle className="h-5 w-5" />
-          </Button>
-        </div>
-        
+              </Button>
+            </div>
+            
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-          <Input
+              <Input
                 type="text" 
-                placeholder="Search Clients" 
+                placeholder="Search clients" 
                 className="pl-9"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
             </div>
-        </div>
+          </div>
         
           <div className="flex-1 overflow-y-auto">
             {displayedConversations.length === 0 ? (
@@ -432,7 +432,7 @@ export default function FreelancerMessagesPage() {
               <MessageSquare className="h-12 w-12 mx-auto mb-4 text-gray-400" />
               <h3 className="text-lg font-medium text-gray-900">No conversation selected</h3>
               <p className="mt-1 text-sm text-gray-500">
-                Select a client conversation from the sidebar to start chatting
+                Select a client from the sidebar to start messaging
               </p>
             </div>
           </div>
