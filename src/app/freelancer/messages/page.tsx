@@ -17,7 +17,10 @@ import {
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { mockClients } from '@/lib/mock-data';
+import { useQuery, useMutation } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
+import { useUser } from '@clerk/nextjs';
+import { Id } from '../../../../convex/_generated/dataModel';
 import BoringAvatar from "boring-avatars";
 
 // Define message interface
@@ -75,64 +78,60 @@ const getClientAvatarColors = (name: string) => {
 };
 
 export default function FreelancerMessagesPage() {
-  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const { user } = useUser();
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [newMessage, setNewMessage] = useState("");
   
-  // Initialize contacts and conversations from mock data (Clients only)
-  useEffect(() => {
-    // Create contacts from clients
-    const clientContacts: Contact[] = mockClients.map(client => ({
-      id: client.id,
-      name: client.name,
-      email: client.email,
-      type: 'client',
-      company: client.company,
-      avatarColors: getClientAvatarColors(client.name) // Add colors for Boring Avatar
-    }));
-
-    const allContacts = [...clientContacts];
-    
-    // Create sample conversations for clients
-    const sampleConversations: Conversation[] = allContacts.map((contact, index) => ({
-      id: `conv-${contact.type}-${contact.id}`,
-      contactId: contact.id,
-      contactName: contact.name,
-      contactType: contact.type, // Will always be 'client'
-      avatarColors: contact.avatarColors, 
-      lastMessage: "Thanks for the quick response.", 
-      timestamp: new Date(Date.now() - index * 3600000).toISOString(),
-      unreadCount: index % 3 === 0 ? 1 : 0,
-      isActive: index === 0,
-      messages: [
-        {
-          id: `msg-${index}-1`,
-          content: `Hello, I wanted to check in about your project with ${contact.company}.`,
-          timestamp: new Date(Date.now() - index * 3600000 - 3600000).toISOString(),
-          isOwn: true,
-          readStatus: 'read'
-        },
-        {
-          id: `msg-${index}-2`,
-          content: "Thanks for checking in. We're really happy with the progress.",
-          timestamp: new Date(Date.now() - index * 3600000 - 1800000).toISOString(),
-          isOwn: false
-        },
-        {
-          id: `msg-${index}-3`,
-          content: "Thanks for the quick response.",
-          timestamp: new Date(Date.now() - index * 3600000).toISOString(),
-          isOwn: index % 2 === 0
-        }
-      ]
-    }));
-
-    setConversations(sampleConversations);
-    if (sampleConversations.length > 0) {
-      setActiveConversation(sampleConversations[0]);
-    }
-  }, []);
+  // Get real conversations from database (freelancer sees only client conversations)
+  const conversations = useQuery(api.messages.getConversationsForUser) || [];
+  const sendMessageMutation = useMutation(api.messages.sendMessage);
+  const markAsReadMutation = useMutation(api.messages.markMessagesAsRead);
+  const createConversationMutation = useMutation(api.messages.createDirectConversation);
+  
+  // Get participant IDs from conversations (only clients for freelancer)
+  const participantIds = React.useMemo(() => {
+    const ids = new Set<string>();
+    conversations.forEach(conv => {
+      conv.participants.forEach((p: string) => {
+        if (p !== user?.id) ids.add(p);
+      });
+    });
+    return Array.from(ids);
+  }, [conversations, user?.id]);
+  
+  // Get user details for participants (clients only)
+  const participantUsers = useQuery(
+    api.messages.getUsersByClerkIds,
+    participantIds.length > 0 ? { clerkIds: participantIds } : "skip"
+  ) || [];
+  
+  // Convert database conversations to UI format (clients only)
+  const formattedConversations: Conversation[] = conversations
+    .filter(conv => {
+      // Only show conversations with clients
+      const otherParticipantId = conv.participants.find((p: string) => p !== user?.id);
+      const participantUser = participantUsers.find(u => u?.clerkId === otherParticipantId);
+      return participantUser?.businessRole === 'client';
+    })
+    .map((conv) => {
+      const otherParticipantId = conv.participants.find((p: string) => p !== user?.id);
+      const participantUser = participantUsers.find(u => u?.clerkId === otherParticipantId);
+      const contactName = participantUser?.name || participantUser?.email || 'Unknown Client';
+      
+      return {
+        id: conv._id,
+        contactId: otherParticipantId || '',
+        contactName,
+        contactType: 'client' as const,
+        avatarColors: getClientAvatarColors(contactName),
+        lastMessage: conv.lastMessage || (conv.isVirtual ? 'Click to start conversation' : 'No messages yet'),
+        timestamp: new Date(conv.lastMessageAt || conv.createdAt).toISOString(),
+        unreadCount: conv.unreadCount || 0,
+        isActive: false,
+        messages: []
+      };
+    });
 
   // Format timestamp
   const formatTimestamp = (timestamp: string) => {
@@ -155,8 +154,15 @@ export default function FreelancerMessagesPage() {
     }
   };
 
+  // Initialize with first conversation if available
+  useEffect(() => {
+    if (formattedConversations.length > 0 && !activeConversation) {
+      setActiveConversation(formattedConversations[0]);
+    }
+  }, [formattedConversations.length]);
+
   // Filter conversations by search term
-  const filteredConversations = conversations.filter(conversation => {
+  const filteredConversations = formattedConversations.filter(conversation => {
     if (searchTerm.trim() === "") return true;
     return conversation.contactName.toLowerCase().includes(searchTerm.toLowerCase());
   });
@@ -164,45 +170,50 @@ export default function FreelancerMessagesPage() {
   const displayedConversations = filteredConversations; // Only clients exist
 
   // Select a conversation
-  const selectConversation = (conversation: Conversation) => {
-    setActiveConversation(conversation);
+  const selectConversation = async (conversation: Conversation) => {
+    // Handle virtual conversations by creating real conversation first
+    if (conversation.id.startsWith('virtual_') && createConversationMutation) {
+      try {
+        const participantId = conversation.id.replace('virtual_', '');
+        const realConversationId = await createConversationMutation({ participantId });
+        
+        const updatedConversation = {
+          ...conversation,
+          id: realConversationId,
+          lastMessage: 'No messages yet'
+        };
+        setActiveConversation(updatedConversation);
+        return;
+      } catch (error) {
+        console.error("Failed to create conversation:", error);
+        return;
+      }
+    }
     
-    setConversations(prev => 
-      prev.map(conv => 
-        conv.id === conversation.id 
-          ? { ...conv, unreadCount: 0 } 
-          : conv
-      )
-    );
+    setActiveConversation(conversation);
+    // Mark messages as read in database (skip for virtual conversations)
+    if (markAsReadMutation && !conversation.id.startsWith('virtual_')) {
+      try {
+        await markAsReadMutation({ conversationId: conversation.id as Id<"conversations"> });
+      } catch (error) {
+        console.error("Failed to mark messages as read:", error);
+      }
+    }
   };
 
   // Send a message
-  const sendMessage = () => {
-    if (!activeConversation || newMessage.trim() === "") return;
+  const handleSendMessage = async () => {
+    if (!activeConversation || newMessage.trim() === "" || !sendMessageMutation) return;
 
-    const newMsg: Message = {
-      id: `msg-${Date.now()}`,
-      content: newMessage,
-      timestamp: new Date().toISOString(),
-      isOwn: true,
-      readStatus: 'sent',
-    };
-
-    const updatedConversation = {
-      ...activeConversation,
-      lastMessage: newMessage,
-      timestamp: new Date().toISOString(),
-      messages: [...activeConversation.messages, newMsg]
-    };
-
-    setConversations(prev => 
-      prev.map(conv => 
-        conv.id === activeConversation.id ? updatedConversation : conv
-      )
-    );
-
-    setActiveConversation(updatedConversation);
-    setNewMessage("");
+    try {
+      await sendMessageMutation({
+        conversationId: activeConversation.id as Id<"conversations">,
+        content: newMessage.trim(),
+      });
+      setNewMessage("");
+    } catch (error) {
+      console.error("Failed to send message:", error);
+    }
   };
 
   // Get read status icon
@@ -289,7 +300,7 @@ export default function FreelancerMessagesPage() {
                         )}
                       </div>
                       <div className="text-xs text-gray-400">
-                        Client • {mockClients.find(c => c.id === conversation.contactId)?.company || 'Company'}
+                        Client • {participantUsers.find(u => u?.clerkId === conversation.contactId)?.agencyId || 'Company'}
                       </div>
                     </div>
                   </div>
@@ -319,7 +330,7 @@ export default function FreelancerMessagesPage() {
                     <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200 font-normal">Client</Badge>
                   </div>
                   <div className="text-xs text-gray-500">
-                    {mockClients.find(c => c.id === activeConversation.contactId)?.company || 'Company'}
+                    {participantUsers.find(u => u?.clerkId === activeConversation.contactId)?.agencyId || 'Company'}
                   </div>
                 </div>
               </div>
@@ -401,13 +412,13 @@ export default function FreelancerMessagesPage() {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
-                      sendMessage();
+                      handleSendMessage();
                     }
                   }}
                 />
                 <Button 
                   size="icon" 
-                  onClick={sendMessage}
+                  onClick={handleSendMessage}
                   disabled={newMessage.trim() === ""}
                 >
                   <Send className="h-5 w-5" />
