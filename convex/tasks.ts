@@ -15,14 +15,6 @@ export const createTask = mutation({
     )),
     dueDate: v.optional(v.number()),
     createdBy: v.string(),
-    category: v.optional(v.union(
-      v.literal("client_work"),
-      v.literal("admin"),
-      v.literal("business_dev"),
-      v.literal("personal"),
-      v.literal("learning")
-    )),
-    isBillable: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     // Create the task
@@ -35,8 +27,6 @@ export const createTask = mutation({
       status: "todo",
       priority: args.priority || "medium",
       dueDate: args.dueDate,
-      category: args.category,
-      isBillable: args.isBillable,
       order: Date.now(), // Use timestamp for ordering
       createdAt: Date.now(),
       updatedAt: Date.now(),
@@ -75,14 +65,6 @@ export const updateTask = mutation({
       v.literal("high")
     )),
     dueDate: v.optional(v.number()),
-    category: v.optional(v.union(
-      v.literal("client_work"),
-      v.literal("admin"),
-      v.literal("business_dev"),
-      v.literal("personal"),
-      v.literal("learning")
-    )),
-    isBillable: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const { taskId, ...updates } = args;
@@ -94,8 +76,6 @@ export const updateTask = mutation({
     if (updates.description !== undefined) updateData.description = updates.description;
     if (updates.priority !== undefined) updateData.priority = updates.priority;
     if (updates.dueDate !== undefined) updateData.dueDate = updates.dueDate;
-    if (updates.category !== undefined) updateData.category = updates.category;
-    if (updates.isBillable !== undefined) updateData.isBillable = updates.isBillable;
     
     await ctx.db.patch(taskId, updateData);
   },

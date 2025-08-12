@@ -73,8 +73,6 @@ interface Task {
   estimatedHours?: number;
   actualHours?: number;
   order: number;
-  category?: "client_work" | "admin" | "business_dev" | "personal" | "learning";
-  isBillable?: boolean;
   // These will be populated from separate queries later
   subtasks?: Subtask[];
   comments?: { id: string; text: string; userId: string; timestamp: number }[];
@@ -127,33 +125,6 @@ function getPriorityBadge(priority: Task['priority']) {
     default:
       return <Badge>Unknown</Badge>;
   }
-}
-
-function getCategoryBadge(category: Task['category']) {
-  if (!category) return null;
-  
-  switch (category) {
-    case 'client_work':
-      return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">Client Work</Badge>;
-    case 'admin':
-      return <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-200">Admin</Badge>;
-    case 'business_dev':
-      return <Badge className="bg-orange-100 text-orange-800 hover:bg-orange-200">Business Dev</Badge>;
-    case 'personal':
-      return <Badge className="bg-pink-100 text-pink-800 hover:bg-pink-200">Personal</Badge>;
-    case 'learning':
-      return <Badge className="bg-indigo-100 text-indigo-800 hover:bg-indigo-200">Learning</Badge>;
-    default:
-      return <Badge>{category}</Badge>;
-  }
-}
-
-function getBillableBadge(isBillable: boolean | undefined) {
-  if (isBillable === undefined) return null;
-  
-  return isBillable ? 
-    <Badge className="bg-green-100 text-green-800 hover:bg-green-200 text-xs">💰 Billable</Badge> :
-    <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-200 text-xs">Non-billable</Badge>;
 }
 
 // Add a helper for relative time formatting (example)
@@ -210,8 +181,6 @@ export default function FreelancerTasksPage() {
     project: 'all',
     statuses: new Set<string>(),
     priority: 'all',
-    category: 'all',
-    billable: 'all', // 'all', 'billable', 'non-billable'
   });
   const [activeTab, setActiveTab] = useState<'all' | 'overdue'>('all');
 
@@ -232,17 +201,13 @@ export default function FreelancerTasksPage() {
   const [newTaskStatus, setNewTaskStatus] = useState<Task['status']>('todo');
   const [newTaskDescription, setNewTaskDescription] = useState("");
   const [newTaskEstHours, setNewTaskEstHours] = useState<number | undefined>(undefined);
-  const [newTaskCategory, setNewTaskCategory] = useState<Task['category'] | undefined>(undefined);
-  const [newTaskIsBillable, setNewTaskIsBillable] = useState<boolean>(true);
   const [showAddTaskOptionalFields, setShowAddTaskOptionalFields] = useState(false);
 
   // Helper to check if any filters are active (excluding 'all')
   const areFiltersActive = useMemo(() => {
     return filters.project !== 'all' ||
            filters.statuses.size > 0 ||
-           filters.priority !== 'all' ||
-           filters.category !== 'all' ||
-           filters.billable !== 'all';
+           filters.priority !== 'all';
   }, [filters]);
 
   // Get user info by ID - simplified for freelancer context
@@ -370,8 +335,6 @@ export default function FreelancerTasksPage() {
       project: 'all',
       statuses: new Set<string>(),
       priority: 'all',
-      category: 'all',
-      billable: 'all',
     });
   };
   
@@ -504,8 +467,6 @@ export default function FreelancerTasksPage() {
     setNewTaskStatus('todo');
     setNewTaskDescription("");
     setNewTaskEstHours(undefined);
-    setNewTaskCategory(undefined);
-    setNewTaskIsBillable(true);
     setShowAddTaskOptionalFields(false);
   };
 
@@ -538,8 +499,6 @@ export default function FreelancerTasksPage() {
         priority: newTaskPriority,
         dueDate: newTaskDueDate ? newTaskDueDate.getTime() : undefined,
         createdBy: user.id,
-        category: newTaskCategory,
-        isBillable: newTaskIsBillable,
       });
       
       handleCloseAddTaskPanel();
@@ -549,7 +508,7 @@ export default function FreelancerTasksPage() {
     }
   }, [
     newTaskTitle, newTaskProjectId, newTaskStatus, newTaskPriority, newTaskDueDate,
-    newTaskDescription, newTaskEstHours, newTaskCategory, newTaskIsBillable, user?.id, createTaskMutation
+    newTaskDescription, newTaskEstHours, user?.id, createTaskMutation
   ]);
   
   // Handle task status updates
@@ -697,33 +656,6 @@ export default function FreelancerTasksPage() {
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
 
-              {/* Category Filter */}
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>Category</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  <DropdownMenuRadioGroup value={filters.category} onValueChange={(value) => setFilters(prev => ({ ...prev, category: value }))}>
-                    <DropdownMenuRadioItem value="all">All Categories</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="client_work">Client Work</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="admin">Admin</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="business_dev">Business Development</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="personal">Personal</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="learning">Learning</DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-
-              {/* Billable Filter */}
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>Billable</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  <DropdownMenuRadioGroup value={filters.billable} onValueChange={(value) => setFilters(prev => ({ ...prev, billable: value }))}>
-                    <DropdownMenuRadioItem value="all">All Tasks</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="billable">Billable Only</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="non-billable">Non-Billable Only</DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={clearFilters} disabled={!areFiltersActive}>
                 Clear All Filters
@@ -766,13 +698,11 @@ export default function FreelancerTasksPage() {
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                     <tr>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[30%]">Task</th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[35%]">Task</th>
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[10%]">Status</th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[8%]">Priority</th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[12%]">Category</th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[10%]">Billable</th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[10%]">Priority</th>
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[15%]">Due Date</th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[10%]">Progress</th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[15%]">Progress</th>
                       <th scope="col" className="relative px-6 py-3 w-[5%]">
                         <span className="sr-only">Actions</span>
                       </th>
@@ -799,12 +729,6 @@ export default function FreelancerTasksPage() {
                           </td>
                           <td className="px-6 py-3 whitespace-nowrap text-center">
                             {getPriorityBadge(task.priority)}
-                          </td>
-                          <td className="px-6 py-3 whitespace-nowrap text-center">
-                            {getCategoryBadge(task.category)}
-                          </td>
-                          <td className="px-6 py-3 whitespace-nowrap text-center">
-                            {getBillableBadge(task.isBillable)}
                           </td>
                           <td className="px-6 py-3 whitespace-nowrap">
                             <div className={`text-sm ${isTaskOverdue ? 'text-red-600' : 'text-gray-500'}`} title={getDaysRemaining(task.dueDate)}>
@@ -1376,55 +1300,6 @@ export default function FreelancerTasksPage() {
               </Select>
               </div>
               </div>
-
-          {/* Category & Billable (Side-by-side) */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="newTaskCategory" className="block text-sm font-medium text-gray-700 mb-1">
-                Category
-              </label>
-              <Select value={newTaskCategory || ''} onValueChange={(value: string) => setNewTaskCategory(value as Task['category'] || undefined)}>
-                <SelectTrigger id="newTaskCategory">
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">No Category</SelectItem>
-                  <SelectItem value="client_work">Client Work</SelectItem>
-                  <SelectItem value="admin">Admin</SelectItem>
-                  <SelectItem value="business_dev">Business Development</SelectItem>
-                  <SelectItem value="personal">Personal</SelectItem>
-                  <SelectItem value="learning">Learning</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Billable
-              </label>
-              <div className="flex items-center space-x-4 mt-2">
-                <label className="flex items-center space-x-2">
-                  <input
-                    type="radio"
-                    name="billable"
-                    checked={newTaskIsBillable === true}
-                    onChange={() => setNewTaskIsBillable(true)}
-                    className="text-blue-600"
-                  />
-                  <span className="text-sm text-gray-700">Billable</span>
-                </label>
-                <label className="flex items-center space-x-2">
-                  <input
-                    type="radio"
-                    name="billable"
-                    checked={newTaskIsBillable === false}
-                    onChange={() => setNewTaskIsBillable(false)}
-                    className="text-blue-600"
-                  />
-                  <span className="text-sm text-gray-700">Non-billable</span>
-                </label>
-              </div>
-            </div>
-          </div>
 
           {/* Toggle Optional Fields Button */} 
           {!showAddTaskOptionalFields && (
