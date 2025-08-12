@@ -65,7 +65,7 @@ interface Task {
   status: "todo" | "in_progress" | "completed" | "blocked";
   priority: "low" | "medium" | "high";
   dueDate?: number; // timestamp
-  assignedTo?: string; // In freelancer context, this might always be the freelancer's ID
+  assignedTo?: string;
   assignedBy?: string;
   createdAt: number; // timestamp
   updatedAt: number; // timestamp
@@ -87,7 +87,7 @@ interface Project {
   clientId: string;
 }
 
-interface TeamMember {
+interface User {
   id: string;
   name: string;
   email: string;
@@ -149,6 +149,12 @@ function formatRelativeTime(timestamp: number | undefined) {
 export default function FreelancerTasksPage() {
   const { user } = useUser();
   
+  // Convex mutations for CRUD operations
+  const createTaskMutation = useMutation(api.tasks.createTask);
+  const updateTaskMutation = useMutation(api.tasks.updateTask);
+  const updateTaskStatusMutation = useMutation(api.tasks.updateTaskStatus);
+  const deleteTaskMutation = useMutation(api.tasks.deleteTask);
+  
   // Query real tasks from database (freelancer's tasks only)
   const tasks = useQuery(
     api.tasks.getTasksForUser,
@@ -176,7 +182,6 @@ export default function FreelancerTasksPage() {
     statuses: new Set<string>(),
     priority: 'all',
   });
-  // Removed 'my-tasks' tab as all tasks are the freelancer's
   const [activeTab, setActiveTab] = useState<'all' | 'overdue'>('all');
 
   // --- NEW State for Task Detail Slider ---
@@ -205,9 +210,9 @@ export default function FreelancerTasksPage() {
            filters.priority !== 'all';
   }, [filters]);
 
-  // Get team member (freelancer) by ID - simplified for freelancer
-  const getTeamMember = (id: string | undefined): TeamMember => {
-     // For freelancer, just return basic info
+  // Get user info by ID - simplified for freelancer context
+  const getUserInfo = (id: string | undefined): User => {
+     // For freelancer, just return basic info (usually the freelancer themselves)
      return { 
        id: id || '', 
        name: user?.fullName || user?.firstName || 'You', 
@@ -380,13 +385,21 @@ export default function FreelancerTasksPage() {
     setNewComment("");
   };
 
-  const handleTitleEditToggle = () => {
+  const handleTitleEditToggle = async () => {
     if (!selectedTask) return;
     if (isEditingTitle) {
       if (editedTitle.trim() && editedTitle !== selectedTask.title) {
-        // TODO: Update task title via API
-        console.log('Update task title:', selectedTask._id, editedTitle.trim());
-        setSelectedTask(prev => prev ? { ...prev, title: editedTitle.trim() } : null);
+        try {
+          await updateTaskMutation({
+            taskId: selectedTask._id as any,
+            title: editedTitle.trim(),
+          });
+          setSelectedTask(prev => prev ? { ...prev, title: editedTitle.trim() } : null);
+        } catch (error) {
+          console.error('Failed to update task title:', error);
+          alert('Failed to update task title. Please try again.');
+          setEditedTitle(selectedTask.title); // Reset to original title
+        }
       } else {
         setEditedTitle(selectedTask.title);
       }
@@ -445,7 +458,6 @@ export default function FreelancerTasksPage() {
   const resetAddTaskForm = () => {
     setNewTaskTitle("");
     setNewTaskProjectId(undefined);
-    // Assignee is fixed
     setNewTaskDueDate(undefined);
     setNewTaskPriority('medium');
     setNewTaskStatus('todo');
@@ -463,30 +475,64 @@ export default function FreelancerTasksPage() {
     setIsAddTaskPanelOpen(false);
   };
 
-  const handleCreateTask = useCallback(() => {
+  const handleCreateTask = useCallback(async () => {
     if (!newTaskTitle.trim() || !newTaskProjectId) {
       alert("Please provide a Title and select a Project.");
       return;
     }
 
-    // TODO: Create task via API
-    const taskData = {
-      title: newTaskTitle.trim(),
-      projectId: newTaskProjectId,
-      status: newTaskStatus,
-      priority: newTaskPriority,
-      dueDate: newTaskDueDate ? newTaskDueDate.getTime() : undefined,
-      assignedTo: user?.id, // Fixed assignee
-      createdBy: user?.id || '', // Current user creates tasks
-      description: newTaskDescription.trim(),
-      estimatedHours: newTaskEstHours,
-    };
-    console.log('Create task:', taskData);
-    handleCloseAddTaskPanel();
+    if (!user?.id) {
+      alert("User not authenticated");
+      return;
+    }
+
+    try {
+      await createTaskMutation({
+        title: newTaskTitle.trim(),
+        projectId: newTaskProjectId as any, // Convert string to Id type
+        description: newTaskDescription.trim() || undefined,
+        assignedTo: user.id,
+        priority: newTaskPriority,
+        dueDate: newTaskDueDate ? newTaskDueDate.getTime() : undefined,
+        createdBy: user.id,
+      });
+      
+      handleCloseAddTaskPanel();
+    } catch (error) {
+      console.error('Failed to create task:', error);
+      alert('Failed to create task. Please try again.');
+    }
   }, [
     newTaskTitle, newTaskProjectId, newTaskStatus, newTaskPriority, newTaskDueDate,
-    newTaskDescription, newTaskEstHours
+    newTaskDescription, newTaskEstHours, user?.id, createTaskMutation
   ]);
+  
+  // Handle task status updates
+  const handleUpdateTaskStatus = useCallback(async (taskId: string, newStatus: Task['status']) => {
+    try {
+      await updateTaskStatusMutation({
+        taskId: taskId as any, // Convert string to Id type
+        status: newStatus,
+      });
+    } catch (error) {
+      console.error('Failed to update task status:', error);
+      alert('Failed to update task status. Please try again.');
+    }
+  }, [updateTaskStatusMutation]);
+  
+  // Handle task deletion
+  const handleDeleteTask = useCallback(async (taskId: string) => {
+    if (!confirm('Are you sure you want to delete this task?')) {
+      return;
+    }
+    
+    try {
+      await deleteTaskMutation({ taskId: taskId as any });
+    } catch (error) {
+      console.error('Failed to delete task:', error);
+      alert('Failed to delete task. Please try again.');
+    }
+  }, [deleteTaskMutation]);
   
   return (
     <div className="p-6 space-y-6">
@@ -506,7 +552,6 @@ export default function FreelancerTasksPage() {
         >
           <div className="text-sm text-muted-foreground">Open Tasks</div>
           <div className="text-2xl font-bold">{openStats}</div>
-          {/* Removed "Mine:" subtext */}
         </button>
         <button 
           className="bg-white rounded-lg border p-4 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" 
@@ -514,7 +559,6 @@ export default function FreelancerTasksPage() {
           >
           <div className="text-sm text-muted-foreground">Overdue</div>
           <div className="text-2xl font-bold">{overdueStats}</div>
-          {/* Removed "Mine:" subtext */}
         </button>
         <button 
           className="bg-white rounded-lg border p-4 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" 
@@ -522,7 +566,6 @@ export default function FreelancerTasksPage() {
           >
           <div className="text-sm text-muted-foreground">Due This Week</div>
           <div className="text-2xl font-bold">{dueThisWeekStats}</div>
-          {/* Removed "Mine:" subtext */}
         </button>
         <button 
           className="bg-white rounded-lg border p-4 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" 
@@ -530,7 +573,6 @@ export default function FreelancerTasksPage() {
           >
           <div className="text-sm text-muted-foreground">In Review</div>
           <div className="text-2xl font-bold">{tasks.filter(t => t.status === 'blocked').length}</div>
-          {/* Removed "Mine:" subtext */}
         </button>
       </div>
 
@@ -543,7 +585,6 @@ export default function FreelancerTasksPage() {
               <ListChecks className="h-4 w-4" />
               All Tasks
             </TabsTrigger>
-            {/* Removed My Tasks Tab */}
             <TabsTrigger value="overdue" className="flex-1 flex items-center gap-2">
               <AlertCircle className="h-4 w-4" />
               Overdue
@@ -656,8 +697,6 @@ export default function FreelancerTasksPage() {
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[35%]">Task</th>
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[10%]">Status</th>
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[10%]">Priority</th>
-                      {/* Removed Assignee Column for freelancer */}
-                      {/* <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[15%]">Assignee</th> */}
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[15%]">Due Date</th>
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[15%]">Progress</th>
                       <th scope="col" className="relative px-6 py-3 w-[5%]">
@@ -687,18 +726,6 @@ export default function FreelancerTasksPage() {
                           <td className="px-6 py-3 whitespace-nowrap text-center">
                             {getPriorityBadge(task.priority)}
                           </td>
-                          {/* Removed Assignee Cell */}
-                          {/* 
-                          <td className="px-6 py-3 whitespace-nowrap">
-                            <div className="flex items-center space-x-2">
-                               <Avatar className="h-7 w-7"> 
-                                 <AvatarImage src={avatarUrl} alt={assignee.name} />
-                                 <AvatarFallback className="text-xs">{assignee.name.charAt(0)}</AvatarFallback>
-                               </Avatar>
-                               <span className="text-sm text-gray-600 truncate" title={assignee.name}>{assignee.name}</span>
-                             </div>
-                           </td>
-                           */}
                           <td className="px-6 py-3 whitespace-nowrap">
                             <div className={`text-sm ${isTaskOverdue ? 'text-red-600' : 'text-gray-500'}`} title={getDaysRemaining(task.dueDate)}>
                                   {formatDate(task.dueDate)}
@@ -745,11 +772,30 @@ export default function FreelancerTasksPage() {
                           </DropdownMenuItem>
                           <DropdownMenuItem>Edit Task</DropdownMenuItem>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem>Change Status</DropdownMenuItem>
-                                {/* Removed Reassign */}
-                                {/* <DropdownMenuItem>Reassign</DropdownMenuItem> */}
+                                <DropdownMenuSub>
+                                  <DropdownMenuSubTrigger>Change Status</DropdownMenuSubTrigger>
+                                  <DropdownMenuSubContent>
+                                    <DropdownMenuItem onClick={() => handleUpdateTaskStatus(task._id, 'todo')}>
+                                      To Do
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleUpdateTaskStatus(task._id, 'in_progress')}>
+                                      In Progress
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleUpdateTaskStatus(task._id, 'completed')}>
+                                      Completed
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleUpdateTaskStatus(task._id, 'blocked')}>
+                                      Blocked
+                                    </DropdownMenuItem>
+                                  </DropdownMenuSubContent>
+                                </DropdownMenuSub>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-red-600">Delete Task</DropdownMenuItem>
+                          <DropdownMenuItem 
+                            className="text-red-600" 
+                            onClick={() => handleDeleteTask(task._id)}
+                          >
+                            Delete Task
+                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                           </td>
@@ -798,7 +844,23 @@ export default function FreelancerTasksPage() {
                      <PencilSquareIcon className="h-5 w-5 text-gray-500" />
                   </Button>
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-5 w-5 text-gray-500" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem>Archive Task</DropdownMenuItem><DropdownMenuItem>Duplicate Task</DropdownMenuItem><DropdownMenuItem>Save as Template</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem className="text-red-600">Delete Task</DropdownMenuItem></DropdownMenuContent>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <MoreHorizontal className="h-5 w-5 text-gray-500" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem>Archive Task</DropdownMenuItem>
+                      <DropdownMenuItem>Duplicate Task</DropdownMenuItem>
+                      <DropdownMenuItem>Save as Template</DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem 
+                        className="text-red-600" 
+                        onClick={() => selectedTask && handleDeleteTask(selectedTask._id)}
+                      >
+                        Delete Task
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
                   </DropdownMenu>
                   <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTaskDetailPanelOpen(false)} title="Close Panel">
                     <X className="h-5 w-5 text-gray-500" />
@@ -816,12 +878,6 @@ export default function FreelancerTasksPage() {
                   <span className="font-medium">Priority:</span>
                   {getPriorityBadge(selectedTask.priority)}
                 </div>
-                {/* Removed Assignee from header for freelancer */}
-                {/* <div className="flex items-center space-x-1.5">
-                   <User className="h-4 w-4 opacity-70"/>
-                   <span className="font-medium">Assignee:</span>
-                   ...
-                 </div> */}
                 <div className="flex items-center space-x-1.5">
                    <Calendar className="h-4 w-4 opacity-70"/>
                    <span className="font-medium">Due:</span>
@@ -887,10 +943,10 @@ export default function FreelancerTasksPage() {
                         <span className="w-1/3 text-sm text-gray-500 flex items-center"><User className="h-4 w-4 mr-2 opacity-60"/>Created By</span>
                          <div className="w-2/3 flex items-center space-x-2">
                           <Avatar className="h-6 w-6"> 
-                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(selectedTask.createdBy).name)}`} alt={getTeamMember(selectedTask.createdBy).name} />
-                            <AvatarFallback className="text-xs">{getTeamMember(selectedTask.createdBy).name.charAt(0)}</AvatarFallback>
+                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getUserInfo(selectedTask.createdBy).name)}`} alt={getUserInfo(selectedTask.createdBy).name} />
+                            <AvatarFallback className="text-xs">{getUserInfo(selectedTask.createdBy).name.charAt(0)}</AvatarFallback>
                           </Avatar>
-                          <span className="text-sm font-medium text-gray-800">{getTeamMember(selectedTask.createdBy).name}</span>
+                          <span className="text-sm font-medium text-gray-800">{getUserInfo(selectedTask.createdBy).name}</span>
                         </div>
                       </div>
                       {/* Created Date */} 
@@ -988,10 +1044,10 @@ export default function FreelancerTasksPage() {
                         {selectedTask.activities.map((activity, index) => (
                           <li key={index} className="flex items-start space-x-3">
                             <Avatar className="h-6 w-6 mt-0.5"> 
-                               <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(activity.userId).name)}`} alt={getTeamMember(activity.userId).name} />
-                               <AvatarFallback className="text-xs">{getTeamMember(activity.userId).name.charAt(0)}</AvatarFallback>
+                               <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getUserInfo(activity.userId).name)}`} alt={getUserInfo(activity.userId).name} />
+                               <AvatarFallback className="text-xs">{getUserInfo(activity.userId).name.charAt(0)}</AvatarFallback>
                             </Avatar>
-                            <div><p className="text-sm text-gray-600"><span className="font-medium text-gray-800">{getTeamMember(activity.userId).name}</span> {activity.text}</p><p className="text-xs text-gray-400 mt-0.5">{formatRelativeTime(activity.timestamp)}</p></div>
+                            <div><p className="text-sm text-gray-600"><span className="font-medium text-gray-800">{getUserInfo(activity.userId).name}</span> {activity.text}</p><p className="text-xs text-gray-400 mt-0.5">{formatRelativeTime(activity.timestamp)}</p></div>
                           </li>
                         ))}
                       </ul>
@@ -1013,12 +1069,12 @@ export default function FreelancerTasksPage() {
                         selectedTask.comments.map(comment => (
                           <div key={comment.id} className="flex items-start space-x-3">
                             <Avatar className="h-8 w-8 mt-0.5"> 
-                               <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(comment.userId).name)}`} alt={getTeamMember(comment.userId).name} />
-                               <AvatarFallback className="text-xs">{getTeamMember(comment.userId).name.charAt(0)}</AvatarFallback>
+                               <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getUserInfo(comment.userId).name)}`} alt={getUserInfo(comment.userId).name} />
+                               <AvatarFallback className="text-xs">{getUserInfo(comment.userId).name.charAt(0)}</AvatarFallback>
                             </Avatar>
                             <div className="flex-1 bg-gray-100 rounded-lg p-3">
                               <div className="flex justify-between items-center mb-1">
-                                <span className="font-medium text-sm text-gray-800">{getTeamMember(comment.userId).name}</span>
+                                <span className="font-medium text-sm text-gray-800">{getUserInfo(comment.userId).name}</span>
                                 <span className="text-xs text-gray-400">{formatRelativeTime(comment.timestamp)}</span>
                               </div>
                               <p className="text-sm text-gray-600">{comment.text}</p>
@@ -1094,7 +1150,10 @@ export default function FreelancerTasksPage() {
             {/* Optional Fixed Footer - Example: Mark Complete Button */} 
             {selectedTask.status !== 'completed' && (
               <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-3">
-                <Button className="w-full">
+                <Button 
+                  className="w-full" 
+                  onClick={() => selectedTask && handleUpdateTaskStatus(selectedTask._id, 'completed')}
+                >
                   <CheckCircle className="h-4 w-4 mr-2" />
                   Mark as Complete
                 </Button>
