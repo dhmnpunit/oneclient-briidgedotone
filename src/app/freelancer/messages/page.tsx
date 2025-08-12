@@ -87,6 +87,13 @@ export default function FreelancerMessagesPage() {
   
   // Get real conversations from database (freelancer sees only client conversations)
   const conversations = useQuery(api.messages.getConversationsForUser) || [];
+  
+  // Get all freelancer's clients to show as potential conversations
+  const clients = useQuery(
+    api.projects.getClientsForOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
+  
   const sendMessageMutation = useMutation(api.messages.sendMessage);
   const markAsReadMutation = useMutation(api.messages.markMessagesAsRead);
   const createConversationMutation = useMutation(api.messages.createDirectConversation);
@@ -116,34 +123,72 @@ export default function FreelancerMessagesPage() {
       : "skip"
   ) || [];
 
-  // Convert database conversations to UI format (clients only)
-  const formattedConversations: Conversation[] = conversations
-    .filter(conv => {
-      // Only show conversations with clients
-      const otherParticipantId = conv.participants.find((p: string) => p !== user?.id);
-      const participantUser = participantUsers.find(u => u?.clerkId === otherParticipantId);
-      return participantUser?.businessRole === 'client';
-    })
-    .map((conv) => {
-      const otherParticipantId = conv.participants.find((p: string) => p !== user?.id);
-      const participantUser = participantUsers.find(u => u?.clerkId === otherParticipantId);
-      const contactName = participantUser?.name || participantUser?.email || 'Unknown Client';
-      
-      return {
-        id: conv._id,
-        contactId: otherParticipantId || '',
-        contactName,
-        contactType: 'client' as const,
-        avatarColors: getClientAvatarColors(contactName),
-        lastMessage: conv.lastMessage || (conv.isVirtual ? 'Click to start conversation' : 'No messages yet'),
-        timestamp: new Date(conv.lastMessageAt || conv.createdAt).toISOString(),
-        unreadCount: conv.unreadCount || 0,
-        isActive: false,
-        messages: [],
-        lastMessageReadStatus: conv.lastMessageReadStatus,
-        isVirtual: conv.isVirtual || false
-      };
+  // Create conversation list: merge existing conversations with all clients
+  const formattedConversations: Conversation[] = React.useMemo(() => {
+    console.log("Debug - Clients from getClientsForOwner:", clients);
+    console.log("Debug - Conversations from database:", conversations);
+    
+    const result: Conversation[] = [];
+    const existingConvClientIds = new Set<string>();
+    
+    // First, add existing conversations with clients
+    conversations
+      .filter(conv => {
+        const otherParticipantId = conv.participants.find((p: string) => p !== user?.id);
+        const participantUser = participantUsers.find(u => u?.clerkId === otherParticipantId);
+        return participantUser?.businessRole === 'client';
+      })
+      .forEach((conv) => {
+        const otherParticipantId = conv.participants.find((p: string) => p !== user?.id);
+        const participantUser = participantUsers.find(u => u?.clerkId === otherParticipantId);
+        const contactName = participantUser?.name || participantUser?.email || 'Unknown Client';
+        
+        existingConvClientIds.add(otherParticipantId || '');
+        
+        result.push({
+          id: conv._id,
+          contactId: otherParticipantId || '',
+          contactName,
+          contactType: 'client' as const,
+          avatarColors: getClientAvatarColors(contactName),
+          lastMessage: conv.lastMessage || 'No messages yet',
+          timestamp: new Date(conv.lastMessageAt || conv.createdAt).toISOString(),
+          unreadCount: conv.unreadCount || 0,
+          isActive: false,
+          messages: [],
+          lastMessageReadStatus: conv.lastMessageReadStatus,
+          isVirtual: false
+        });
+      });
+    
+    // Then, add all clients that don't have existing conversations (as virtual conversations)
+    console.log("Debug - Existing conversation client IDs:", Array.from(existingConvClientIds));
+    console.log("Debug - Processing clients for virtual conversations...");
+    
+    clients.forEach(client => {
+      console.log(`Debug - Checking client ${client.name} (${client.id}) - exists: ${existingConvClientIds.has(client.id)}`);
+      if (!existingConvClientIds.has(client.id)) {
+        result.push({
+          id: `virtual_${client.id}`,
+          contactId: client.id,
+          contactName: client.name || client.email || 'Unknown Client',
+          contactType: 'client' as const,
+          avatarColors: getClientAvatarColors(client.name || client.email || 'Unknown Client'),
+          lastMessage: 'Click to start conversation',
+          timestamp: new Date().toISOString(),
+          unreadCount: 0,
+          isActive: false,
+          messages: [],
+          isVirtual: true
+        });
+      }
     });
+    
+    // Sort by timestamp (most recent first)
+    const sortedResult = result.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    console.log("Debug - Final formattedConversations:", sortedResult);
+    return sortedResult;
+  }, [conversations, clients, participantUsers, user?.id]);
 
   // Format timestamp
   const formatTimestamp = (timestamp: string) => {
