@@ -60,16 +60,20 @@ export default defineSchema({
   }).index("by_clerk_org_id", ["clerkOrgId"]),
   
   clients: defineTable({
-    clerkId: v.string(), // Client's Clerk user ID
+    clerkId: v.optional(v.string()), // Client's Clerk user ID (empty until invitation accepted)
+    email: v.optional(v.string()), // Email for pending clients
     assignedToId: v.string(), // Agency or Freelancer Clerk user ID
     assignedMemberId: v.optional(v.string()), // Specific agency member
     companyName: v.optional(v.string()),
     status: v.union(v.literal("active"), v.literal("inactive"), v.literal("lead"), v.literal("pending")),
+    invitationToken: v.optional(v.string()), // Link to invitation token
     assignedAt: v.number(),
   })
     .index("by_clerk_id", ["clerkId"])
     .index("by_assigned_to", ["assignedToId"])
-    .index("by_assigned_member", ["assignedMemberId"]),
+    .index("by_assigned_member", ["assignedMemberId"])
+    .index("by_email", ["email"])
+    .index("by_invitation_token", ["invitationToken"]),
 
   clientInvitations: defineTable({
     email: v.string(),

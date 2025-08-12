@@ -47,6 +47,18 @@ export const sendClientInvitation = mutation({
       createdAt: Date.now(),
     });
 
+    // Create client record immediately with pending status
+    await ctx.db.insert("clients", {
+      clerkId: "", // Will be filled when client accepts invitation
+      email: args.email, // Store email for now
+      assignedToId: args.inviterUserId,
+      assignedMemberId: args.inviterAgencyId ? args.inviterUserId : undefined,
+      companyName: args.companyName,
+      status: "pending" as const,
+      invitationToken: token, // Link to invitation
+      assignedAt: Date.now(),
+    });
+
     return { invitationId, token };
   },
 });
@@ -125,13 +137,8 @@ export const acceptInvitation = mutation({
       throw new Error("Invitation has expired");
     }
 
-    // Mark invitation as accepted
-    await ctx.db.patch(invitation._id, {
-      status: "accepted",
-      acceptedAt: Date.now(),
-    });
-
     // Update user with invitation relationship and set client role
+    // Note: We mark the invitation as accepted at the END to avoid issues if client creation fails
     // Only update specific fields to avoid overwriting data set by webhook
     const existingUser = await ctx.db
       .query("users")
@@ -172,24 +179,35 @@ export const acceptInvitation = mutation({
       });
     }
 
-    // Create entry in clients table for the client-agency/freelancer relationship
-    // Check if client relationship already exists to prevent duplicates
+    // Update existing client record (created when invitation was sent) to active status
     const existingClient = await ctx.db
       .query("clients")
-      .withIndex("by_clerk_id", (q) => q.eq("clerkId", args.clerkUserId))
-      .filter((q) => q.eq(q.field("assignedToId"), invitation.inviterUserId))
+      .withIndex("by_invitation_token", (q) => q.eq("invitationToken", args.token))
       .first();
 
-    if (!existingClient) {
+    if (existingClient) {
+      await ctx.db.patch(existingClient._id, {
+        clerkId: args.clerkUserId, // Now we have the actual Clerk user ID
+        status: "active" as const, // Activate the client
+        email: undefined, // Clear email since we now have clerkId
+      });
+    } else {
+      // Fallback: create client record if somehow it doesn't exist
       await ctx.db.insert("clients", {
         clerkId: args.clerkUserId,
-        assignedToId: invitation.inviterUserId, // The freelancer or agency owner who invited them
-        assignedMemberId: invitation.inviterAgencyId ? invitation.inviterUserId : undefined, // If agency, the specific member
+        assignedToId: invitation.inviterUserId,
+        assignedMemberId: invitation.inviterAgencyId ? invitation.inviterUserId : undefined,
         companyName: invitation.companyName,
-        status: "active" as const, // Client becomes active when they accept invitation
+        status: "active" as const,
         assignedAt: Date.now(),
       });
     }
+
+    // Mark invitation as accepted only after everything else succeeds
+    await ctx.db.patch(invitation._id, {
+      status: "accepted",
+      acceptedAt: Date.now(),
+    });
 
     return { success: true };
   },
@@ -211,9 +229,28 @@ export const getPendingInvitations = query({
 export const cancelInvitation = mutation({
   args: { invitationId: v.id("clientInvitations") },
   handler: async (ctx, args) => {
+    // Get invitation to find the token
+    const invitation = await ctx.db.get(args.invitationId);
+    
+    // Update invitation status
     await ctx.db.patch(args.invitationId, {
       status: "cancelled",
     });
+    
+    // Update corresponding client record to inactive
+    if (invitation) {
+      const client = await ctx.db
+        .query("clients")
+        .withIndex("by_invitation_token", (q) => q.eq("invitationToken", invitation.token))
+        .first();
+      
+      if (client) {
+        await ctx.db.patch(client._id, {
+          status: "inactive" as const,
+        });
+      }
+    }
+    
     return { success: true };
   },
 });
