@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Download } from "lucide-react"
+import { Download, X, FileText } from "lucide-react"
 import { useQuery } from "convex/react"
 import { useUser } from "@clerk/nextjs"
 import { api } from "../../../../convex/_generated/api"
@@ -55,6 +55,8 @@ const formatCurrency = (amount: number) => {
 
 export default function ClientBillingPage() {
   const { user } = useUser();
+  const [selectedInvoice, setSelectedInvoice] = React.useState<ClientInvoice | null>(null);
+  const [invoiceDetailPanelOpen, setInvoiceDetailPanelOpen] = React.useState(false);
   
   // Get real invoice data from database (read-only - clients cannot create/edit invoices)
   const convexInvoices = useQuery(
@@ -114,6 +116,11 @@ export default function ClientBillingPage() {
   
   const isLoading = convexInvoices === undefined;
 
+  const handleOpenInvoiceDetail = (invoice: ClientInvoice) => {
+    setSelectedInvoice(invoice);
+    setInvoiceDetailPanelOpen(true);
+  };
+
   return (
     <div className="p-6 space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -148,7 +155,11 @@ export default function ClientBillingPage() {
               </TableRow>
             ) : invoices.length > 0 ? (
               invoices.map((invoice) => (
-                <TableRow key={invoice.id} className="hover:bg-gray-50">
+                <TableRow 
+                  key={invoice.id} 
+                  className="hover:bg-gray-50 cursor-pointer"
+                  onClick={() => handleOpenInvoiceDetail(invoice)}
+                >
                   <TableCell className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{invoice.number}</TableCell>
                   <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{invoice.issueDate}</TableCell>
                   <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{invoice.dueDate}</TableCell>
@@ -181,6 +192,93 @@ export default function ClientBillingPage() {
           </TableBody>
         </Table>
       </div>
+
+      {/* Invoice Details Slide Panel */}
+      <div 
+        className={`fixed top-0 right-0 w-full md:w-[550px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
+          invoiceDetailPanelOpen ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      >
+        {selectedInvoice && (
+          <div className="h-full flex flex-col">
+            {/* Header */}
+            <div className="bg-white px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <h3 className="text-xl font-bold text-gray-900">Invoice {selectedInvoice.number}</h3>
+                <StatusBadge status={selectedInvoice.status} />
+              </div>
+              <button
+                onClick={() => setInvoiceDetailPanelOpen(false)}
+                className="text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="space-y-6">
+                {/* Invoice Info */}
+                <div className="bg-white rounded-lg p-6 shadow-sm">
+                  <h4 className="font-semibold text-gray-900 mb-4">Invoice Details</h4>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <p className="text-gray-500">Invoice Number</p>
+                      <p className="font-medium text-gray-900">{selectedInvoice.number}</p>
+                    </div>
+                    <div>
+                      <p className="text-gray-500">Status</p>
+                      <StatusBadge status={selectedInvoice.status} />
+                    </div>
+                    <div>
+                      <p className="text-gray-500">Issue Date</p>
+                      <p className="font-medium text-gray-900">{selectedInvoice.issueDate}</p>
+                    </div>
+                    <div>
+                      <p className="text-gray-500">Due Date</p>
+                      <p className="font-medium text-gray-900">{selectedInvoice.dueDate}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Amount Summary */}
+                <div className="bg-white rounded-lg p-6 shadow-sm">
+                  <h4 className="font-semibold text-gray-900 mb-4">Amount Summary</h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center py-2 border-t border-gray-200">
+                      <span className="font-semibold text-gray-900">Total Amount</span>
+                      <span className="font-bold text-xl text-gray-900">{formatCurrency(selectedInvoice.amount)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="bg-white rounded-lg p-6 shadow-sm">
+                  <h4 className="font-semibold text-gray-900 mb-4">Actions</h4>
+                  <div className="flex gap-3">
+                    <Button variant="outline" className="flex-1">
+                      <FileText className="h-4 w-4 mr-2" />
+                      View Full Invoice
+                    </Button>
+                    <Button variant="outline" className="flex-1">
+                      <Download className="h-4 w-4 mr-2" />
+                      Download PDF
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Overlay for slide panel */}
+      {invoiceDetailPanelOpen && (
+        <div 
+          className="fixed inset-0 bg-black/10 z-40"
+          onClick={() => setInvoiceDetailPanelOpen(false)}
+        />
+      )}
     </div>
   );
 } 
