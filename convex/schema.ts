@@ -168,7 +168,8 @@ export default defineSchema({
       v.literal("todo"),
       v.literal("in_progress"),
       v.literal("completed"),
-      v.literal("blocked")
+      v.literal("blocked"),
+      v.literal("review")
     ),
     priority: v.union(
       v.literal("low"),

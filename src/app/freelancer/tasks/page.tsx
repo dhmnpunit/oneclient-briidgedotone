@@ -62,7 +62,7 @@ interface Task {
   title: string;
   description?: string;
   projectId: string;
-  status: "todo" | "in_progress" | "completed" | "blocked";
+  status: "todo" | "in_progress" | "completed" | "blocked" | "review";
   priority: "low" | "medium" | "high";
   dueDate?: number; // timestamp
   assignedTo?: string;
@@ -109,6 +109,8 @@ function getStatusBadge(status: Task['status']) {
       return <Badge className="bg-green-100 text-green-800 hover:bg-green-200">Completed</Badge>;
     case 'blocked':
       return <Badge className="bg-red-100 text-red-800 hover:bg-red-200">Blocked</Badge>;
+    case 'review':
+      return <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-200">In Review</Badge>;
     default:
       return <Badge>Unknown</Badge>;
 }

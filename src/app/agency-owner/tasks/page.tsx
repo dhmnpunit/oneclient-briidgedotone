@@ -62,7 +62,7 @@ interface Task {
   title: string;
   description?: string;
   projectId: string;
-  status: "todo" | "in_progress" | "completed" | "blocked";
+  status: "todo" | "in_progress" | "completed" | "blocked" | "review";
   priority: "low" | "medium" | "high";
   dueDate?: number;
   assignedTo?: string;
@@ -106,6 +106,8 @@ function getStatusBadge(status: Task['status']) {
       return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">In Progress</Badge>;
     case 'blocked':
       return <Badge className="bg-red-100 text-red-800 hover:bg-red-200">Blocked</Badge>;
+    case 'review':
+      return <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-200">In Review</Badge>;
     case 'completed':
       return <Badge className="bg-green-100 text-green-800 hover:bg-green-200">Completed</Badge>;
     default:
@@ -339,6 +341,12 @@ export default function TasksTablePage() {
     return { total: allBlocked.length, mine: myBlocked.length };
   }, [tasks, ownerId]);
 
+  const reviewStats = useMemo(() => {
+    const allReview = tasks.filter(t => t.status === 'review');
+    const myReview = allReview.filter(t => t.assignedTo === ownerId);
+    return { total: allReview.length, mine: myReview.length };
+  }, [tasks, ownerId]);
+
   // Update Filtering Logic
   const filteredTasks = useMemo(() => {
     return tasks.filter(task => {
@@ -402,7 +410,7 @@ export default function TasksTablePage() {
   };
   
   // Function to handle stat card clicks
-  const handleStatCardClick = (type: 'open' | 'overdue' | 'dueThisWeek' | 'blocked') => {
+  const handleStatCardClick = (type: 'open' | 'overdue' | 'dueThisWeek' | 'blocked' | 'review') => {
     switch (type) {
       case 'overdue':
         setActiveTab('overdue');
@@ -413,7 +421,19 @@ export default function TasksTablePage() {
         setActiveTab('all');
         setFilters(prev => ({ ...prev, project: 'all', statuses: new Set(['blocked']), priority: 'all' }));
         break;
-      // Add cases for 'open' and 'dueThisWeek' if specific filters are desired
+      case 'review':
+        setActiveTab('all');
+        setFilters(prev => ({ ...prev, project: 'all', statuses: new Set(['review']), priority: 'all' }));
+        break;
+      case 'open':
+        setActiveTab('all');
+        setFilters(prev => ({ ...prev, project: 'all', statuses: new Set(['todo', 'in_progress', 'blocked', 'review']), priority: 'all' }));
+        break;
+      case 'dueThisWeek':
+        setActiveTab('all');
+        setFilters(prev => ({ ...prev, project: 'all', statuses: new Set<string>(), priority: 'all' }));
+        // For this one, we'd need to implement a special filter for due date, but for now just show all
+        break;
       default:
         setActiveTab('all');
         setFilters(prev => ({ ...prev, project: 'all' }));
@@ -609,11 +629,11 @@ export default function TasksTablePage() {
         </button>
         <button 
           className="bg-white rounded-lg border p-4 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" 
-          onClick={() => handleStatCardClick('blocked')}
+          onClick={() => handleStatCardClick('review')}
         >
-          <div className="text-sm text-muted-foreground">Blocked</div>
-          <div className="text-2xl font-bold">{blockedStats.total}</div>
-          <div className="text-xs text-muted-foreground mt-1">Mine: {blockedStats.mine}</div>
+          <div className="text-sm text-muted-foreground">In Review</div>
+          <div className="text-2xl font-bold">{reviewStats.total}</div>
+          <div className="text-xs text-muted-foreground mt-1">Mine: {reviewStats.mine}</div>
         </button>
       </div>
 
@@ -670,7 +690,7 @@ export default function TasksTablePage() {
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>Status</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  {['todo', 'in_progress', 'completed', 'blocked'].map(status => (
+                  {['todo', 'in_progress', 'review', 'completed', 'blocked'].map(status => (
                     <DropdownMenuCheckboxItem
                       key={status}
                       checked={filters.statuses.has(status)}
@@ -679,6 +699,7 @@ export default function TasksTablePage() {
                     >
                       {status === 'todo' ? 'To Do' : 
                        status === 'in_progress' ? 'In Progress' :
+                       status === 'review' ? 'In Review' :
                        status === 'blocked' ? 'Blocked' :
                        'Completed'}
                     </DropdownMenuCheckboxItem>
@@ -1317,8 +1338,9 @@ export default function TasksTablePage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="todo">To Do</SelectItem>
-                  <SelectItem value="in-progress">In Progress</SelectItem>
-                  <SelectItem value="review">Review</SelectItem>
+                  <SelectItem value="in_progress">In Progress</SelectItem>
+                  <SelectItem value="review">In Review</SelectItem>
+                  <SelectItem value="blocked">Blocked</SelectItem>
                 </SelectContent>
               </Select>
             </div>
