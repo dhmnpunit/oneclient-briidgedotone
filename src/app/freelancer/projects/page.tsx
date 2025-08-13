@@ -15,7 +15,8 @@ import {
   ListTodo,
   Building,
   FileText,
-  Briefcase
+  Briefcase,
+  Trash2
 } from "lucide-react";
 import { PencilSquareIcon, ShareIcon, EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -146,6 +147,7 @@ export default function FreelancerProjectsPage() {
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [showOptionalFields, setShowOptionalFields] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [newProject, setNewProject] = useState({
     title: "",
     clientId: "",
@@ -436,8 +438,13 @@ export default function FreelancerProjectsPage() {
                     <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100">
                       <PencilSquareIcon className="h-5 w-5" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100">
-                      <EllipsisHorizontalIcon className="h-5 w-5" />
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8 rounded-md text-red-500 hover:text-red-700 hover:bg-red-50"
+                      onClick={() => setShowDeleteConfirm(true)}
+                    >
+                      <Trash2 className="h-5 w-5" />
                     </Button>
                   </div>
                 </div>
@@ -625,6 +632,36 @@ export default function FreelancerProjectsPage() {
           )}
         </div>
       
+      {/* Delete Confirmation Dialog */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 bg-black/50 z-60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Delete Project</h3>
+            <p className="text-sm text-gray-600 mb-6">
+              Are you sure you want to delete "{selectedProject?.title}"? This action cannot be undone.
+            </p>
+            <div className="flex gap-3 justify-end">
+              <Button 
+                variant="outline" 
+                onClick={() => setShowDeleteConfirm(false)}
+              >
+                Cancel
+              </Button>
+              <Button 
+                className="bg-red-600 hover:bg-red-700 text-white"
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  // TODO: Add actual delete functionality
+                  console.log("Delete project:", selectedProject?._id);
+                }}
+              >
+                Delete
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Overlay for slide panels */}
       {(slidePanelOpen || projectDetailPanelOpen) && (
         <div 
