@@ -622,67 +622,119 @@ export default function FreelancerProjectsPage() {
                 {/* Details tab content */}
                 <TabsContent value="details" className="space-y-4">
                   {isEditMode ? (
-                    /* Edit Mode Form */
-                    <div className="space-y-4">
-                      <div className="bg-white rounded-lg p-4 border border-gray-200">
-                        <h4 className="text-sm font-medium text-gray-700 mb-4">Edit Project</h4>
+                    /* Edit Mode Form - Clean Modern Design */
+                    <div className="space-y-6">
+                      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                        {/* Clean Header */}
+                        <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+                          <h4 className="text-base font-semibold text-gray-900">Edit Project</h4>
+                          <p className="text-xs text-gray-500 mt-1">Update project information and settings</p>
+                        </div>
                         
-                        <div className="space-y-4">
-                          <div>
-                            <Label htmlFor="edit-title" className="text-sm text-gray-500">Project Name</Label>
-                            <Input
-                              id="edit-title"
-                              value={editProject.title}
-                              onChange={(e) => setEditProject(prev => ({ ...prev, title: e.target.value }))}
-                              className="mt-1"
-                            />
-                          </div>
-                          
-                          <div>
-                            <Label htmlFor="edit-description" className="text-sm text-gray-500">Description</Label>
-                            <textarea
-                              id="edit-description"
-                              value={editProject.description}
-                              onChange={(e) => setEditProject(prev => ({ ...prev, description: e.target.value }))}
-                              rows={3}
-                              className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
-                            />
-                          </div>
-                          
-                          <div className="grid grid-cols-2 gap-4">
+                        {/* Form Content */}
+                        <div className="p-6">
+                          <div className="space-y-6">
+                            {/* Project Title */}
                             <div>
-                              <Label className="text-sm text-gray-500">Status</Label>
-                              <Select 
-                                value={editProject.status} 
-                                onValueChange={(value: any) => setEditProject(prev => ({ ...prev, status: value }))}
-                              >
-                                <SelectTrigger className="mt-1">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="planned">Planned</SelectItem>
-                                  <SelectItem value="in_progress">In Progress</SelectItem>
-                                  <SelectItem value="on_hold">On Hold</SelectItem>
-                                  <SelectItem value="completed">Completed</SelectItem>
-                                </SelectContent>
-                              </Select>
+                              <label htmlFor="edit-title" className="block text-xs font-medium text-gray-600 mb-2">
+                                PROJECT TITLE
+                              </label>
+                              <Input
+                                id="edit-title"
+                                value={editProject.title}
+                                onChange={(e) => setEditProject(prev => ({ ...prev, title: e.target.value }))}
+                                placeholder="Enter project name"
+                                className="w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                              />
                             </div>
                             
+                            {/* Status & Due Date Grid */}
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <label className="block text-xs font-medium text-gray-600 mb-2">
+                                  STATUS
+                                </label>
+                                <Select 
+                                  value={editProject.status} 
+                                  onValueChange={(value: any) => setEditProject(prev => ({ ...prev, status: value }))}
+                                >
+                                  <SelectTrigger className="w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="planned">
+                                      <div className="flex items-center">
+                                        <div className="w-2 h-2 rounded-full bg-gray-400 mr-2" />
+                                        Planned
+                                      </div>
+                                    </SelectItem>
+                                    <SelectItem value="in_progress">
+                                      <div className="flex items-center">
+                                        <div className="w-2 h-2 rounded-full bg-blue-500 mr-2" />
+                                        In Progress
+                                      </div>
+                                    </SelectItem>
+                                    <SelectItem value="on_hold">
+                                      <div className="flex items-center">
+                                        <div className="w-2 h-2 rounded-full bg-yellow-500 mr-2" />
+                                        On Hold
+                                      </div>
+                                    </SelectItem>
+                                    <SelectItem value="completed">
+                                      <div className="flex items-center">
+                                        <div className="w-2 h-2 rounded-full bg-green-500 mr-2" />
+                                        Completed
+                                      </div>
+                                    </SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              
+                              <div>
+                                <label className="block text-xs font-medium text-gray-600 mb-2">
+                                  DUE DATE
+                                </label>
+                                <Input
+                                  type="date"
+                                  value={editProject.dueDate}
+                                  onChange={(e) => setEditProject(prev => ({ ...prev, dueDate: e.target.value }))}
+                                  className="w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                                />
+                              </div>
+                            </div>
+                            
+                            {/* Description */}
                             <div>
-                              <Label className="text-sm text-gray-500">Due Date</Label>
-                              <Input
-                                type="date"
-                                value={editProject.dueDate}
-                                onChange={(e) => setEditProject(prev => ({ ...prev, dueDate: e.target.value }))}
-                                className="mt-1"
+                              <label htmlFor="edit-description" className="block text-xs font-medium text-gray-600 mb-2">
+                                DESCRIPTION (OPTIONAL)
+                              </label>
+                              <textarea
+                                id="edit-description"
+                                value={editProject.description}
+                                onChange={(e) => setEditProject(prev => ({ ...prev, description: e.target.value }))}
+                                placeholder="Describe the project scope, deliverables, and objectives..."
+                                rows={4}
+                                className="w-full px-3 py-2 border border-gray-200 rounded-md focus:border-blue-500 focus:ring-1 focus:ring-blue-500 resize-none text-sm placeholder:text-gray-400"
                               />
                             </div>
                           </div>
                         </div>
                         
-                        <div className="flex justify-end gap-2 mt-6">
-                          <Button variant="outline" onClick={handleCancelEdit}>Cancel</Button>
-                          <Button onClick={handleSaveEdit}>Save Changes</Button>
+                        {/* Clean Footer */}
+                        <div className="px-6 py-4 border-t border-gray-100 bg-gray-50/50 flex justify-end gap-3">
+                          <Button 
+                            variant="outline" 
+                            onClick={handleCancelEdit}
+                            className="text-gray-600"
+                          >
+                            Cancel
+                          </Button>
+                          <Button 
+                            onClick={handleSaveEdit}
+                            className="bg-black hover:bg-gray-800 text-white"
+                          >
+                            Save Changes
+                          </Button>
                         </div>
                       </div>
                     </div>
