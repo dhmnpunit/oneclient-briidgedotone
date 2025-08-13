@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { CreditCard, Download } from "lucide-react"
+import { Download } from "lucide-react"
 import { useQuery } from "convex/react"
 import { useUser } from "@clerk/nextjs"
 import { api } from "../../../../convex/_generated/api"
@@ -73,10 +73,6 @@ export default function ClientBillingPage() {
     project: invoice.project || "Unknown Project"
   }));
   
-  const totalOutstanding = invoices
-    .filter(inv => inv.status === 'Pending' || inv.status === 'Overdue')
-    .reduce((sum, inv) => sum + inv.amount, 0);
-    
   const isLoading = convexInvoices === undefined;
 
   return (
@@ -85,23 +81,7 @@ export default function ClientBillingPage() {
         <h1 className="text-2xl font-bold">Invoices</h1>
       </div>
 
-       {!isLoading && totalOutstanding > 0 && (
-        <Card className="bg-primary/10 border-primary/30 shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-primary">Outstanding Balance</CardTitle>
-             <CardDescription className="text-primary/80">
-              You have invoices requiring payment.
-             </CardDescription>
-          </CardHeader>
-          <CardContent className="flex items-center justify-between">
-            <p className="text-2xl font-bold text-primary">{formatCurrency(totalOutstanding)}</p>
-            <Button> 
-              <CreditCard className="h-4 w-4 mr-2" />
-              Pay Now
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+       {/* Payment functionality removed - clients view invoices only */}
 
       <h2 className="text-xl font-semibold">Invoice History</h2>
 
@@ -136,13 +116,7 @@ export default function ClientBillingPage() {
                   <TableCell className="px-6 py-4 whitespace-nowrap">
                     <StatusBadge status={invoice.status} />
                   </TableCell>
-                  <TableCell className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
-                    {(invoice.status === 'Pending' || invoice.status === 'Overdue') && (
-                       <Button size="sm">
-                          <CreditCard className="h-4 w-4 mr-2" />
-                          Pay
-                       </Button>
-                    )}
+                  <TableCell className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <Button variant="outline" size="sm" asChild> 
                        <a href={invoice.pdfUrl} download={`${invoice.number}.pdf`}>
                           <Download className="h-4 w-4 mr-2" />
