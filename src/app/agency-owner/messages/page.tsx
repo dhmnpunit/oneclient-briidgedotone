@@ -145,41 +145,61 @@ export default function MessagesPage() {
       : "skip"
   ) || [];
 
-  // Convert database conversations to UI format
-  const formattedConversations: Conversation[] = conversations.map((conv) => {
-    // Find the other participant (not current user)
-    const otherParticipantId = conv.participants.find((p: string) => p !== user?.id);
+  // Check if all required data is loaded to prevent flickering
+  const isDataReady = React.useMemo(() => {
+    // If no conversations, we're ready to show empty state
+    if (conversations.length === 0) return true;
     
-    // Find the participant user from our loaded users
-    const participantUser = participantUsers.find(u => u?.clerkId === otherParticipantId);
+    // If we have conversations but no participant IDs needed, we're ready
+    if (participantIds.length === 0) return true;
     
-    // Determine contact type based on user role
-    const contactType = participantUser?.businessRole || 'team';
-    const contactName = participantUser?.name || participantUser?.email || 'Unknown User';
+    // If we have participant IDs but participantUsers is still loading, wait
+    if (participantIds.length > 0 && (!participantUsers || participantUsers.length === 0)) {
+      return false;
+    }
     
-    return {
-      id: conv._id,
-      contactId: otherParticipantId || '',
-      contactName,
-      contactType,
-      avatarSrc: contactType !== 'client' ? getTeamMemberAvatar(contactName) : '',
-      avatarColors: contactType === 'client' ? getClientAvatarColors(contactName) : undefined,
-      lastMessage: conv.lastMessage || (conv.isVirtual ? 'Click to start conversation' : 'No messages yet'),
-      timestamp: new Date(conv.lastMessageAt || conv.createdAt).toISOString(),
-      unreadCount: conv.unreadCount || 0, // Use unread count from backend
-      isActive: false,
-      messages: [], // Messages loaded separately
-      lastMessageReadStatus: conv.lastMessageReadStatus, // Add read status for last message
-      isVirtual: conv.isVirtual || false
-    };
-  });
+    return true;
+  }, [conversations, participantIds, participantUsers]);
 
-  // Initialize with first conversation if available
+  // Convert database conversations to UI format only when data is ready
+  const formattedConversations: Conversation[] = React.useMemo(() => {
+    if (!isDataReady) return [];
+    
+    return conversations.map((conv) => {
+      // Find the other participant (not current user)
+      const otherParticipantId = conv.participants.find((p: string) => p !== user?.id);
+      
+      // Find the participant user from our loaded users
+      const participantUser = participantUsers.find(u => u?.clerkId === otherParticipantId);
+      
+      // Determine contact type based on user role
+      const contactType = participantUser?.businessRole || 'team';
+      const contactName = participantUser?.name || participantUser?.email || 'Unknown User';
+      
+      return {
+        id: conv._id,
+        contactId: otherParticipantId || '',
+        contactName,
+        contactType,
+        avatarSrc: contactType !== 'client' ? getTeamMemberAvatar(contactName) : '',
+        avatarColors: contactType === 'client' ? getClientAvatarColors(contactName) : undefined,
+        lastMessage: conv.lastMessage || (conv.isVirtual ? 'Click to start conversation' : 'No messages yet'),
+        timestamp: new Date(conv.lastMessageAt || conv.createdAt).toISOString(),
+        unreadCount: conv.unreadCount || 0, // Use unread count from backend
+        isActive: false,
+        messages: [], // Messages loaded separately
+        lastMessageReadStatus: conv.lastMessageReadStatus, // Add read status for last message
+        isVirtual: conv.isVirtual || false
+      };
+    });
+  }, [isDataReady, conversations, participantUsers, user?.id]);
+
+  // Initialize with first conversation if available and data is ready
   useEffect(() => {
-    if (formattedConversations.length > 0 && !activeConversation) {
+    if (isDataReady && formattedConversations.length > 0 && !activeConversation) {
       setActiveConversation(formattedConversations[0]);
     }
-  }, [formattedConversations.length]);
+  }, [isDataReady, formattedConversations.length, activeConversation]);
 
   // Convert database messages to UI format
   const formattedMessages: Message[] = activeMessages.map((msg) => ({
@@ -326,7 +346,21 @@ export default function MessagesPage() {
           </div>
 
           <div className="flex-1 overflow-y-auto">
-            {displayedConversations.length === 0 ? (
+            {!isDataReady ? (
+              <div className="p-4 text-center text-gray-500">
+                <div className="animate-pulse space-y-3">
+                  {[...Array(3)].map((_, i) => (
+                    <div key={i} className="flex items-center gap-3 p-3">
+                      <div className="h-10 w-10 bg-gray-200 rounded-full"></div>
+                      <div className="flex-1 space-y-2">
+                        <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                        <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : displayedConversations.length === 0 ? (
               <div className="p-4 text-center text-gray-500">
                 No conversations found
               </div>
