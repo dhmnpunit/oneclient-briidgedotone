@@ -49,7 +49,11 @@ export default function ClientsPage() {
   const [clientDetailPanelOpen, setClientDetailPanelOpen] = useState(false);
   const [inviteClientPanelOpen, setInviteClientPanelOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-  const [clientsData, setClientsData] = useState<Client[]>([]);
+  // Get actual clients from database
+  const clientsData = useQuery(
+    api.clients.getAgencyClients,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
   
   // Get pending client invitations
   const pendingInvitations = useQuery(
@@ -113,7 +117,8 @@ export default function ClientsPage() {
 
   const handleDeleteClient = (client: Client) => {
     if (confirm(`Are you sure you want to delete ${client.name}?`)) {
-      setClientsData(prev => prev.filter(c => c.id !== client.id));
+      // TODO: Implement client deletion via Convex mutation
+      console.log('Delete client:', client.id);
     }
   };
 

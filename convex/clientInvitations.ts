@@ -53,6 +53,8 @@ export const sendClientInvitation = mutation({
     await ctx.db.insert("clients", {
       clerkId: "", // Will be filled when client accepts invitation
       email: args.email, // Store email for now
+      name: args.name, // Store name from invitation
+      phone: args.phone, // Store phone from invitation
       assignedToId: args.inviterUserId,
       assignedMemberId: args.inviterAgencyId ? args.inviterUserId : undefined,
       status: "pending" as const,

@@ -62,6 +62,8 @@ export default defineSchema({
   clients: defineTable({
     clerkId: v.optional(v.string()), // Client's Clerk user ID (empty until invitation accepted)
     email: v.optional(v.string()), // Email for pending clients
+    name: v.optional(v.string()), // Client name from invitation
+    phone: v.optional(v.string()), // Client phone from invitation
     assignedToId: v.string(), // Agency or Freelancer Clerk user ID
     assignedMemberId: v.optional(v.string()), // Specific agency member
     status: v.union(v.literal("active"), v.literal("inactive"), v.literal("lead"), v.literal("pending")),
