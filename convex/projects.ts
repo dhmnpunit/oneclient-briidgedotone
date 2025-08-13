@@ -89,6 +89,29 @@ export const deleteProject = mutation({
     projectId: v.id("projects"),
   },
   handler: async (ctx, args) => {
+    // Delete related data first to avoid foreign key issues
+    
+    // Delete all tasks for this project
+    const tasks = await ctx.db
+      .query("tasks")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .collect();
+    
+    for (const task of tasks) {
+      await ctx.db.delete(task._id);
+    }
+    
+    // Delete all project assignments
+    const assignments = await ctx.db
+      .query("projectAssignments")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .collect();
+    
+    for (const assignment of assignments) {
+      await ctx.db.delete(assignment._id);
+    }
+    
+    // Finally delete the project itself
     await ctx.db.delete(args.projectId);
   },
 });
