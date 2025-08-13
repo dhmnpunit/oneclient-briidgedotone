@@ -10,8 +10,7 @@ import {
   X,
   Calendar,
   Building,
-  Briefcase,
-  CheckIcon
+  Briefcase
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -270,185 +269,253 @@ export default function ProjectsPage() {
 
       {/* Add Project Slide Panel */}
       <div 
-        className={`fixed top-0 right-0 w-full md:w-[500px] h-full bg-white shadow-lg transform transition-transform duration-300 ease-in-out z-50 flex flex-col ${
+        className={`fixed top-0 right-0 w-full md:w-[480px] h-full bg-white shadow-2xl transform transition-transform duration-300 ease-in-out z-50 flex flex-col ${
           slidePanelOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50 flex justify-between items-center">
-          <h3 className="text-lg font-semibold text-gray-900">Add New Project</h3>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleClosePanel} title="Close Panel">
-            <X className="h-5 w-5 text-gray-500" />
-          </Button>
+        {/* Minimal Header */}
+        <div className="px-6 py-5 border-b border-gray-100 flex justify-between items-center">
+          <h3 className="text-base font-semibold text-gray-900">New Project</h3>
+          <button 
+            onClick={handleClosePanel}
+            className="text-gray-400 hover:text-gray-500 transition-colors"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
-        {/* Body (Form) */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5 pb-20">
-          <form id="newProjectForm" onSubmit={handleProjectSubmit} className="space-y-5">
-            {/* Project Title (Required) */}
-            <div>
-              <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-1">
-                Project Title <span className="text-red-500">*</span>
-              </label>
-              <Input
-                type="text"
-                id="title"
-                name="title"
-                value={newProject.title}
-                onChange={handleInputChange}
-                placeholder="e.g., Website Redesign"
-                required
-                autoFocus
-              />
-            </div>
 
-            {/* Client (Required) */}
-            <div>
-              <label htmlFor="client" className="block text-sm font-medium text-gray-700 mb-1">
-                Client <span className="text-red-500">*</span>
-              </label>
-              <Select value={newProject.clientId} onValueChange={handleClientChange}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select client..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {clients.map((client) => (
-                    <SelectItem key={client.id} value={client.id}>
-                      {client.name} {client.type === 'pending' && '(Pending)'}
-                    </SelectItem>
-                  ))}
-                  {clients.length === 0 && (
-                    <SelectItem value="no-clients" disabled>
-                      No clients available - Invite clients first
-                    </SelectItem>
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Due Date (Required) */}
-            <div>
-              <label htmlFor="dueDate" className="block text-sm font-medium text-gray-700 mb-1">
-                Due Date <span className="text-red-500">*</span>
-              </label>
-              <Input
-                type="date"
-                id="dueDate"
-                name="dueDate"
-                value={newProject.dueDate}
-                onChange={handleInputChange}
-                required
-              />
-            </div>
-
-            {/* Priority & Status (Side-by-side) */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="priority" className="block text-sm font-medium text-gray-700 mb-1">
-                  Priority
-                </label>
-                <Select value={newProject.priority} onValueChange={handlePriorityChange}>
-                  <SelectTrigger id="priority">
-                    <SelectValue placeholder="Select priority" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="low">Low</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="high">High</SelectItem>
-                    <SelectItem value="urgent">Urgent</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div>
-                <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">
-                  Status
-                </label>
-                <Select value={newProject.status} onValueChange={handleStatusChange}>
-                  <SelectTrigger id="status">
-                    <SelectValue placeholder="Select status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="planned">Planned</SelectItem>
-                    <SelectItem value="in_progress">In Progress</SelectItem>
-                    <SelectItem value="on_hold">On Hold</SelectItem>
-                    <SelectItem value="completed">Completed</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {/* Toggle Optional Fields Button */}
-            {!showOptionalFields && (
-              <Button 
-                type="button"
-                variant="link" 
-                className="p-0 h-auto text-sm" 
-                onClick={() => setShowOptionalFields(true)}
-              >
-                + Add Budget & Description
-              </Button>
-            )}
-
-            {/* Optional Fields */}
-            {showOptionalFields && (
-              <>
-                {/* Budget (Optional) */}
+        {/* Clean Form */}
+        <div className="flex-1 overflow-y-auto">
+          <form id="newProjectForm" onSubmit={handleProjectSubmit}>
+            <div className="p-6 space-y-6">
+              {/* Essential Fields Section */}
+              <div className="space-y-4">
+                {/* Project Title */}
                 <div>
-                  <label htmlFor="budget" className="block text-sm font-medium text-gray-700 mb-1">
-                    Budget
+                  <label htmlFor="title" className="block text-xs font-medium text-gray-600 mb-1.5">
+                    PROJECT TITLE
                   </label>
                   <Input
-                    type="number"
-                    id="budget"
-                    name="budget"
-                    value={newProject.budget}
+                    type="text"
+                    id="title"
+                    name="title"
+                    value={newProject.title}
                     onChange={handleInputChange}
-                    placeholder="e.g., 5000"
-                    step="0.01"
-                    min="0"
+                    placeholder="Enter project name"
+                    className="w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    required
+                    autoFocus
                   />
                 </div>
 
-                {/* Description (Optional) */}
+                {/* Client */}
                 <div>
-                  <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
-                    Description
+                  <label htmlFor="client" className="block text-xs font-medium text-gray-600 mb-1.5">
+                    CLIENT
                   </label>
-                  <textarea
-                    id="description"
-                    name="description"
-                    value={newProject.description}
-                    onChange={handleInputChange}
-                    placeholder="Add details about the project..."
-                    rows={4}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
+                  <Select value={newProject.clientId} onValueChange={handleClientChange}>
+                    <SelectTrigger className="w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                      <SelectValue placeholder="Choose a client" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {clients.map((client) => (
+                        <SelectItem key={client.id} value={client.id}>
+                          <div className="flex items-center">
+                            <span>{client.name}</span>
+                            {client.type === 'pending' && (
+                              <span className="ml-2 text-xs text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">Pending</span>
+                            )}
+                          </div>
+                        </SelectItem>
+                      ))}
+                      {clients.length === 0 && (
+                        <SelectItem value="no-clients" disabled>
+                          No clients available
+                        </SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
                 </div>
 
-                {/* Hide Optional Fields Button */}
-                <Button 
-                  type="button"
-                  variant="link" 
-                  className="p-0 h-auto text-sm text-gray-500" 
-                  onClick={() => setShowOptionalFields(false)}
-                >
-                  - Hide optional fields
-                </Button>
-              </>
-            )}
+                {/* Timeline & Settings Grid */}
+                <div className="grid grid-cols-2 gap-4">
+                  {/* Due Date */}
+                  <div>
+                    <label htmlFor="dueDate" className="block text-xs font-medium text-gray-600 mb-1.5">
+                      DUE DATE
+                    </label>
+                    <Input
+                      type="date"
+                      id="dueDate"
+                      name="dueDate"
+                      value={newProject.dueDate}
+                      onChange={handleInputChange}
+                      className="w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                      required
+                    />
+                  </div>
+
+                  {/* Priority */}
+                  <div>
+                    <label htmlFor="priority" className="block text-xs font-medium text-gray-600 mb-1.5">
+                      PRIORITY
+                    </label>
+                    <Select value={newProject.priority} onValueChange={handlePriorityChange}>
+                      <SelectTrigger className="w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                        <SelectValue placeholder="Set priority" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="low">
+                          <div className="flex items-center">
+                            <div className="w-2 h-2 rounded-full bg-gray-400 mr-2" />
+                            Low
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="medium">
+                          <div className="flex items-center">
+                            <div className="w-2 h-2 rounded-full bg-blue-500 mr-2" />
+                            Medium
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="high">
+                          <div className="flex items-center">
+                            <div className="w-2 h-2 rounded-full bg-orange-500 mr-2" />
+                            High
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="urgent">
+                          <div className="flex items-center">
+                            <div className="w-2 h-2 rounded-full bg-red-500 mr-2" />
+                            Urgent
+                          </div>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                {/* Status */}
+                <div>
+                  <label htmlFor="status" className="block text-xs font-medium text-gray-600 mb-1.5">
+                    STATUS
+                  </label>
+                  <Select value={newProject.status} onValueChange={handleStatusChange}>
+                    <SelectTrigger className="w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                      <SelectValue placeholder="Set status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="planned">
+                        <div className="flex items-center">
+                          <div className="w-2 h-2 rounded-full bg-gray-400 mr-2" />
+                          Planned
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="in_progress">
+                        <div className="flex items-center">
+                          <div className="w-2 h-2 rounded-full bg-blue-500 mr-2" />
+                          In Progress
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="on_hold">
+                        <div className="flex items-center">
+                          <div className="w-2 h-2 rounded-full bg-yellow-500 mr-2" />
+                          On Hold
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="completed">
+                        <div className="flex items-center">
+                          <div className="w-2 h-2 rounded-full bg-green-500 mr-2" />
+                          Completed
+                        </div>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Divider */}
+              <div className="border-t border-gray-100 pt-4">
+                {/* Optional Fields Toggle */}
+                {!showOptionalFields && (
+                  <button
+                    type="button"
+                    onClick={() => setShowOptionalFields(true)}
+                    className="text-sm text-gray-500 hover:text-gray-700 transition-colors flex items-center"
+                  >
+                    <Plus className="h-3 w-3 mr-1" />
+                    Add details
+                  </button>
+                )}
+
+                {/* Optional Fields */}
+                {showOptionalFields && (
+                  <div className="space-y-4">
+                    {/* Budget */}
+                    <div>
+                      <label htmlFor="budget" className="block text-xs font-medium text-gray-600 mb-1.5">
+                        BUDGET (OPTIONAL)
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                        <Input
+                          type="number"
+                          id="budget"
+                          name="budget"
+                          value={newProject.budget}
+                          onChange={handleInputChange}
+                          placeholder="0.00"
+                          className="pl-8 w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                          step="0.01"
+                          min="0"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Description */}
+                    <div>
+                      <label htmlFor="description" className="block text-xs font-medium text-gray-600 mb-1.5">
+                        DESCRIPTION (OPTIONAL)
+                      </label>
+                      <textarea
+                        id="description"
+                        name="description"
+                        value={newProject.description}
+                        onChange={handleInputChange}
+                        placeholder="Describe the project scope, deliverables, and objectives..."
+                        rows={3}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-md focus:border-blue-500 focus:ring-1 focus:ring-blue-500 resize-none text-sm"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowOptionalFields(false)}
+                      className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+                    >
+                      Hide details
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
           </form>
         </div>
-        {/* Footer */}
-        <div className="p-4 border-t border-gray-200 bg-gray-50 absolute bottom-0 left-0 right-0 flex justify-end space-x-3">
-          <Button variant="ghost" onClick={handleClosePanel}>
+
+        {/* Minimal Footer */}
+        <div className="px-6 py-4 border-t border-gray-100 bg-gray-50/50 flex justify-end gap-3">
+          <Button 
+            variant="ghost" 
+            onClick={handleClosePanel}
+            className="text-gray-600"
+          >
             Cancel
           </Button>
           <Button
             type="submit"
             form="newProjectForm"
             disabled={!newProject.title.trim() || !newProject.clientId || !newProject.dueDate}
+            className="bg-black hover:bg-gray-800 text-white"
           >
-            <CheckIcon className="h-4 w-4 mr-2"/>
             Create Project
           </Button>
         </div>
