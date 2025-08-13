@@ -896,59 +896,51 @@ export default function TasksTablePage() {
                 </div>
               </div>
 
-              {/* Comments Section (No Tabs) */}
+              {/* Comments Section */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                  <MessageSquare className="h-4 w-4 mr-2" />
-                  Comments ({(selectedTaskComments || []).length})
-                </h5>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Comments ({(selectedTaskComments || []).length})</h5>
                 
-                {/* Existing Comments */}
-                <div className="space-y-4 mb-4">
+                {/* Comments Container */}
+                <div className="space-y-3">
                   {selectedTaskComments && selectedTaskComments.length > 0 ? (
                     selectedTaskComments.map(comment => (
-                      <div key={comment._id} className="flex items-start space-x-3 py-3 px-3 bg-gray-50 rounded-lg">
-                        <Avatar className="h-8 w-8 mt-0.5">
-                          <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(comment.userId).name)}`} alt={getTeamMember(comment.userId).name} />
-                          <AvatarFallback className="text-xs">{getTeamMember(comment.userId).name.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1">
-                          <div className="flex justify-between items-center mb-1">
-                            <span className="font-medium text-sm text-gray-800">{getTeamMember(comment.userId).name}</span>
-                            <span className="text-xs text-gray-400">{formatDate(comment.createdAt)}</span>
+                      <div key={comment._id} className="flex items-start justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                        <div className="flex items-start space-x-3 flex-1">
+                          <Avatar className="h-6 w-6">
+                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(comment.userId).name)}`} alt={getTeamMember(comment.userId).name} />
+                            <AvatarFallback className="text-xs">{getTeamMember(comment.userId).name.charAt(0)}</AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1">
+                            <div className="flex items-center space-x-2 mb-1">
+                              <span className="text-sm font-medium text-gray-900">{getTeamMember(comment.userId).name}</span>
+                              <span className="text-xs text-gray-500">{formatDate(comment.createdAt)}</span>
+                            </div>
+                            <p className="text-sm text-gray-600">{comment.content}</p>
                           </div>
-                          <p className="text-sm text-gray-600">{comment.content}</p>
                         </div>
                       </div>
                     ))
                   ) : (
-                    <div className="text-center py-6 text-gray-400">
-                      <MessageSquare className="h-8 w-8 mx-auto mb-2 text-gray-300" />
-                      <p className="text-sm">No comments yet</p>
+                    <div className="py-2 px-3 bg-gray-50 rounded-lg">
+                      <p className="text-sm text-gray-500 text-center">No comments yet</p>
                     </div>
                   )}
                 </div>
 
-                {/* Add Comment Input */}
-                <div className="border-t border-gray-200 pt-4">
-                  <div className="flex items-start space-x-3">
-                    <Avatar className="h-8 w-8 mt-1">
-                      <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(ownerId).name)}`} alt={getTeamMember(ownerId).name} />
-                      <AvatarFallback className="text-xs">{getTeamMember(ownerId).name.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 space-y-2">
-                      <Textarea
-                        placeholder="Add a comment..."
-                        className="w-full text-sm"
-                        rows={2}
-                        value={newComment}
-                        onChange={(e) => setNewComment(e.target.value)}
-                      />
-                      <div className="flex justify-end">
-                        <Button size="sm" onClick={handleAddComment} disabled={!newComment.trim()}>
-                          Comment
-                        </Button>
-                      </div>
+                {/* Add Comment */}
+                <div className="mt-4">
+                  <div className="space-y-3">
+                    <Textarea
+                      placeholder="Add a comment..."
+                      className="w-full text-sm"
+                      rows={3}
+                      value={newComment}
+                      onChange={(e) => setNewComment(e.target.value)}
+                    />
+                    <div className="flex justify-end">
+                      <Button size="sm" onClick={handleAddComment} disabled={!newComment.trim()}>
+                        Add Comment
+                      </Button>
                     </div>
                   </div>
                 </div>
