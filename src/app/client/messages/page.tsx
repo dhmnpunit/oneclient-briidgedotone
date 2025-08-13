@@ -89,8 +89,15 @@ export default function MessagesPage() {
       ? { conversationId: activeConversation.id as Id<"conversations"> } 
       : "skip"
   ) || [];
+  
+  // Debug logging for messages
+  React.useEffect(() => {
+    if (activeConversation) {
+      console.log('Active conversation:', activeConversation.id, 'Messages loaded:', activeMessages.length);
+    }
+  }, [activeConversation?.id, activeMessages.length]);
 
-  // Create conversations from team members (no state, just computed)
+  // Create conversations from team members and merge with real conversations
   const conversations = React.useMemo(() => {
     if (!clientProjects || clientProjects.length === 0) {
       console.log('Client messages: No projects found');
@@ -98,6 +105,7 @@ export default function MessagesPage() {
     }
 
     console.log('Client messages: Found projects:', clientProjects.length);
+    console.log('Client messages: Real conversations:', realConversations.length);
 
     // Extract unique team members from all client projects
     const teamMembers = new Map();
@@ -110,23 +118,49 @@ export default function MessagesPage() {
 
     console.log('Client messages: Unique team members found:', teamMembers.size);
 
-    // Convert to conversations format
-    const result = Array.from(teamMembers.values()).map(member => ({
-      id: `team-${member.id}`,
-      contactId: member.id,
-      contactName: member.name,
-      contactType: 'team' as const,
-      avatarSrc: getTeamMemberAvatar(member.name),
-      lastMessage: 'Click to start conversation',
-      timestamp: new Date().toISOString(),
-      unreadCount: 0,
-      isActive: false,
-      messages: []
-    }));
+    // Create conversations from team members
+    const result: Conversation[] = [];
+    
+    teamMembers.forEach(member => {
+      // Check if we already have a real conversation with this team member
+      const existingConversation = realConversations.find(conv => 
+        conv.participants.includes(member.id)
+      );
+      
+      if (existingConversation) {
+        // Use the real conversation
+        result.push({
+          id: existingConversation._id,
+          contactId: member.id,
+          contactName: member.name,
+          contactType: 'team' as const,
+          avatarSrc: getTeamMemberAvatar(member.name),
+          lastMessage: existingConversation.lastMessage || 'No messages yet',
+          timestamp: new Date(existingConversation.lastMessageAt || existingConversation.createdAt).toISOString(),
+          unreadCount: existingConversation.unreadCount || 0,
+          isActive: false,
+          messages: []
+        });
+      } else {
+        // Create virtual conversation for team member
+        result.push({
+          id: `team-${member.id}`,
+          contactId: member.id,
+          contactName: member.name,
+          contactType: 'team' as const,
+          avatarSrc: getTeamMemberAvatar(member.name),
+          lastMessage: 'Click to start conversation',
+          timestamp: new Date().toISOString(),
+          unreadCount: 0,
+          isActive: false,
+          messages: []
+        });
+      }
+    });
 
     console.log('Client messages: Final conversations:', result.length);
-    return result;
-  }, [clientProjects]);
+    return result.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  }, [clientProjects, realConversations]);
 
   // Format timestamp
   const formatTimestamp = (timestamp: string) => {
@@ -321,7 +355,7 @@ export default function MessagesPage() {
             
             {/* Message List */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {activeConversation.messages.length === 0 ? (
+              {(!activeMessages || activeMessages.length === 0) ? (
                 <div className="flex items-center justify-center h-full">
                   <div className="text-center text-gray-500">
                     <MessageSquare className="h-12 w-12 mx-auto mb-4 text-gray-300" />
@@ -330,11 +364,11 @@ export default function MessagesPage() {
                   </div>
                 </div>
               ) : (
-                activeConversation.messages.map(msg => (
-                <div key={msg.id} className={cn("flex", msg.isOwn ? "justify-end" : "justify-start")}>
+                activeMessages.map((msg) => (
+                <div key={msg._id} className={cn("flex", (msg.senderId === user?.id) ? "justify-end" : "justify-start")}>
                   <div className={cn(
                       "max-w-xs lg:max-w-md px-3 py-2 rounded-lg", 
-                      msg.isOwn ? "bg-primary text-primary-foreground" : "bg-white border"
+                      (msg.senderId === user?.id) ? "bg-primary text-primary-foreground" : "bg-white border"
                   )}>
                      {msg.attachments?.map((att, index) => (
                         <div key={index} className="mb-1">
@@ -353,10 +387,10 @@ export default function MessagesPage() {
                     <p className="text-sm">{msg.content}</p>
                     <div className={cn(
                         "text-xs mt-1 flex items-center",
-                        msg.isOwn ? "text-primary-foreground/70 justify-end" : "text-gray-500 justify-start"
+                        (msg.senderId === user?.id) ? "text-primary-foreground/70 justify-end" : "text-gray-500 justify-start"
                     )}>
-                      <span>{formatTimestamp(msg.timestamp)}</span>
-                      {msg.isOwn && msg.readStatus && <span className="ml-1">{getReadStatusIcon(msg.readStatus)}</span>}
+                      <span>{formatTimestamp(new Date(msg.timestamp).toISOString())}</span>
+                      {(msg.senderId === user?.id) && msg.readStatus && <span className="ml-1">{getReadStatusIcon(msg.readStatus)}</span>}
                     </div>
                   </div>
                 </div>
