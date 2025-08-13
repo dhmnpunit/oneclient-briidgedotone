@@ -89,7 +89,7 @@ export default function ClientBillingPage() {
         console.log('Processing invoice:', invoice); // Debug log
         return {
           id: invoice._id || 'unknown',
-          number: invoice.invoiceNumber || invoice.invoiceId || `INV-${invoice._id?.slice(-6)}` || 'N/A',
+          number: invoice.number || `INV-${invoice._id?.slice(-6)}` || 'N/A',
           issueDate: invoice.issueDate ? 
             new Date(invoice.issueDate).toLocaleDateString() : 'N/A',
           dueDate: invoice.dueDate ? 
