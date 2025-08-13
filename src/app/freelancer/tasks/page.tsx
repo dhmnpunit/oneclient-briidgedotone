@@ -11,14 +11,11 @@ import {
   MoreHorizontal,
   User,
   AlertCircle,
-  ListChecks,
   Filter as FilterIcon,
   X,
   Clock,
   MessageSquare,
-  Paperclip,
   History,
-  Download,
   Calendar,
   Info,
 } from "lucide-react";
@@ -48,7 +45,6 @@ import { Calendar as CalendarLucideIcon, ChevronsUpDown, Check as CheckIcon } fr
 import { Calendar as ShadCalendar } from "@/components/ui/calendar";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
 import { format } from "date-fns";
-import { Checkbox } from "@/components/ui/checkbox";
 
 // Define types
 interface Subtask {
@@ -192,7 +188,6 @@ export default function FreelancerTasksPage() {
   const [newComment, setNewComment] = useState("");
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState("");
-  const [newSubtaskText, setNewSubtaskText] = useState("");
 
   // State for Add Task Slider
   const [isAddTaskPanelOpen, setIsAddTaskPanelOpen] = useState(false);
@@ -380,7 +375,6 @@ export default function FreelancerTasksPage() {
     setTaskDetailPanelOpen(true);
     setIsEditingTitle(false);
     setEditedTitle(task.title);
-    setNewSubtaskText("");
   };
 
   // Add comment handler (placeholder)
@@ -428,37 +422,6 @@ export default function FreelancerTasksPage() {
     }
   };
 
-  const handleToggleSubtask = (subtaskId: string) => {
-    if (!selectedTask) return;
-    const updatedSubtasks = selectedTask.subtasks?.map(st =>
-      st.id === subtaskId ? { ...st, isCompleted: !st.isCompleted } : st
-    ) || [];
-
-    // TODO: Update subtasks via API
-    console.log('Update subtasks:', selectedTask._id, updatedSubtasks);
-    setSelectedTask(prev => prev ? { ...prev, subtasks: updatedSubtasks } : null);
-  };
-
-  const handleAddSubtask = () => {
-    if (!selectedTask || !newSubtaskText.trim()) return;
-    const newSubtask: Subtask = {
-      id: `sub-${Date.now()}`,
-      text: newSubtaskText.trim(),
-      isCompleted: false,
-    };
-    const updatedSubtasks = [...(selectedTask.subtasks || []), newSubtask];
-
-    // TODO: Update subtasks via API
-    console.log('Update subtasks:', selectedTask._id, updatedSubtasks);
-    setSelectedTask(prev => prev ? { ...prev, subtasks: updatedSubtasks } : null);
-    setNewSubtaskText("");
-  };
-
-  const handleSubtaskInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') {
-      handleAddSubtask();
-    }
-  };
 
   // Add Task Handlers
   const resetAddTaskForm = () => {
@@ -588,7 +551,7 @@ export default function FreelancerTasksPage() {
         <Tabs defaultValue="all" value={activeTab} onValueChange={(value) => setActiveTab(value as 'all' | 'overdue')} variant="folder" className="w-auto">
           <TabsList>
             <TabsTrigger value="all" className="flex-1 flex items-center gap-2">
-              <ListChecks className="h-4 w-4" />
+              <CheckCircle className="h-4 w-4" />
               All Tasks
             </TabsTrigger>
             <TabsTrigger value="overdue" className="flex-1 flex items-center gap-2">
@@ -863,21 +826,12 @@ export default function FreelancerTasksPage() {
             {/* Scrollable Content with Tabs */} 
             <div className="flex-1 overflow-y-auto p-6 space-y-6 pb-20">
               <Tabs defaultValue="details" variant="folder" className="w-full">
-                <TabsList className="w-full mb-4 grid grid-cols-5">
+                <TabsList className="w-full mb-4 grid grid-cols-2">
                   <TabsTrigger value="details" className="flex items-center gap-2">
                     <Info className="h-4 w-4" /> Details
                   </TabsTrigger>
-                  <TabsTrigger value="checklist" className="flex items-center gap-2">
-                    <ListChecks className="h-4 w-4" /> Checklist ({selectedTask.subtasks?.filter(st => st.isCompleted).length || 0}/{selectedTask.subtasks?.length || 0})
-                  </TabsTrigger>
-                  <TabsTrigger value="activity" className="flex items-center gap-2">
-                    <History className="h-4 w-4" /> Activity
-                  </TabsTrigger>
                   <TabsTrigger value="comments" className="flex items-center gap-2">
                     <MessageSquare className="h-4 w-4" /> Comments
-                  </TabsTrigger>
-                  <TabsTrigger value="attachments" className="flex items-center gap-2">
-                    <Paperclip className="h-4 w-4" /> Attachments
                   </TabsTrigger>
                 </TabsList>
 
@@ -949,75 +903,6 @@ export default function FreelancerTasksPage() {
 
                 </TabsContent>
 
-                {/* Tab Content: Checklist */}
-                <TabsContent value="checklist" className="mt-0">
-                  <div className="bg-white rounded-lg p-4 border border-gray-200 space-y-4">
-                    <h4 className="text-sm font-medium text-gray-700 flex items-center">
-                      <ListChecks className="h-4 w-4 mr-2 opacity-60"/>Sub-tasks
-                    </h4>
-                    {/* Subtask List */}
-                    <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-2">
-                       {(selectedTask.subtasks && selectedTask.subtasks.length > 0) ? (
-                          selectedTask.subtasks.map(subtask => (
-                             <div key={subtask.id} className="flex items-center space-x-3 group">
-                                <Checkbox
-                                   id={`subtask-${subtask.id}`}
-                                   checked={subtask.isCompleted}
-                                   onCheckedChange={() => handleToggleSubtask(subtask.id)}
-                                   aria-label={`Mark ${subtask.text} as ${subtask.isCompleted ? 'incomplete' : 'complete'}`}
-                                />
-                                <label
-                                  htmlFor={`subtask-${subtask.id}`}
-                                  className={`flex-grow text-sm cursor-pointer ${subtask.isCompleted ? 'line-through text-gray-500' : 'text-gray-800'}`}
-                                >
-                                  {subtask.text}
-                                </label>
-              </div>
-                          ))
-                       ) : (
-                         <p className="text-sm text-gray-400 text-center py-4">No sub-tasks added yet.</p>
-                       )}
-                </div>
-                    {/* Add Subtask Input */}
-                    <div className="flex items-center space-x-2 pt-2 border-t border-gray-100">
-                      <Input
-                        placeholder="Add a new sub-task..."
-                        className="flex-grow h-9 text-sm"
-                        value={newSubtaskText}
-                        onChange={(e) => setNewSubtaskText(e.target.value)}
-                        onKeyDown={handleSubtaskInputKeyDown}
-                      />
-                      <Button size="sm" onClick={handleAddSubtask} disabled={!newSubtaskText.trim()}>
-                        <Plus className="h-4 w-4 mr-1"/> Add
-                      </Button>
-              </div>
-            </div>
-                </TabsContent>
-
-                {/* Tab Content: Activity */} 
-                <TabsContent value="activity" className="mt-0">
-                  <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                      <History className="h-4 w-4 mr-2 opacity-60"/>Activity Log
-                    </h4>
-                    {selectedTask.activities && selectedTask.activities.length > 0 ? (
-                      <ul className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
-                        {selectedTask.activities.map((activity, index) => (
-                          <li key={index} className="flex items-start space-x-3">
-                            <Avatar className="h-6 w-6 mt-0.5"> 
-                               <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getUserInfo(activity.userId).name)}`} alt={getUserInfo(activity.userId).name} />
-                               <AvatarFallback className="text-xs">{getUserInfo(activity.userId).name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <div><p className="text-sm text-gray-600"><span className="font-medium text-gray-800">{getUserInfo(activity.userId).name}</span> {activity.text}</p><p className="text-xs text-gray-400 mt-0.5">{formatRelativeTime(activity.timestamp)}</p></div>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-sm text-gray-400 text-center py-4">No activity yet.</p>
-                    )}
-                </div>
-                </TabsContent>
-
                 {/* Tab Content: Comments */}
                 <TabsContent value="comments" className="mt-0">
                   <div className="bg-white rounded-lg border border-gray-200">
@@ -1072,39 +957,6 @@ export default function FreelancerTasksPage() {
                   </div>
                 </TabsContent>
 
-                {/* Tab Content: Attachments */} 
-                <TabsContent value="attachments" className="mt-0">
-                  <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <div className="flex justify-between items-center mb-3">
-                        <h4 className="text-sm font-medium text-gray-700 flex items-center">
-                            <Paperclip className="h-4 w-4 mr-2 opacity-60"/>Attachments
-                        </h4>
-                        <Button variant="outline" size="sm">
-                            <Plus className="h-4 w-4 mr-1"/> Add File
-                         </Button>
-                      </div>
-                      {selectedTask.attachments && selectedTask.attachments.length > 0 ? (
-                        <ul className="space-y-2 max-h-[60vh] overflow-y-auto pr-2">
-                            {selectedTask.attachments.map(file => (
-                            <li key={file.id} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
-                                <div className="flex items-center space-x-3">
-                                <FolderIcon className="h-5 w-5 text-gray-400 flex-shrink-0" /> 
-              <div>
-                                    <a href={file.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-blue-600 hover:underline">{file.name}</a>
-                                    <p className="text-xs text-gray-500">{file.type}</p>
-                </div>
-                </div>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-gray-600" onClick={() => alert('Download triggered')}> 
-                                   <Download className="h-4 w-4"/>
-                                </Button>
-                            </li>
-                            ))}
-                        </ul>
-                     ) : (
-                         <p className="text-sm text-gray-400 text-center py-4">No attachments yet.</p>
-                     )}
-                  </div>
-                </TabsContent>
               </Tabs>
             </div>
             
