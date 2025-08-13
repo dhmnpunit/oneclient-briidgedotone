@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { useUser } from '@clerk/nextjs';
+import { AddProjectForm } from '@/components/projects/AddProjectForm';
 
 // Define types
 interface Project {
@@ -143,11 +144,14 @@ export default function FreelancerProjectsPage() {
   const [projectDetailPanelOpen, setProjectDetailPanelOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [showOptionalFields, setShowOptionalFields] = useState(false);
   const [newProject, setNewProject] = useState({
     title: "",
-    client: "",
+    clientId: "",
     status: "planned" as const,
+    priority: "medium" as const,
     dueDate: "",
+    budget: "",
     description: "",
     startDate: new Date().toISOString().split('T')[0]
   });
@@ -168,6 +172,7 @@ export default function FreelancerProjectsPage() {
 
   const handleClosePanel = () => {
     setSlidePanelOpen(false);
+    setShowOptionalFields(false);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -186,6 +191,10 @@ export default function FreelancerProjectsPage() {
     setNewProject(prev => ({ ...prev, client: clientId }));
   };
 
+  const handlePriorityChange = (priority: string) => {
+    setNewProject(prev => ({ ...prev, priority }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -201,7 +210,7 @@ export default function FreelancerProjectsPage() {
       return;
     }
 
-    if (!newProject.client) {
+    if (!newProject.clientId) {
       console.error("Please select a client");
       return;
     }
@@ -211,7 +220,7 @@ export default function FreelancerProjectsPage() {
       await createProject({
         title: newProject.title.trim(),
         description: newProject.description || undefined,
-        clientId: newProject.client,
+        clientId: newProject.clientId,
         ownerId: user.id,
         status: newProject.status,
         dueDate: newProject.dueDate ? new Date(newProject.dueDate).getTime() : undefined,
@@ -220,13 +229,16 @@ export default function FreelancerProjectsPage() {
       // Reset form and close panel on success
       setNewProject({
         title: "",
-        client: "",
+        clientId: "",
         status: "planned",
+        priority: "medium",
         dueDate: "",
+        budget: "",
         description: "",
         startDate: new Date().toISOString().split('T')[0]
       });
       setSlidePanelOpen(false);
+      setShowOptionalFields(false);
       
     } catch (error) {
       console.error("Failed to create project:", error);
@@ -371,214 +383,20 @@ export default function FreelancerProjectsPage() {
         </table>
       </div>
 
-      {/* Add Project Slide Panel */}
-      <div 
-        className={`fixed top-0 right-0 w-full md:w-[550px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
-          slidePanelOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
-        <div className="h-full flex flex-col">
-          {/* Fixed Header */}
-          <div className="px-6 py-6 border-b border-gray-200 bg-gradient-to-r from-indigo-50 via-blue-50 to-indigo-100">
-            {/* Close overlay when clicking outside on mobile */}
-            <button 
-              onClick={handleClosePanel} 
-              className="absolute top-4 left-4 md:hidden text-gray-500 hover:text-gray-700"
-            >
-              <X className="h-6 w-6" />
-            </button>
-            
-            <div className="flex flex-col gap-4">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="text-xl font-bold text-gray-900">Create New Project</h3>
-                  <p className="text-sm text-gray-500 mt-1">Add details about your new project</p>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100"
-                    onClick={handleClosePanel}>
-                    <X className="h-5 w-5" />
-                  </Button>
-                </div>
-              </div>
-              
-              {newProject.client && (
-                <div className="flex items-center mt-1 mb-2">
-                  <div className="flex items-center">
-                    <Avatar className="h-9 w-9 mr-2 border border-gray-200 bg-white">
-                      <AvatarImage src={getClientAvatar(newProject.client)} alt={newProject.client} />
-                      <AvatarFallback className="bg-blue-100 text-blue-600">
-                        <Building className="h-4 w-4" />
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="text-sm font-medium text-gray-700">{newProject.client}</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-          
-          {/* Scrollable Content */}
-          <div className="flex-1 overflow-y-auto p-6 pb-24">
-            <form id="newProjectForm" onSubmit={handleSubmit} className="space-y-8">
-              {/* Project Information */}
-              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
-                  <h4 className="text-sm font-semibold text-gray-700 flex items-center">
-                    <Briefcase className="h-4 w-4 mr-2 text-gray-500" />
-                    Project Information
-                  </h4>
-                </div>
-                
-                <div className="p-4 divide-y divide-gray-100">
-                  <div className="py-3 flex items-center">
-                    <Label htmlFor="title" className="w-1/3 text-sm text-gray-500">
-                      Project Name
-                    </Label>
-                    <div className="w-2/3">
-                      <Input
-                        type="text"
-                        id="title"
-                        name="title"
-                        value={newProject.title}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                        required
-                      />
-                    </div>
-                  </div>
-                  
-                  <div className="py-3 flex items-center">
-                    <Label htmlFor="client" className="w-1/3 text-sm text-gray-500">
-                      Client
-                    </Label>
-                    <div className="w-2/3">
-                      <Select value={newProject.client} onValueChange={handleClientChange}>
-                        <SelectTrigger className="w-full border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium">
-                          <SelectValue placeholder="Select client" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {clients.map((client) => (
-                            <SelectItem key={client.id} value={client.id}>
-                              {client.name} {client.type === 'pending' && '(Pending)'}
-                            </SelectItem>
-                          ))}
-                          {clients.length === 0 && (
-                            <SelectItem value="no-clients" disabled>
-                              No clients available
-                            </SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className="py-3 flex items-center">
-                    <Label htmlFor="status" className="w-1/3 text-sm text-gray-500">
-                      Status
-                    </Label>
-                    <div className="w-2/3">
-                      <Select value={newProject.status} onValueChange={handleStatusChange}>
-                        <SelectTrigger className="w-full border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium">
-                          <SelectValue placeholder="Select status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="planned">Planned</SelectItem>
-                          <SelectItem value="in_progress">In Progress</SelectItem>
-                          <SelectItem value="on_hold">On Hold</SelectItem>
-                          <SelectItem value="completed">Completed</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className="py-3 flex items-start">
-                    <Label htmlFor="description" className="w-1/3 text-sm text-gray-500 pt-2">
-                      Description
-                    </Label>
-                    <div className="w-2/3">
-                      <textarea
-                        id="description"
-                        name="description"
-                        value={newProject.description}
-                        onChange={handleInputChange}
-                        rows={3}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Project Timeline */}
-              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
-                  <h4 className="text-sm font-semibold text-gray-700 flex items-center">
-                    <Calendar className="h-4 w-4 mr-2 text-gray-500" />
-                    Project Timeline
-                  </h4>
-                </div>
-                
-                <div className="p-4 divide-y divide-gray-100">
-                  <div className="py-3 flex items-center">
-                    <Label htmlFor="startDate" className="w-1/3 text-sm text-gray-500">
-                      Start Date
-                    </Label>
-                    <div className="w-2/3">
-                      <Input
-                        type="date"
-                        id="startDate"
-                        name="startDate"
-                        value={newProject.startDate}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="py-3 flex items-center">
-                    <Label htmlFor="dueDate" className="w-1/3 text-sm text-gray-500">
-                      Due Date
-                    </Label>
-                    <div className="w-2/3">
-                      <Input
-                        type="date"
-                        id="dueDate"
-                        name="dueDate"
-                        value={newProject.dueDate}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                        required
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </form>
-          </div>
-          
-          {/* Fixed Footer */}
-          <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-4 flex gap-4">
-            <Button 
-              variant="outline" 
-              className="flex-1 h-10 space-x-2"
-              onClick={handleClosePanel}
-            >
-              <X className="h-4 w-4" />
-              <span>Cancel</span>
-            </Button>
-            <Button 
-              type="submit"
-              form="newProjectForm"
-              disabled={isCreating}
-              className="flex-1 bg-primary hover:bg-primary/90 text-white h-10 space-x-2 disabled:opacity-50"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{isCreating ? "Creating..." : "Create Project"}</span>
-            </Button>
-          </div>
-        </div>
-      </div>
+      {/* Add Project Form Component */}
+      <AddProjectForm
+        isOpen={slidePanelOpen}
+        onClose={handleClosePanel}
+        newProject={newProject}
+        onInputChange={handleInputChange}
+        onClientChange={handleClientChange}
+        onStatusChange={handleStatusChange}
+        onPriorityChange={handlePriorityChange}
+        onSubmit={handleSubmit}
+        clients={clients}
+        isSubmitting={isCreating}
+        showBudgetField={false}
+      />
 
       {/* Project Details Slide Panel */}
       <div 
