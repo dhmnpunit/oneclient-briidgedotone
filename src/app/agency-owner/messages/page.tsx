@@ -432,7 +432,7 @@ export default function MessagesPage() {
                       <div className="text-xs text-gray-400">
                         {conversation.contactType === 'team' 
                           ? `Team • ${participantUsers.find(u => u?.clerkId === conversation.contactId)?.businessRole || 'Member'}`
-                          : `Client • ${participantUsers.find(u => u?.clerkId === conversation.contactId)?.agencyId || 'Company'}`
+                          : 'Client'
                         }
                       </div>
                     </div>
@@ -481,7 +481,7 @@ export default function MessagesPage() {
                   <div className="text-xs text-gray-500">
                     {activeConversation.contactType === 'team' 
                       ? `${participantUsers.find(u => u?.clerkId === activeConversation.contactId)?.businessRole || 'Team Member'}`
-                      : `${participantUsers.find(u => u?.clerkId === activeConversation.contactId)?.agencyId || 'Company'}`
+                      : 'Client'
                     }
                   </div>
                 </div>

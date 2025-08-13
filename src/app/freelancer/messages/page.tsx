@@ -410,7 +410,7 @@ export default function FreelancerMessagesPage() {
                         )}
                       </div>
                       <div className="text-xs text-gray-400">
-                        Client • {participantUsers.find(u => u?.clerkId === conversation.contactId)?.agencyId || 'Company'}
+                        Client
                       </div>
                     </div>
                   </div>
@@ -440,7 +440,7 @@ export default function FreelancerMessagesPage() {
                     <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200 font-normal">Client</Badge>
                   </div>
                   <div className="text-xs text-gray-500">
-                    {participantUsers.find(u => u?.clerkId === activeConversation.contactId)?.agencyId || 'Company'}
+                    Client
                   </div>
                 </div>
               </div>
