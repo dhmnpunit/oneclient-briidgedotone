@@ -7,6 +7,7 @@ import { X, Calendar, Users as UsersIcon, CheckCircle, Clock, Info, ListTodo, Bu
 import { PencilSquareIcon, ShareIcon, EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import BoringAvatar from "boring-avatars";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
@@ -562,9 +563,7 @@ export const ProjectDetailPanel = ({
                         className="flex-shrink-0"
                       >
                         {task.status === 'completed' ? (
-                          <div className="h-4 w-4 rounded bg-green-500 flex items-center justify-center">
-                            <CheckCircle className="h-3 w-3 text-white" />
-                          </div>
+                          <div className="h-4 w-4 rounded bg-black"></div>
                         ) : (
                           <div className="h-4 w-4 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"></div>
                         )}
@@ -579,14 +578,28 @@ export const ProjectDetailPanel = ({
                         }`}>
                           {task.title}
                         </p>
-                        {task.assignedTo && (
-                          <p className="text-xs text-gray-500 mt-1">
-                            Assigned to {getAssignedMemberName(task.assignedTo)}
-                          </p>
-                        )}
                       </div>
 
-                      {/* Simple Action Buttons - Hidden by default, show on hover */}
+                      {/* Assigned Member Avatar - Always visible */}
+                      {task.assignedTo ? (
+                        <div className="flex items-center gap-2">
+                          <div className="h-6 w-6 rounded-full overflow-hidden">
+                            <BoringAvatar 
+                              name={getAssignedMemberName(task.assignedTo)}
+                              variant="beam"
+                              colors={["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"]}
+                              size={24}
+                            />
+                          </div>
+                          <span className="text-xs text-gray-600 hidden sm:block">
+                            {getAssignedMemberName(task.assignedTo)}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-400 hidden sm:block">Unassigned</span>
+                      )}
+
+                      {/* Simple Action Button - Hidden by default, show on hover */}
                       <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                         {/* Assignment */}
                         <Select 
@@ -603,27 +616,6 @@ export const ProjectDetailPanel = ({
                                 {member.name || member.email?.split('@')[0]}
                               </SelectItem>
                             ))}
-                          </SelectContent>
-                        </Select>
-
-                        {/* Status */}
-                        <Select 
-                          value={task.status} 
-                          onValueChange={(value) => handleTaskStatusChange(task._id, value)}
-                        >
-                          <SelectTrigger className="w-7 h-7 border-0 bg-transparent hover:bg-gray-100">
-                            <div className={`h-2 w-2 rounded-full ${
-                              task.status === 'completed' ? 'bg-green-500' :
-                              task.status === 'in_progress' ? 'bg-blue-500' :
-                              task.status === 'blocked' ? 'bg-red-500' :
-                              'bg-gray-300'
-                            }`}></div>
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="todo">To Do</SelectItem>
-                            <SelectItem value="in_progress">In Progress</SelectItem>
-                            <SelectItem value="completed">Completed</SelectItem>
-                            <SelectItem value="blocked">Blocked</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
