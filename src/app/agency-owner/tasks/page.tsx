@@ -11,14 +11,11 @@ import {
   MoreHorizontal,
   User,
   AlertCircle,
-  ListChecks,
   Filter as FilterIcon,
   X,
   Clock,
   MessageSquare,
-  Paperclip,
   History,
-  Download,
   Calendar,
   Info,
 } from "lucide-react";
@@ -41,7 +38,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -171,15 +167,9 @@ export default function TasksTablePage() {
   // Mutation for creating tasks
   const createTaskMutation = useMutation(api.tasks.createTask);
   
-  // Subtask mutations
-  const createSubtaskMutation = useMutation(api.taskSubtasks.createSubtask);
-  const toggleSubtaskMutation = useMutation(api.taskSubtasks.toggleSubtask);
-  // const deleteSubtaskMutation = useMutation(api.taskSubtasks.deleteSubtask);
   
-  // Comment mutations - Commented out as unused
-  // const createCommentMutation = useMutation(api.taskComments.createComment);
-  // const updateCommentMutation = useMutation(api.taskComments.updateComment);
-  // const deleteCommentMutation = useMutation(api.taskComments.deleteComment);
+  // Comment mutations
+  const createCommentMutation = useMutation(api.taskComments.createComment);
   
   // Use real data or empty arrays
   const tasks = tasksFromDb || [];
@@ -197,11 +187,6 @@ export default function TasksTablePage() {
   const [taskDetailPanelOpen, setTaskDetailPanelOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   
-  // Query subtasks for selected task (must be after selectedTask state)
-  const selectedTaskSubtasks = useQuery(
-    api.taskSubtasks.getSubtasksByTask,
-    selectedTask && selectedTask._id ? { taskId: selectedTask._id } : "skip"
-  );
   
   // Query comments for selected task
   const selectedTaskComments = useQuery(
@@ -212,7 +197,6 @@ export default function TasksTablePage() {
   const [newComment, setNewComment] = useState("");
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState("");
-  const [newSubtaskText, setNewSubtaskText] = useState("");
   // Tasks are now managed by Convex real-time queries
   // const [tasksData, setTasksData] = useState<Task[]>(tasks);
 
@@ -448,7 +432,6 @@ export default function TasksTablePage() {
     setTaskDetailPanelOpen(true);
     setIsEditingTitle(false);
     setEditedTitle(task.title);
-    setNewSubtaskText("");
   };
 
   // Add comment handler
@@ -500,39 +483,6 @@ export default function TasksTablePage() {
     }
   };
 
-  const handleToggleSubtask = async (subtaskId: string) => {
-    if (!selectedTask) return;
-    
-    try {
-      await toggleSubtaskMutation({ subtaskId });
-      // No need to update local state - Convex will update in real-time
-    } catch (error) {
-      console.error("Failed to toggle subtask:", error);
-      alert("Failed to update subtask. Please try again.");
-    }
-  };
-
-  const handleAddSubtask = async () => {
-    if (!selectedTask || !newSubtaskText.trim()) return;
-    
-    try {
-      await createSubtaskMutation({
-        taskId: selectedTask._id,
-        title: newSubtaskText.trim(),
-      });
-      setNewSubtaskText("");
-      // No need to update local state - Convex will update in real-time
-    } catch (error) {
-      console.error("Failed to create subtask:", error);
-      alert("Failed to create subtask. Please try again.");
-    }
-  };
-
-  const handleSubtaskInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') {
-      handleAddSubtask();
-    }
-  };
 
   // Add Task Handlers
   const resetAddTaskForm = () => {
@@ -643,7 +593,7 @@ export default function TasksTablePage() {
         <Tabs defaultValue="all" value={activeTab} onValueChange={(value) => setActiveTab(value as 'all' | 'my-tasks' | 'overdue')} variant="folder" className="w-auto">
           <TabsList>
             <TabsTrigger value="all" className="flex-1 flex items-center gap-2">
-              <ListChecks className="h-4 w-4" />
+              <CheckCircle className="h-4 w-4" />
               All Tasks
             </TabsTrigger>
             <TabsTrigger value="my-tasks" className="flex-1 flex items-center gap-2">
@@ -926,18 +876,12 @@ export default function TasksTablePage() {
             {/* Scrollable Content with Tabs */} 
             <div className="flex-1 overflow-y-auto p-6 space-y-6 pb-20">
               <Tabs defaultValue="details" variant="folder" className="w-full">
-                <TabsList className="w-full mb-4 grid grid-cols-4">
+                <TabsList className="w-full mb-4 grid grid-cols-2">
                   <TabsTrigger value="details" className="flex items-center gap-2">
                     <Info className="h-4 w-4" /> Details
                   </TabsTrigger>
-                  <TabsTrigger value="checklist" className="flex items-center gap-2">
-                    <ListChecks className="h-4 w-4" /> Checklist ({(selectedTaskSubtasks || []).filter(st => st.completed).length || 0}/{(selectedTaskSubtasks || []).length || 0})
-                  </TabsTrigger>
                   <TabsTrigger value="comments" className="flex items-center gap-2">
                     <MessageSquare className="h-4 w-4" /> Comments ({(selectedTaskComments || []).length})
-                  </TabsTrigger>
-                  <TabsTrigger value="attachments" className="flex items-center gap-2">
-                    <Paperclip className="h-4 w-4" /> Attachments
                   </TabsTrigger>
                 </TabsList>
 
@@ -1009,51 +953,6 @@ export default function TasksTablePage() {
 
                 </TabsContent>
 
-                {/* Tab Content: Checklist */} 
-                <TabsContent value="checklist" className="mt-0">
-                  <div className="bg-white rounded-lg p-4 border border-gray-200 space-y-4">
-                    <h4 className="text-sm font-medium text-gray-700 flex items-center">
-                      <ListChecks className="h-4 w-4 mr-2 opacity-60"/>Sub-tasks
-                    </h4>
-                    {/* Subtask List */}
-                    <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-2">
-                       {(selectedTaskSubtasks && selectedTaskSubtasks.length > 0) ? (
-                          selectedTaskSubtasks.map(subtask => (
-                             <div key={subtask._id} className="flex items-center space-x-3 group">
-                                <Checkbox
-                                   id={`subtask-${subtask._id}`}
-                                   checked={subtask.completed}
-                                   onCheckedChange={() => handleToggleSubtask(subtask._id)}
-                                   aria-label={`Mark ${subtask.title} as ${subtask.completed ? 'incomplete' : 'complete'}`}
-                                />
-                                <label
-                                  htmlFor={`subtask-${subtask._id}`}
-                                  className={`flex-grow text-sm cursor-pointer ${subtask.completed ? 'line-through text-gray-500' : 'text-gray-800'}`}
-                                >
-                                  {subtask.title}
-                                </label>
-                             </div>
-                          ))
-                       ) : (
-                         <p className="text-sm text-gray-400 text-center py-4">No sub-tasks added yet.</p>
-                       )}
-                    </div>
-                    {/* Add Subtask Input */}
-                    <div className="flex items-center space-x-2 pt-2 border-t border-gray-100">
-                      <Input
-                        placeholder="Add a new sub-task..."
-                        className="flex-grow h-9 text-sm"
-                        value={newSubtaskText}
-                        onChange={(e) => setNewSubtaskText(e.target.value)}
-                        onKeyDown={handleSubtaskInputKeyDown}
-                      />
-                      <Button size="sm" onClick={handleAddSubtask} disabled={!newSubtaskText.trim()}>
-                        <Plus className="h-4 w-4 mr-1"/> Add
-                      </Button>
-                    </div>
-                  </div>
-                </TabsContent>
-
                 {/* Tab Content: Comments */} 
                 <TabsContent value="comments" className="mt-0">
                   <div className="bg-white rounded-lg border border-gray-200">
@@ -1108,39 +1007,6 @@ export default function TasksTablePage() {
                   </div>
                 </TabsContent>
 
-                {/* Tab Content: Attachments */} 
-                <TabsContent value="attachments" className="mt-0">
-                  <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <div className="flex justify-between items-center mb-3">
-                        <h4 className="text-sm font-medium text-gray-700 flex items-center">
-                            <Paperclip className="h-4 w-4 mr-2 opacity-60"/>Attachments
-                        </h4>
-                        <Button variant="outline" size="sm">
-                            <Plus className="h-4 w-4 mr-1"/> Add File
-                         </Button>
-                      </div>
-                      {selectedTask.attachments && selectedTask.attachments.length > 0 ? (
-                        <ul className="space-y-2 max-h-[60vh] overflow-y-auto pr-2">
-                            {selectedTask.attachments.map(file => (
-                            <li key={file.id} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
-                                <div className="flex items-center space-x-3">
-                                <FolderIcon className="h-5 w-5 text-gray-400 flex-shrink-0" /> 
-                                <div>
-                                    <a href={file.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-blue-600 hover:underline">{file.name}</a>
-                                    <p className="text-xs text-gray-500">{file.type}</p>
-                                </div>
-                </div>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-gray-600" onClick={() => alert('Download triggered')}> 
-                                   <Download className="h-4 w-4"/>
-                                </Button>
-                            </li>
-                            ))}
-                        </ul>
-                     ) : (
-                         <p className="text-sm text-gray-400 text-center py-4">No attachments yet.</p>
-                     )}
-                  </div>
-                </TabsContent>
               </Tabs>
             </div>
             
