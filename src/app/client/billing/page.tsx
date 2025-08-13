@@ -11,6 +11,9 @@ import {
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { CreditCard, Download } from "lucide-react"
+import { useQuery } from "convex/react"
+import { useUser } from "@clerk/nextjs"
+import { api } from "../../../../convex/_generated/api"
 
 // Use a specific ClientInvoice interface
 interface ClientInvoice {
@@ -24,13 +27,7 @@ interface ClientInvoice {
   project?: string; // Add optional project name
 }
 
-// Mock Data (Ensure statuses match the interface)
-const invoices: ClientInvoice[] = [
-  { id: "inv1", number: "INV-001", issueDate: "2024-07-01", dueDate: "2024-07-15", amount: 2500.00, status: "Paid", pdfUrl: "#", project: "E-commerce Platform" },
-  { id: "inv2", number: "INV-002", issueDate: "2024-07-15", dueDate: "2024-07-30", amount: 1800.50, status: "Pending", pdfUrl: "#", project: "Mobile App Design" },
-  { id: "inv3", number: "INV-000", issueDate: "2024-06-01", dueDate: "2024-06-15", amount: 3200.00, status: "Paid", pdfUrl: "#", project: "Brand Identity Refresh" },
-  { id: "inv4", number: "INV-004", issueDate: "2024-05-15", dueDate: "2024-05-30", amount: 500.75, status: "Overdue", pdfUrl: "#", project: "Marketing Website" },
-];
+// Removed mock data - now using real data from database
 
 // Add StatusBadge component copied & adapted from agency owner page
 const StatusBadge = ({ status }: { status: ClientInvoice['status'] }) => {
@@ -56,9 +53,31 @@ const formatCurrency = (amount: number) => {
 };
 
 export default function ClientBillingPage() {
+  const { user } = useUser();
+  
+  // Get real invoice data from database
+  const convexInvoices = useQuery(
+    api.invoices.getInvoicesForUser,
+    user?.id ? { userId: user.id } : "skip"
+  );
+  
+  // Convert database invoices to component format
+  const invoices: ClientInvoice[] = (convexInvoices || []).map(invoice => ({
+    id: invoice._id,
+    number: invoice.invoiceNumber,
+    issueDate: new Date(invoice.issueDate).toLocaleDateString(),
+    dueDate: new Date(invoice.dueDate).toLocaleDateString(),
+    amount: invoice.total || 0,
+    status: (invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)) as "Paid" | "Pending" | "Overdue",
+    pdfUrl: "#", // Will be handled later
+    project: invoice.project || "Unknown Project"
+  }));
+  
   const totalOutstanding = invoices
     .filter(inv => inv.status === 'Pending' || inv.status === 'Overdue')
     .reduce((sum, inv) => sum + inv.amount, 0);
+    
+  const isLoading = convexInvoices === undefined;
 
   return (
     <div className="p-6 space-y-6">
@@ -66,7 +85,7 @@ export default function ClientBillingPage() {
         <h1 className="text-2xl font-bold">Invoices</h1>
       </div>
 
-       {totalOutstanding > 0 && (
+       {!isLoading && totalOutstanding > 0 && (
         <Card className="bg-primary/10 border-primary/30 shadow-sm">
           <CardHeader>
             <CardTitle className="text-primary">Outstanding Balance</CardTitle>
@@ -100,7 +119,13 @@ export default function ClientBillingPage() {
             </TableRow>
           </TableHeader>
           <TableBody className="bg-white divide-y divide-gray-200">
-            {invoices.length > 0 ? (
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                  Loading invoices...
+                </TableCell>
+              </TableRow>
+            ) : invoices.length > 0 ? (
               invoices.map((invoice) => (
                 <TableRow key={invoice.id} className="hover:bg-gray-50">
                   <TableCell className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{invoice.number}</TableCell>
