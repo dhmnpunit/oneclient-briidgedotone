@@ -140,8 +140,9 @@ export default function FreelancerProjectsPage() {
     user?.id ? { ownerId: user.id } : "skip"
   ) || [];
 
-  // Convex mutations for creating and deleting projects
+  // Convex mutations for creating, updating and deleting projects
   const createProject = useMutation(api.projects.createProject);
+  const updateProjectMutation = useMutation(api.projects.updateProject);
   const deleteProjectMutation = useMutation(api.projects.deleteProject);
   
   const [statusFilter, setStatusFilter] = useState("all");
@@ -152,6 +153,13 @@ export default function FreelancerProjectsPage() {
   const [showOptionalFields, setShowOptionalFields] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editProject, setEditProject] = useState({
+    title: "",
+    description: "",
+    status: "planned" as const,
+    dueDate: "",
+  });
   const [newProject, setNewProject] = useState({
     title: "",
     clientId: "",
@@ -266,6 +274,38 @@ export default function FreelancerProjectsPage() {
       console.error("Failed to delete project:", error);
       alert("Failed to delete project");
     }
+  };
+
+  const handleEditProject = (project: any) => {
+    setEditProject({
+      title: project.title,
+      description: project.description || "",
+      status: project.status,
+      dueDate: project.dueDate ? new Date(project.dueDate).toISOString().split('T')[0] : "",
+    });
+    setIsEditMode(true);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!selectedProject?._id) return;
+    
+    try {
+      await updateProjectMutation({
+        projectId: selectedProject._id,
+        title: editProject.title,
+        description: editProject.description,
+        status: editProject.status,
+        dueDate: editProject.dueDate ? new Date(editProject.dueDate).getTime() : undefined,
+      });
+      setIsEditMode(false);
+    } catch (error) {
+      console.error("Failed to update project:", error);
+      alert("Failed to update project");
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditMode(false);
   };
 
   // Close dropdown when clicking outside
@@ -445,8 +485,9 @@ export default function FreelancerProjectsPage() {
                           className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left flex items-center"
                           onClick={(e) => {
                             e.stopPropagation();
-                            // TODO: Add edit functionality for freelancer
-                            console.log("Edit project:", project._id);
+                            setSelectedProject(project);
+                            handleEditProject(project);
+                            setProjectDetailPanelOpen(true);
                             setActiveDropdown(null);
                           }}
                         >
@@ -515,7 +556,12 @@ export default function FreelancerProjectsPage() {
                       <div className="flex justify-between items-start">
                   <h3 className="text-xl font-bold text-gray-900">{selectedProject.title}</h3>
                   <div className="flex items-center space-x-2">
-                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100">
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                      onClick={() => handleEditProject(selectedProject)}
+                    >
                       <PencilSquareIcon className="h-5 w-5" />
                     </Button>
                     <Button 
@@ -575,38 +621,108 @@ export default function FreelancerProjectsPage() {
                 
                 {/* Details tab content */}
                 <TabsContent value="details" className="space-y-4">
-                  {/* Project description */}
-                  <div className="bg-white rounded-lg p-4 mb-4 border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-2">Description</h4>
-                    <p className="text-sm text-gray-600">
-                      {selectedProject.description || "No description provided."}
-                    </p>
-                      </div>
-                      
-                  {/* Project details */}
-                  <div className="bg-white rounded-lg p-4 mb-2 border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-3">Project Details</h4>
-                    
-                    <div className="divide-y divide-gray-100">
-                      <div className="py-2 flex">
-                        <div className="w-1/3 text-sm text-gray-500 flex items-center">
-                          <Calendar className="h-4 w-4 mr-2" />
-                          Timeline
+                  {isEditMode ? (
+                    /* Edit Mode Form */
+                    <div className="space-y-4">
+                      <div className="bg-white rounded-lg p-4 border border-gray-200">
+                        <h4 className="text-sm font-medium text-gray-700 mb-4">Edit Project</h4>
+                        
+                        <div className="space-y-4">
+                          <div>
+                            <Label htmlFor="edit-title" className="text-sm text-gray-500">Project Name</Label>
+                            <Input
+                              id="edit-title"
+                              value={editProject.title}
+                              onChange={(e) => setEditProject(prev => ({ ...prev, title: e.target.value }))}
+                              className="mt-1"
+                            />
+                          </div>
+                          
+                          <div>
+                            <Label htmlFor="edit-description" className="text-sm text-gray-500">Description</Label>
+                            <textarea
+                              id="edit-description"
+                              value={editProject.description}
+                              onChange={(e) => setEditProject(prev => ({ ...prev, description: e.target.value }))}
+                              rows={3}
+                              className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            />
+                          </div>
+                          
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <Label className="text-sm text-gray-500">Status</Label>
+                              <Select 
+                                value={editProject.status} 
+                                onValueChange={(value: any) => setEditProject(prev => ({ ...prev, status: value }))}
+                              >
+                                <SelectTrigger className="mt-1">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="planned">Planned</SelectItem>
+                                  <SelectItem value="in_progress">In Progress</SelectItem>
+                                  <SelectItem value="on_hold">On Hold</SelectItem>
+                                  <SelectItem value="completed">Completed</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            
+                            <div>
+                              <Label className="text-sm text-gray-500">Due Date</Label>
+                              <Input
+                                type="date"
+                                value={editProject.dueDate}
+                                onChange={(e) => setEditProject(prev => ({ ...prev, dueDate: e.target.value }))}
+                                className="mt-1"
+                              />
+                            </div>
+                          </div>
                         </div>
-                        <div className="w-2/3 text-sm font-medium text-gray-700">
-                          {selectedProject.startDate ? new Date(selectedProject.startDate).toLocaleDateString('en-US', { 
-                            month: 'short', 
-                            day: 'numeric', 
-                            year: 'numeric' 
-                          }) : "Not set"} - {new Date(selectedProject.dueDate).toLocaleDateString('en-US', { 
-                            month: 'short', 
-                            day: 'numeric', 
-                            year: 'numeric' 
-                          })}
+                        
+                        <div className="flex justify-end gap-2 mt-6">
+                          <Button variant="outline" onClick={handleCancelEdit}>Cancel</Button>
+                          <Button onClick={handleSaveEdit}>Save Changes</Button>
                         </div>
                       </div>
                     </div>
-                  </div>
+                  ) : (
+                    /* View Mode */
+                    <>
+                      {/* Project description */}
+                      <div className="bg-white rounded-lg p-4 mb-4 border border-gray-200">
+                        <h4 className="text-sm font-medium text-gray-700 mb-2">Description</h4>
+                        <p className="text-sm text-gray-600">
+                          {selectedProject.description || "No description provided."}
+                        </p>
+                      </div>
+                        
+                      {/* Project details */}
+                      <div className="bg-white rounded-lg p-4 mb-2 border border-gray-200">
+                        <h4 className="text-sm font-medium text-gray-700 mb-3">Project Details</h4>
+                        
+                        <div className="divide-y divide-gray-100">
+                          <div className="py-2 flex">
+                            <div className="w-1/3 text-sm text-gray-500 flex items-center">
+                              <Calendar className="h-4 w-4 mr-2" />
+                              Timeline
+                            </div>
+                            <div className="w-2/3 text-sm font-medium text-gray-700">
+                              {selectedProject.startDate ? new Date(selectedProject.startDate).toLocaleDateString('en-US', { 
+                                month: 'short', 
+                                day: 'numeric', 
+                                year: 'numeric' 
+                              }) : "Not set"} - {selectedProject.dueDate ? new Date(selectedProject.dueDate).toLocaleDateString('en-US', { 
+                                month: 'short', 
+                                day: 'numeric', 
+                                year: 'numeric' 
+                              }) : "No due date"}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </TabsContent>
                 
                 {/* Tasks tab content */}
@@ -703,10 +819,13 @@ export default function FreelancerProjectsPage() {
                 <FileText className="h-4 w-4" />
                 <span>Generate Report</span>
               </Button>
-              <Button className="flex-1 bg-primary hover:bg-primary/90 text-white h-10 space-x-2">
+              <Button 
+                className="flex-1 bg-primary hover:bg-primary/90 text-white h-10 space-x-2"
+                onClick={() => handleEditProject(selectedProject)}
+              >
                 <PencilSquareIcon className="h-4 w-4" />
                 <span>Edit Project</span>
-                        </Button>
+              </Button>
                       </div>
             </div>
           )}
