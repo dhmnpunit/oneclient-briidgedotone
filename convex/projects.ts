@@ -162,14 +162,66 @@ export const getProjectsByOwner = query({
   },
 });
 
-// Get projects by client
+// Get projects by client with enriched data
 export const getProjectsByClient = query({
   args: { clientId: v.string() },
   handler: async (ctx, args) => {
-    return await ctx.db
+    const projects = await ctx.db
       .query("projects")
       .withIndex("by_client", (q) => q.eq("clientId", args.clientId))
       .collect();
+    
+    // Enrich each project with additional data
+    const enrichedProjects = await Promise.all(
+      projects.map(async (project) => {
+        // Get tasks for this project
+        const tasks = await ctx.db
+          .query("tasks")
+          .withIndex("by_project", (q) => q.eq("projectId", project._id))
+          .collect();
+        
+        // Get team members assigned to this project
+        const assignments = await ctx.db
+          .query("projectAssignments")
+          .withIndex("by_project", (q) => q.eq("projectId", project._id))
+          .collect();
+        
+        // Get user details for team members
+        const teamMembers = await Promise.all(
+          assignments.map(async (assignment) => {
+            const user = await ctx.db
+              .query("users")
+              .filter((q) => q.eq(q.field("clerkId"), assignment.userId))
+              .first();
+            return user ? { 
+              id: user.clerkId, 
+              name: user.name || user.email || 'Unknown',
+              role: assignment.role 
+            } : null;
+          })
+        );
+        
+        // Get document count for this project
+        const documents = await ctx.db
+          .query("projectDocuments")
+          .withIndex("by_project", (q) => q.eq("projectId", project._id))
+          .filter((q) => q.eq(q.field("visibleToClient"), true))
+          .collect();
+        
+        return {
+          ...project,
+          tasks: tasks.map(t => ({
+            id: t._id,
+            title: t.title,
+            completed: t.status === "completed"
+          })),
+          teamMembers: teamMembers.filter(m => m !== null),
+          documentCount: documents.length,
+        };
+      })
+    );
+    
+    return enrichedProjects;
   },
 });
 
