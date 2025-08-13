@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { X, CheckIcon } from "lucide-react";
 
 interface ClientInvitationFormProps {
   isOpen: boolean;
@@ -56,9 +58,7 @@ export default function ClientInvitationForm({
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSendInvitation = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
+  const handleSendInvitation = async () => {
     if (!validateForm()) {
       return;
     }
@@ -104,7 +104,7 @@ export default function ClientInvitationForm({
 
   const handleClose = () => {
     if (!isInviting) {
-      setInviteForm({ email: "", companyName: "", personalMessage: "" });
+      setInviteForm({ email: "", personalMessage: "" });
       setErrors({});
       onClose();
     }
@@ -122,80 +122,71 @@ export default function ClientInvitationForm({
       
       {/* Slide Panel */}
       <div 
-        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
+        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-white shadow-lg transform transition-transform duration-300 ease-in-out z-50 flex flex-col ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
-        <div className="p-6 h-full flex flex-col">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-bold">Invite Client</h2>
-            <button 
-              onClick={handleClose} 
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50 flex justify-between items-center">
+          <h3 className="text-lg font-semibold text-gray-900">Invite Client</h3>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleClose} disabled={isInviting} title="Close Panel">
+            <X className="h-5 w-5 text-gray-500" />
+          </Button>
+        </div>
+
+        {/* Body (Form) */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-5 pb-20">
+          {/* Email Address (Required) */}
+          <div>
+            <label htmlFor="invite-email" className="block text-sm font-medium text-gray-700 mb-1">
+              Email Address <span className="text-red-500">*</span>
+            </label>
+            <Input
+              id="invite-email"
+              type="email"
+              name="email"
+              value={inviteForm.email}
+              onChange={handleInputChange}
+              placeholder="client@company.com"
+              required
+              autoFocus
               disabled={isInviting}
-              className="text-gray-500 hover:text-gray-700 disabled:opacity-50"
-            >
-              <X className="h-6 w-6" />
-            </button>
+              className={errors.email ? 'border-red-300' : ''}
+            />
+            {errors.email && (
+              <p className="text-red-600 text-xs mt-1">{errors.email}</p>
+            )}
           </div>
-          
-          <form onSubmit={handleSendInvitation} className="flex-1 overflow-y-auto">
-            {/* Client Information */}
-            <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-              <h4 className="text-sm font-medium text-gray-700 mb-3">Client Information</h4>
-              
-              <div className="divide-y divide-gray-100">
-                <div className="py-2 flex items-start">
-                  <label htmlFor="invite-email" className="w-1/3 text-sm text-gray-500 pt-2">
-                    Email Address *
-                  </label>
-                  <div className="w-2/3">
-                    <input
-                      type="email"
-                      id="invite-email"
-                      name="email"
-                      value={inviteForm.email}
-                      onChange={handleInputChange}
-                      className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium ${
-                        errors.email ? 'border-red-300' : 'border-gray-300'
-                      }`}
-                      placeholder="client@company.com"
-                      disabled={isInviting}
-                      required
-                    />
-                    {errors.email && (
-                      <p className="text-red-600 text-xs mt-1">{errors.email}</p>
-                    )}
-                  </div>
-                </div>
-                
-              </div>
-            </div>
-            
-            {/* Personal Message */}
-            <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-              <h4 className="text-sm font-medium text-gray-700 mb-3">Personal Message (Optional)</h4>
-              
-              <textarea
-                name="personalMessage"
-                value={inviteForm.personalMessage}
-                onChange={handleInputChange}
-                rows={4}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm resize-none"
-                placeholder="We're excited to work with you on your upcoming project..."
-                disabled={isInviting}
-              />
-            </div>
-            
-            <div className="mt-6">
-              <Button 
-                type="submit" 
-                disabled={isInviting}
-                className="w-full bg-black hover:bg-gray-800 text-white h-10 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isInviting ? 'Sending Invitation...' : 'Send Invitation'}
-              </Button>
-            </div>
-          </form>
+
+          {/* Personal Message (Optional) */}
+          <div>
+            <label htmlFor="invite-message" className="block text-sm font-medium text-gray-700 mb-1">
+              Personal Message
+            </label>
+            <Textarea
+              id="invite-message"
+              name="personalMessage"
+              value={inviteForm.personalMessage}
+              onChange={handleInputChange}
+              placeholder="We're excited to work with you on your upcoming project..."
+              rows={4}
+              disabled={isInviting}
+            />
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="p-4 border-t border-gray-200 bg-gray-50 absolute bottom-0 left-0 right-0 flex justify-end space-x-3">
+          <Button variant="ghost" onClick={handleClose} disabled={isInviting}>
+            Cancel
+          </Button>
+          <Button
+            onClick={handleSendInvitation}
+            disabled={!inviteForm.email.trim() || isInviting}
+          >
+            <CheckIcon className="h-4 w-4 mr-2"/>
+            {isInviting ? 'Sending...' : 'Send Invitation'}
+          </Button>
         </div>
       </div>
     </>
