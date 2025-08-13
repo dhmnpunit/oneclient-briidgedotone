@@ -13,7 +13,6 @@ import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { mockAgencyMembers } from '@/lib/mock-data';
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // Define message interface
@@ -63,28 +62,6 @@ const getTeamMemberAvatar = (name: string) => {
   return `https://api.dicebear.com/7.x/micah/svg?seed=${seed}`;
 };
 
-// --- Start of Mock Data Augmentation (Add this near existing mock data imports) ---
-// Assume we know the current client ID
-const currentClientId = 'c1'; 
-
-// Augment Project interface and data
-interface Project {
-  id: string;
-  title: string;
-  client: string; // Original client name
-  clientId: string; // Add client ID for easier lookup
-  assignedTeamMemberIds: string[]; // Add assigned team members
-}
-
-const mockProjects: Project[] = [
-  { id: "p1", title: "Website Redesign", client: "Acme Corp", clientId: "c1", assignedTeamMemberIds: ["1", "2", "4"] }, // Ali, Zeynep, Sercan
-  { id: "p2", title: "Mobile App Development", client: "TechStart", clientId: "c2", assignedTeamMemberIds: ["1", "3", "4"] }, // Ali, Ahmet, Sercan
-  { id: "p3", title: "Brand Identity Package", client: "GreenLife", clientId: "c3", assignedTeamMemberIds: ["1", "5"] },      // Ali, Yusuf
-  { id: "p4", title: "Marketing Campaign", client: "InnovateTech", clientId: "c4", assignedTeamMemberIds: ["3", "6"] },      // Ahmet, Emre
-  { id: "p5", title: "E-commerce Platform", client: "Acme Corp", clientId: "c1", assignedTeamMemberIds: ["4", "6"] },      // Sercan, Emre (Client c1's second project)
-  { id: "p6", title: "Annual Report Design", client: "Global Finance", clientId: "c5", assignedTeamMemberIds: ["2", "3"] }       // Zeynep, Ahmet
-];
-// --- End of Mock Data Augmentation ---
 
 export default function MessagesPage() {
   // Create contacts list from team members and clients
@@ -94,89 +71,12 @@ export default function MessagesPage() {
   const [newMessage, setNewMessage] = useState("");
   const [activeTab, setActiveTab] = useState("all");
 
-  // Initialize contacts and conversations from mock data
+  // TODO: Initialize conversations from real data
   useEffect(() => {
-      // 1. Find projects for the current client
-      const clientProjects = mockProjects.filter(p => p.clientId === currentClientId);
-  
-      // 2. Find unique team members assigned to these projects
-      const assignedMemberIds = new Set<string>();
-      clientProjects.forEach(p => {
-        p.assignedTeamMemberIds.forEach(id => assignedMemberIds.add(id));
-      });
-  
-      // 3. Get Contact details for these assigned members
-      const relevantTeamContacts: Contact[] = mockAgencyMembers
-        .filter(member => assignedMemberIds.has(member.id))
-        .map(member => ({
-          id: member.id,
-          name: member.name,
-          email: member.email,
-          avatar: getTeamMemberAvatar(member.name),
-          type: 'team',
-          role: member.role
-        }));
-  
-      // 4. Create "Contacts" for Project Groups
-      const projectGroupContacts: Contact[] = clientProjects.map(project => ({
-        id: project.id, // Use project ID as the contact ID for the group
-        name: `${project.title} (Group)`, // Identify as a group chat
-        email: '', // No direct email for a group
-        avatar: '', // Use a generic group icon later
-        type: 'project-group', // New type
-        company: project.client, // Store client name if needed
-        // We might need a way to represent participants for the avatar/header
-      }));
-  
-      // 5. Combine relevant contacts for the client view
-      const clientVisibleContacts = [...relevantTeamContacts, ...projectGroupContacts];
-  
-      // 6. Create sample conversations ONLY for these contacts
-      const sampleConversations: Conversation[] = clientVisibleContacts.map((contact, index) => {
-        // Determine if the conversation is with a team member or a project group
-        const isProjectGroup = contact.type === 'project-group';
-        
-        // Define initial messages based on context
-        let initialMessages: Message[];
-        if (isProjectGroup) {
-            initialMessages = [
-                { id: `msg-${contact.id}-1`, content: `Welcome to the ${contact.name} chat!`, timestamp: new Date(Date.now() - (index + 2) * 3600000).toISOString(), isOwn: false },
-                { id: `msg-${contact.id}-2`, content: `Looking forward to discussing project updates here.`, timestamp: new Date(Date.now() - (index + 1) * 3600000).toISOString(), isOwn: true, readStatus: 'sent' }
-            ];
-        } else { // Individual team member
-            initialMessages = [
-                { id: `msg-${contact.id}-1`, content: `Hi ${contact.name}, regarding project updates...`, timestamp: new Date(Date.now() - (index + 2) * 3600000).toISOString(), isOwn: true, readStatus: 'read' },
-                { id: `msg-${contact.id}-2`, content: `Hi! Yes, let's discuss.`, timestamp: new Date(Date.now() - (index + 1) * 3600000).toISOString(), isOwn: false }
-            ];
-        }
-    
-    return {
-            id: `conv-${contact.id}`, // Conversation ID based on contact/project ID
-            contactId: contact.id,
-            contactName: contact.name,
-            contactType: contact.type, // Type is already 'team' or 'project-group'
-            avatarSrc: contact.avatar,
-            lastMessage: initialMessages[initialMessages.length - 1].content,
-            timestamp: initialMessages[initialMessages.length - 1].timestamp,
-            unreadCount: index % 4 === 0 ? 1 : 0, // Adjust unread logic
-            isActive: false, // Set initial isActive to false
-            messages: initialMessages
-        };
-      });
-  
-  
-      // Sort conversations by timestamp before setting state
-      const sortedConversations = sampleConversations.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-      
-      setConversations(sortedConversations);
-      
-      if (sortedConversations.length > 0) {
-        // Make the first conversation active by default
-        setActiveConversation(sortedConversations[0]);
-      } else {
-        setActiveConversation(null);
-      }
-  }, []); // Empty dependency array means this runs once on mount
+    // Temporary empty conversations until we connect to real data
+    setConversations([]);
+    setActiveConversation(null);
+  }, []);
 
   // Format timestamp
   const formatTimestamp = (timestamp: string) => {
