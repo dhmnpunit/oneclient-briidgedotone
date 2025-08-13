@@ -702,7 +702,6 @@ export default function FreelancerTasksPage() {
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[10%]">Status</th>
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[10%]">Priority</th>
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[15%]">Due Date</th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[15%]">Progress</th>
                       <th scope="col" className="relative px-6 py-3 w-[5%]">
                         <span className="sr-only">Actions</span>
                       </th>
@@ -712,12 +711,6 @@ export default function FreelancerTasksPage() {
                     {projectTasks.map(task => {
                       const isTaskOverdue = isOverdue(task);
                       
-                      // Circular Progress SVG properties
-                      const progressSize = 20; // Diameter of the circle
-                      const strokeWidth = 3; // Increased stroke width
-                      const radius = (progressSize - strokeWidth) / 2;
-                      const circumference = 2 * Math.PI * radius;
-                      const progressOffset = circumference - (task.progress / 100) * circumference;
 
                       return (
                         <tr key={task._id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handleOpenTaskDetail(task)}>
@@ -734,34 +727,6 @@ export default function FreelancerTasksPage() {
                             <div className={`text-sm ${isTaskOverdue ? 'text-red-600' : 'text-gray-500'}`} title={getDaysRemaining(task.dueDate)}>
                                   {formatDate(task.dueDate)}
                           </div>
-                          </td>
-                          <td className="px-6 py-3 whitespace-nowrap">
-                            <div className="flex items-center space-x-2" title={`${task.progress}% complete`}>
-                              <svg width={progressSize} height={progressSize} viewBox={`0 0 ${progressSize} ${progressSize}`} className="-rotate-90">
-                                <circle
-                                  cx={progressSize / 2}
-                                  cy={progressSize / 2}
-                                  r={radius}
-                                  stroke="currentColor"
-                                  strokeWidth={strokeWidth}
-                                  fill="transparent"
-                                  className="text-gray-200" // Track color
-                                />
-                                <circle
-                                  cx={progressSize / 2}
-                                  cy={progressSize / 2}
-                                  r={radius}
-                                  stroke="currentColor"
-                                  strokeWidth={strokeWidth}
-                                  fill="transparent"
-                                  strokeDasharray={circumference}
-                                  strokeDashoffset={progressOffset}
-                                  strokeLinecap="round"
-                                  className="text-gray-900" // Progress color changed to black (gray-900)
-                                />
-                              </svg>
-                              <span className="text-xs text-gray-500 w-8 text-right">{task.progress}%</span>
-                        </div>
                           </td>
                           <td className="px-6 py-3 whitespace-nowrap text-right text-sm font-medium">
                       <DropdownMenu>
@@ -980,16 +945,6 @@ export default function FreelancerTasksPage() {
                     </div>
                   </div>
 
-                  {/* Progress Section */} 
-                  <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-2">Progress</h4>
-                    <div className="flex items-center space-x-2" title={`${selectedTask.progress}% complete`}>
-                      <div className="w-full bg-gray-200 rounded-full h-2.5">
-                         <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${selectedTask.progress}%` }}></div>
-                      </div>
-                      <span className="text-sm font-medium text-gray-800 w-12 text-right">{selectedTask.progress}%</span>
-                    </div>
-                  </div>
                 </TabsContent>
 
                 {/* Tab Content: Checklist */}
