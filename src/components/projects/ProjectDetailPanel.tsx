@@ -215,7 +215,7 @@ export const ProjectDetailPanel = ({
                 <ListTodo className="h-4 w-4 mr-2" />
                 Tasks
               </TabsTrigger>
-              <TabsTrigger value="documents" className="flex items-center flex-1">
+              <TabsTrigger value="documents" className="flex items-center flex-1 hidden">
                 <FileText className="h-4 w-4 mr-2" />
                 Documents
               </TabsTrigger>
