@@ -409,9 +409,6 @@ export default function FreelancerMessagesPage() {
                           </Badge>
                         )}
                       </div>
-                      <div className="text-xs text-gray-400">
-                        Client
-                      </div>
                     </div>
                   </div>
               ))}
@@ -438,9 +435,6 @@ export default function FreelancerMessagesPage() {
                   <div className="font-medium flex items-center gap-2">
                     {activeConversation.contactName}
                     <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200 font-normal">Client</Badge>
-                  </div>
-                  <div className="text-xs text-gray-500">
-                    Client
                   </div>
                 </div>
               </div>
