@@ -779,45 +779,48 @@ export default function FreelancerProjectsPage() {
                 
                 {/* Tasks tab content */}
                 <TabsContent value="tasks" className="space-y-4">
-                  <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <div className="flex justify-between items-center mb-3">
-                      <h4 className="text-sm font-medium text-gray-700">Tasks</h4>
-                      <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
-                        {selectedProject.tasks ? 
-                          `${selectedProject.tasks.filter(t => t.completed).length}/${selectedProject.tasks.length} Completed` : 
-                          "0/0 Completed"}
-                                </span>
-                      </div>
-
-                    {selectedProject.tasks && selectedProject.tasks.length > 0 ? (
-                      <div className="space-y-2">
-                        {selectedProject.tasks.map((task, index) => (
-                          <div key={index} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded-md">
-                            <div className="flex items-center">
-                              {task.completed ? (
-                                <CheckCircle className="h-4 w-4 text-green-500 mr-2 flex-shrink-0" />
-                              ) : (
-                                <Clock className="h-4 w-4 text-amber-500 mr-2 flex-shrink-0" />
-                              )}
-                              <span className={`text-sm ${task.completed ? 'text-gray-500 line-through' : 'text-gray-700'}`}>
-                                {task.title}
-                                </span>
-                            </div>
-                            <span className="text-xs text-gray-500">
-                              {task.completed ? 'Completed' : 'In Progress'}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-gray-500 py-2">No tasks added to this project yet.</p>
-                        )}
-                      </div>
-
-                  <Button className="w-full bg-primary hover:bg-primary/90 text-white h-10">
+                  {/* Simple Add Task Button */}
+                  <Button 
+                    variant="outline"
+                    className="w-full h-10 border-dashed border-gray-300 hover:border-gray-400 hover:bg-gray-50 text-gray-600"
+                  >
                     <Plus className="h-4 w-4 mr-2" />
-                    Add New Task
-                        </Button>
+                    Add Task
+                  </Button>
+
+                  {/* Clean Tasks List */}
+                  {selectedProject.tasks && selectedProject.tasks.length > 0 ? (
+                    <div className="space-y-2">
+                      {selectedProject.tasks.map((task, index) => (
+                        <div key={index} className="flex items-center gap-3 p-3 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                          {/* Simple Status Checkbox */}
+                          <button className="flex-shrink-0">
+                            {task.completed ? (
+                              <div className="h-4 w-4 rounded bg-gray-600"></div>
+                            ) : (
+                              <div className="h-4 w-4 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"></div>
+                            )}
+                          </button>
+
+                          {/* Task Content */}
+                          <div className="flex-1 min-w-0">
+                            <p className={`text-sm ${
+                              task.completed 
+                                ? 'text-gray-500 line-through' 
+                                : 'text-gray-900'
+                            }`}>
+                              {task.title}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-gray-500">
+                      <ListTodo className="h-8 w-8 mx-auto mb-2 text-gray-300" />
+                      <p className="text-sm">No tasks yet</p>
+                    </div>
+                  )}
                 </TabsContent>
                 
                 {/* Documents tab content */}

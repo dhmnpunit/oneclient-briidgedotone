@@ -563,7 +563,7 @@ export const ProjectDetailPanel = ({
                         className="flex-shrink-0"
                       >
                         {task.status === 'completed' ? (
-                          <div className="h-4 w-4 rounded bg-black"></div>
+                          <div className="h-4 w-4 rounded bg-gray-600"></div>
                         ) : (
                           <div className="h-4 w-4 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"></div>
                         )}
