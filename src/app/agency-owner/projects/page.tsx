@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { 
   Download, 
@@ -10,7 +10,10 @@ import {
   X,
   Calendar,
   Building,
-  Briefcase
+  Briefcase,
+  Eye,
+  Edit,
+  Trash2
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -50,6 +53,7 @@ export default function ProjectsPage() {
   const [projectDetailPanelOpen, setProjectDetailPanelOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [showOptionalFields, setShowOptionalFields] = useState(false);
+  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   
   // Use the custom hook for project management
   const {
@@ -128,6 +132,20 @@ export default function ProjectsPage() {
   const handleProjectRemoveTeamMember = async (assignmentId: string) => {
     return await handleRemoveTeamMember(assignmentId);
   };
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (activeDropdown && !(event.target as Element).closest('.relative')) {
+        setActiveDropdown(null);
+      }
+    };
+    
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [activeDropdown]);
 
   return (
     <div className="p-6 space-y-6">
@@ -265,15 +283,63 @@ export default function ProjectsPage() {
                   <ProgressBar percentage={project.progress} />
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <button 
-                    onClick={(e) => {
-                      e.stopPropagation(); // Prevent triggering the row's onClick
-                      handleOpenProjectDetail(project);
-                    }}
-                    className="text-gray-400 hover:text-gray-500"
-                  >
-                    <MoreHorizontalIcon className="h-5 w-5" aria-hidden="true" />
-                  </button>
+                  <div className="relative">
+                    <button 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveDropdown(activeDropdown === project._id ? null : project._id);
+                      }}
+                      className="text-gray-400 hover:text-gray-500"
+                    >
+                      <MoreHorizontalIcon className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                    
+                    {activeDropdown === project._id && (
+                      <div 
+                        className="absolute right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg py-1 z-10 w-48"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left flex items-center"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenProjectDetail(project);
+                            setActiveDropdown(null);
+                          }}
+                        >
+                          <Eye className="h-4 w-4 mr-2 text-gray-500" />
+                          <span>View Details</span>
+                        </button>
+                        
+                        <button
+                          className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left flex items-center"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleEditProject(project);
+                            setActiveDropdown(null);
+                          }}
+                        >
+                          <Edit className="h-4 w-4 mr-2 text-gray-500" />
+                          <span>Edit Project</span>
+                        </button>
+                        
+                        <div className="border-t border-gray-100 my-1"></div>
+                        
+                        <button
+                          className="px-4 py-2 text-sm text-red-600 hover:bg-gray-50 w-full text-left flex items-center"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedProject(project);
+                            handleProjectDelete();
+                            setActiveDropdown(null);
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4 mr-2 text-red-500" />
+                          <span>Delete Project</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
