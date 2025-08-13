@@ -403,94 +403,92 @@ export default function ClientsPage() {
 
       {/* Client Details Slide Panel */}
       <div 
-        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
+        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-white shadow-lg transform transition-transform duration-300 ease-in-out z-50 flex flex-col ${
           clientDetailPanelOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         {selectedClient && (
-          <div className="p-6 h-full flex flex-col">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold">Client Details</h2>
-              <button onClick={() => setClientDetailPanelOpen(false)} className="text-gray-500 hover:text-gray-700">
-                <X className="h-6 w-6" />
-              </button>
+          <>
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50 flex justify-between items-center">
+              <h3 className="text-lg font-semibold text-gray-900">Client Details</h3>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setClientDetailPanelOpen(false)} title="Close Panel">
+                <X className="h-5 w-5 text-gray-500" />
+              </Button>
             </div>
-            
-            <div className="flex-1 overflow-y-auto">
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {/* Client profile header */}
-              <div className="flex flex-col items-center mb-6">
-                <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
+              <div className="text-center">
+                <div className="inline-flex h-20 w-20 rounded-full overflow-hidden mb-4 bg-gray-50 border-2 border-gray-200 shadow-sm">
                   <Avatar 
                     name={selectedClient.name}
                     variant="beam"
                     colors={avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]}
-                    size={96}
+                    size={80}
                   />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900">{selectedClient.name || selectedClient.email}</h3>
-                
-                <div className="mt-2">
-                  <span className={`px-3 py-1 text-sm rounded-full ${
-                    selectedClient.status === 'active' 
-                      ? 'bg-green-100 text-green-800' 
-                      : 'bg-gray-100 text-gray-800'
-                  }`}>
-                    {selectedClient.status}
-                  </span>
-                </div>
+                <h4 className="text-lg font-semibold text-gray-900 mb-2">{selectedClient.name || selectedClient.email}</h4>
+                <span className={`inline-flex px-3 py-1 text-xs font-medium rounded-full ${
+                  selectedClient.status === 'active' 
+                    ? 'bg-green-100 text-green-700' 
+                    : 'bg-gray-100 text-gray-700'
+                }`}>
+                  {selectedClient.status}
+                </span>
               </div>
-              
-              {/* Client details */}
-              <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-                <h4 className="text-sm font-medium text-gray-700 mb-3">Contact Information</h4>
-                
-                <div className="divide-y divide-gray-100">
-                  <div className="py-2 flex">
-                    <span className="w-1/3 text-sm text-gray-500">Email</span>
-                    <span className="w-2/3 text-sm font-medium">{selectedClient.email}</span>
+
+              {/* Contact Information */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Contact Information</h5>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Email</span>
+                    <span className="text-sm font-medium text-gray-900">{selectedClient.email}</span>
                   </div>
                 </div>
               </div>
               
-              <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-                <h4 className="text-sm font-medium text-gray-700 mb-3">Client Information</h4>
-                
-                <div className="divide-y divide-gray-100">
-                  <div className="py-2 flex">
-                    <span className="w-1/3 text-sm text-gray-500">Client ID</span>
-                    <span className="w-2/3 text-sm font-medium">{selectedClient._id}</span>
+              {/* Client Information */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Client Information</h5>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Client ID</span>
+                    <span className="text-sm font-medium text-gray-900 font-mono">{selectedClient._id}</span>
                   </div>
-                  <div className="py-2 flex">
-                    <span className="w-1/3 text-sm text-gray-500">Assigned Date</span>
-                    <span className="w-2/3 text-sm font-medium">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Assigned Date</span>
+                    <span className="text-sm font-medium text-gray-900">
                       {new Date(selectedClient.assignedAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
                     </span>
                   </div>
-                  <div className="py-2 flex">
-                    <span className="w-1/3 text-sm text-gray-500">Projects</span>
-                    <span className="w-2/3 text-sm font-medium">{selectedClient.activeProjects || 0} active projects</span>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Active Projects</span>
+                    <span className="text-sm font-medium text-gray-900">{selectedClient.activeProjects || 0}</span>
                   </div>
                 </div>
               </div>
-              
-              {/* Action buttons */}
-              <div className="mt-6 space-y-3">
-                <Button className="w-full bg-white border border-gray-300 text-gray-700 h-10 hover:bg-gray-50">
-                  View Projects
-                </Button>
-                
-                <Button 
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white h-10"
-                  onClick={() => {
-                    window.location.href = `/agency-member/messages?user=${selectedClient.clerkId}`;
-                  }}
-                >
-                  <Mail className="h-4 w-4 mr-2" />
-                  Send Message
-                </Button>
-              </div>
             </div>
-          </div>
+
+            {/* Footer */}
+            <div className="p-4 border-t border-gray-200 bg-gray-50 space-y-3">
+              <Button variant="outline" className="w-full">
+                View Projects
+              </Button>
+              
+              <Button 
+                className="w-full"
+                onClick={() => {
+                  window.location.href = `/agency-member/messages?user=${selectedClient.clerkId}`;
+                }}
+              >
+                <Mail className="h-4 w-4 mr-2" />
+                Send Message
+              </Button>
+            </div>
+          </>
         )}
       </div>
       
