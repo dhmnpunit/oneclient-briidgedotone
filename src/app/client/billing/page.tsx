@@ -78,23 +78,23 @@ export default function ClientBillingPage() {
   return (
     <div className="p-6 space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h1 className="text-2xl font-bold">Invoices</h1>
+        <h1 className="text-2xl font-bold">Billing & Invoices</h1>
       </div>
 
        {/* Payment functionality removed - clients view invoices only */}
 
-      <h2 className="text-xl font-semibold">Invoice History</h2>
+      <h2 className="text-xl font-semibold">Received Invoices</h2>
 
       <div className="bg-white overflow-hidden border border-gray-200 rounded-lg shadow-sm">
         <Table>
           <TableHeader className="bg-gray-50">
             <TableRow>
               <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Invoice #</TableHead>
-              <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Project</TableHead>
-              <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Issue Date</TableHead>
+              <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Service/Project</TableHead>
+              <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date Received</TableHead>
               <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Due Date</TableHead>
-              <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</TableHead>
-              <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</TableHead>
+              <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount Due</TableHead>
+              <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Payment Status</TableHead>
               <TableHead className="relative px-6 py-3"><span className="sr-only">Actions</span></TableHead>
             </TableRow>
           </TableHeader>
@@ -102,7 +102,7 @@ export default function ClientBillingPage() {
             {isLoading ? (
               <TableRow>
                 <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                  Loading invoices...
+                  Loading your invoices...
                 </TableCell>
               </TableRow>
             ) : invoices.length > 0 ? (
@@ -129,7 +129,7 @@ export default function ClientBillingPage() {
             ) : (
               <TableRow>
                 <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                  No invoices found.
+                  No invoices received yet.
                 </TableCell>
               </TableRow>
             )}
