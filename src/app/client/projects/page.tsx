@@ -22,6 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Separator } from "@/components/ui/separator";
 
 interface ClientProject {
   id: string;
@@ -124,7 +125,9 @@ export default function ClientProjectsPage() {
            project.status === 'completed' ? 'Completed' : 
            project.status === 'on_hold' ? 'On Hold' : 'Planned',
     dueDate: project.dueDate ? new Date(project.dueDate).toISOString().split('T')[0] : '',
-    teamMembers: project.teamMembers ? project.teamMembers.map(m => m.name) : [],
+    teamMembers: project.teamMembers && project.teamMembers.length > 0 ? 
+      project.teamMembers.map(m => m.name) : 
+      ['Project Owner'], // Fallback for when team data isn't loaded
     progress: project.progress || 0,
     description: project.description,
     startDate: project.startDate ? new Date(project.startDate).toISOString().split('T')[0] : '',

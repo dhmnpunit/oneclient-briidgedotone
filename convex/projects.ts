@@ -180,26 +180,56 @@ export const getProjectsByClient = query({
           .withIndex("by_project", (q) => q.eq("projectId", project._id))
           .collect();
         
-        // Get team members assigned to this project
+        // Get team members - handle both agency teams and freelancers
+        let teamMembers = [];
+        
+        // First check for agency team assignments
         const assignments = await ctx.db
           .query("projectAssignments")
           .withIndex("by_project", (q) => q.eq("projectId", project._id))
           .collect();
         
-        // Get user details for team members
-        const teamMembers = await Promise.all(
-          assignments.map(async (assignment) => {
-            const user = await ctx.db
-              .query("users")
-              .filter((q) => q.eq(q.field("clerkId"), assignment.userId))
-              .first();
-            return user ? { 
-              id: user.clerkId, 
-              name: user.name || user.email || 'Unknown',
-              role: assignment.role 
-            } : null;
-          })
-        );
+        if (assignments.length > 0) {
+          // Agency project - get assigned team members
+          const assignedMembers = await Promise.all(
+            assignments.map(async (assignment) => {
+              const user = await ctx.db
+                .query("users")
+                .filter((q) => q.eq(q.field("clerkId"), assignment.userId))
+                .first();
+              return user ? { 
+                id: user.clerkId, 
+                name: user.name || user.email || 'Unknown',
+                role: assignment.role 
+              } : null;
+            })
+          );
+          teamMembers = assignedMembers.filter(m => m !== null);
+        } else {
+          // Freelancer project - show the project owner (freelancer) as the team
+          console.log('Looking for project owner:', project.ownerId);
+          const owner = await ctx.db
+            .query("users")
+            .filter((q) => q.eq(q.field("clerkId"), project.ownerId))
+            .first();
+          
+          console.log('Found owner:', owner);
+          
+          if (owner) {
+            teamMembers = [{
+              id: owner.clerkId,
+              name: owner.name || owner.email || 'Freelancer',
+              role: 'Project Lead'
+            }];
+          } else {
+            // Fallback: if owner not found, create a placeholder
+            teamMembers = [{
+              id: 'unknown',
+              name: 'Project Owner',
+              role: 'Project Lead'
+            }];
+          }
+        }
         
         // Get document count for this project
         const documents = await ctx.db
@@ -208,6 +238,8 @@ export const getProjectsByClient = query({
           .filter((q) => q.eq(q.field("visibleToClient"), true))
           .collect();
         
+        console.log('Final teamMembers for project', project.title, ':', teamMembers);
+        
         return {
           ...project,
           tasks: tasks.map(t => ({
@@ -215,7 +247,7 @@ export const getProjectsByClient = query({
             title: t.title,
             completed: t.status === "completed"
           })),
-          teamMembers: teamMembers.filter(m => m !== null),
+          teamMembers: teamMembers,
           documentCount: documents.length,
         };
       })
