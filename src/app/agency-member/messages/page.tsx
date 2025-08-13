@@ -207,8 +207,26 @@ export default function MessagesPage() {
     return contacts;
   }, [teamMembers, assignedClients]);
 
+  // Check if all required data is loaded to prevent flickering
+  const isDataReady = useMemo(() => {
+    // If no conversations, we're ready to show empty state
+    if (conversations.length === 0) return true;
+    
+    // If we have conversations but no participant IDs needed, we're ready
+    if (participantIds.length === 0) return true;
+    
+    // If we have participant IDs but participantUsers is still loading, wait
+    if (participantIds.length > 0 && (!participantUsers || participantUsers.length === 0)) {
+      return false;
+    }
+    
+    return true;
+  }, [conversations, participantIds, participantUsers]);
+
   // Convert database conversations and add virtual conversations for available contacts
   const formattedConversations: Conversation[] = useMemo(() => {
+    if (!isDataReady) return [];
+    
     const conversationMap = new Map<string, Conversation>();
     
     // First, add existing conversations
@@ -255,11 +273,11 @@ export default function MessagesPage() {
     });
     
     return Array.from(conversationMap.values());
-  }, [conversations, availableContacts, participantUsers, user?.id]);
+  }, [isDataReady, conversations, availableContacts, participantUsers, user?.id]);
 
   // Initialize with first conversation if available, or select based on URL context
   useEffect(() => {
-    if (formattedConversations.length === 0) return;
+    if (!isDataReady || formattedConversations.length === 0) return;
 
     // If URL has a specific user target, find that conversation
     if (targetUserId) {
@@ -287,7 +305,7 @@ export default function MessagesPage() {
     if (!activeConversation) {
       setActiveConversation(formattedConversations[0]);
     }
-  }, [formattedConversations.length, targetUserId, projectId]);
+  }, [isDataReady, formattedConversations.length, targetUserId, projectId, activeConversation]);
 
   // Convert database messages to UI format
   const formattedMessages: Message[] = activeMessages.map((msg) => ({
@@ -462,7 +480,21 @@ export default function MessagesPage() {
           </div>
 
           <div className="flex-1 overflow-y-auto">
-            {displayedConversations.length === 0 ? (
+            {!isDataReady ? (
+              <div className="p-4 text-center text-gray-500">
+                <div className="animate-pulse space-y-3">
+                  {[...Array(3)].map((_, i) => (
+                    <div key={i} className="flex items-center gap-3 p-3">
+                      <div className="h-10 w-10 bg-gray-200 rounded-full"></div>
+                      <div className="flex-1 space-y-2">
+                        <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                        <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : displayedConversations.length === 0 ? (
               <div className="p-4 text-center text-gray-500">
                 {formattedConversations.length === 0 
                   ? (
