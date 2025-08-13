@@ -63,17 +63,25 @@ export default function ClientsPage() {
 
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
-  // Combine existing clients with pending invitations
+  // Combine existing clients with pending invitations (avoiding duplicates)
   const allClientsData = React.useMemo(() => {
     const existingClients = [...clientsData];
     
-    // Add pending invitations as "Pending" clients
+    // Add pending invitations as "Pending" clients, but only if they don't already exist as client records
     if (pendingInvitations) {
-      const pendingClients: Client[] = pendingInvitations.map((invitation) => ({
+      // Get emails of existing client records to avoid duplicates
+      const existingClientEmails = new Set(existingClients.map(client => client.email));
+      
+      // Filter out invitations that already have corresponding client records
+      const uniquePendingInvitations = pendingInvitations.filter(invitation => 
+        !existingClientEmails.has(invitation.email)
+      );
+      
+      const pendingClients: Client[] = uniquePendingInvitations.map((invitation) => ({
         id: `invitation-${invitation._id}`,
-        name: invitation.email.split('@')[0] || 'Unknown',
+        name: invitation.name || invitation.email.split('@')[0] || 'Unknown',
         email: invitation.email,
-        phone: 'Not provided',
+        phone: invitation.phone || 'Not provided',
         status: 'Pending' as const,
         projects: 0,
         joinedDate: new Date(invitation.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
