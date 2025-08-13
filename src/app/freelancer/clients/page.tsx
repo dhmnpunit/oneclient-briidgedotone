@@ -29,7 +29,6 @@ import { ClientInvitationForm } from "@/components/clients";
 interface Client {
   id: string;
   name: string;
-  company: string;
   email: string;
   phone: string;
   status: "Active" | "Inactive" | "Pending" | "Lead";
@@ -83,7 +82,6 @@ export default function FreelancerClientsPage() {
       const convertedClients: Client[] = freelancerClients.map((client, index) => ({
         id: client.clerkId,
         name: client.name,
-        company: client.company,
         email: client.email,
         phone: client.phone,
         status: (client.status.charAt(0).toUpperCase() + client.status.slice(1)) as "Active" | "Inactive" | "Pending" | "Lead",
@@ -106,7 +104,6 @@ export default function FreelancerClientsPage() {
       const pendingClients: Client[] = pendingInvitations.map((invitation) => ({
         id: `invitation-${invitation._id}`,
         name: invitation.email.split('@')[0] || 'Unknown',
-        company: invitation.companyName || 'Not specified',
         email: invitation.email,
         phone: 'Not provided',
         status: 'Pending' as const,
@@ -309,7 +306,6 @@ export default function FreelancerClientsPage() {
             <thead className="bg-[#F9F9F9]">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Client</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Company</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Projects</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Joined</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Status</th>
@@ -338,7 +334,6 @@ export default function FreelancerClientsPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">{client.company}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">{client.projects}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">{client.joinedDate}</td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -496,7 +491,6 @@ export default function FreelancerClientsPage() {
                   />
                 </div>
                 <h3 className="text-xl font-bold text-gray-900">{selectedClient.name}</h3>
-                <p className="text-sm text-gray-500">{selectedClient.company}</p>
                 
                 <div className="mt-2">
                   <span className={`px-3 py-1 text-sm rounded-full ${

@@ -32,7 +32,6 @@ interface Client {
   clerkId: string;
   name?: string;
   email: string;
-  company?: string;
   status: "active" | "inactive";
   assignedAt: number;
   totalProjects?: number;
@@ -53,7 +52,6 @@ export default function ClientsPage() {
   ); 
   const [newClient, setNewClient] = useState<Partial<Omit<Client, 'id' | 'joinedDate' | 'lastActivity' | 'avatar'>>>({
     name: "",
-    company: "",
     email: "",
     status: "active",
     totalProjects: 0,
@@ -139,7 +137,7 @@ export default function ClientsPage() {
     setClientsData(prev => [...prev, newClientComplete]);
     */
     console.log("Add client submit needs adapting to new Client type", newClient);
-    setNewClient({ name: "", company: "", email: "", status: "active", totalProjects: 0, activeProjects: 0 });
+    setNewClient({ name: "", email: "", status: "active", totalProjects: 0, activeProjects: 0 });
     setSlidePanelOpen(false);
     // setAvatarPalette(...); // Keep if needed
   };
@@ -297,7 +295,6 @@ export default function ClientsPage() {
             <thead className="bg-[#F9F9F9]">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Client</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Company</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Projects</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Joined</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Status</th>
@@ -326,7 +323,6 @@ export default function ClientsPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">{client.company}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">{client.activeProjects || 0} / {client.totalProjects || 0}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">
                       {new Date(client.assignedAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
@@ -432,7 +428,6 @@ export default function ClientsPage() {
                   />
                 </div>
                 <h3 className="text-xl font-bold text-gray-900">{selectedClient.name || selectedClient.email}</h3>
-                <p className="text-sm text-gray-500">{selectedClient.company || 'No company'}</p>
                 
                 <div className="mt-2">
                   <span className={`px-3 py-1 text-sm rounded-full ${
