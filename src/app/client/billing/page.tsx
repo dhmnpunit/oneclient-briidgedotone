@@ -463,29 +463,103 @@ export default function ClientBillingPage() {
               </button>
             </div>
             
-            <div className="p-8 overflow-y-auto max-h-[calc(90vh-120px)]">
-              {/* Invoice Preview Content */}
+            <div className="p-8 overflow-y-auto max-h-[calc(90vh-120px)] bg-white">
+              {/* Invoice Preview Content - matching PDF format */}
               <div className="max-w-3xl mx-auto">
-                <div className="mb-8">
-                  <h1 className="text-3xl font-bold text-gray-900">INVOICE</h1>
-                  <p className="text-gray-600 mt-1">{selectedInvoice.number}</p>
+                {/* Header */}
+                <div className="flex justify-between mb-8">
+                  <div>
+                    <h1 className="text-3xl font-bold text-gray-900">INVOICE</h1>
+                    <p className="text-gray-600 mt-1">{selectedInvoice.number}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-lg font-semibold">Service Provider</p>
+                    <p className="text-sm text-gray-600">Contact your provider</p>
+                    <p className="text-sm text-gray-600">for company details</p>
+                  </div>
                 </div>
 
+                <hr className="border-gray-300 mb-6" />
+
+                {/* Client and Invoice Details */}
                 <div className="grid grid-cols-2 gap-8 mb-8">
                   <div>
-                    <h3 className="font-semibold text-gray-900 mb-2">Invoice Details</h3>
-                    <p className="text-sm text-gray-600">Issue Date: {selectedInvoice.issueDate}</p>
-                    <p className="text-sm text-gray-600">Due Date: {selectedInvoice.dueDate}</p>
-                    <p className="text-sm text-gray-600">Status: {selectedInvoice.status}</p>
+                    <h3 className="font-semibold text-gray-900 mb-2">Billed To:</h3>
+                    <p className="text-sm text-gray-700">You (Client)</p>
+                    <p className="text-sm text-gray-700">{user?.primaryEmailAddress?.emailAddress || "Client Email"}</p>
+                    {selectedInvoice.project && (
+                      <div className="mt-4">
+                        <h3 className="font-semibold text-gray-900">Project:</h3>
+                        <p className="text-sm text-gray-700">{selectedInvoice.project}</p>
+                      </div>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <div className="mb-2">
+                      <span className="font-semibold text-gray-900">Issue Date: </span>
+                      <span className="text-gray-700">{selectedInvoice.issueDate}</span>
+                    </div>
+                    <div className="mb-2">
+                      <span className="font-semibold text-gray-900">Due Date: </span>
+                      <span className="text-gray-700">{selectedInvoice.dueDate}</span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-gray-900">Status: </span>
+                      <span className="text-gray-700">{selectedInvoice.status}</span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="border-t border-b py-4 mb-8">
-                  <div className="flex justify-between items-center">
-                    <span className="text-lg font-semibold">Total Amount</span>
-                    <span className="text-2xl font-bold text-gray-900">{formatCurrency(selectedInvoice.amount)}</span>
-                  </div>
+                {/* Line Items Table */}
+                <div className="mb-8">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="bg-gray-100">
+                        <th className="text-left p-2 font-semibold">Description</th>
+                        <th className="text-center p-2 font-semibold w-20">Qty</th>
+                        <th className="text-right p-2 font-semibold w-28">Unit Price</th>
+                        <th className="text-right p-2 font-semibold w-28">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {selectedInvoiceDetails?.items && selectedInvoiceDetails.items.length > 0 ? (
+                        selectedInvoiceDetails.items.map((item: any, index: number) => (
+                          <tr key={index} className={index % 2 === 0 ? "bg-gray-50" : ""}>
+                            <td className="p-2">{item.description}</td>
+                            <td className="text-center p-2">{item.quantity}</td>
+                            <td className="text-right p-2">{formatCurrency(item.unitPrice)}</td>
+                            <td className="text-right p-2">{formatCurrency(item.totalAmount)}</td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td className="p-2">Services Rendered</td>
+                          <td className="text-center p-2">1</td>
+                          <td className="text-right p-2">{formatCurrency(selectedInvoice.amount)}</td>
+                          <td className="text-right p-2">{formatCurrency(selectedInvoice.amount)}</td>
+                        </tr>
+                      )}
+                    </tbody>
+                    <tfoot>
+                      <tr className="border-t-2 border-gray-300">
+                        <td colSpan={3} className="text-right p-2 font-bold">Total:</td>
+                        <td className="text-right p-2 font-bold text-lg">
+                          {formatCurrency(selectedInvoiceDetails?.total || selectedInvoice.amount)}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
                 </div>
+
+                {/* Notes */}
+                {selectedInvoiceDetails?.notes && (
+                  <div className="mb-8">
+                    <h3 className="font-semibold text-gray-900 mb-2">Notes:</h3>
+                    <p className="text-sm text-gray-700">{selectedInvoiceDetails.notes}</p>
+                  </div>
+                )}
+
+                <hr className="border-gray-300 mb-4" />
 
                 <div className="text-center text-sm text-gray-500">
                   <p>Thank you for your business!</p>
