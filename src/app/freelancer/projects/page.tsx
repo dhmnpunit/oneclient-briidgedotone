@@ -437,9 +437,6 @@ export default function FreelancerProjectsPage() {
                       <PencilSquareIcon className="h-5 w-5" />
                     </Button>
                     <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100">
-                      <ShareIcon className="h-5 w-5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100">
                       <EllipsisHorizontalIcon className="h-5 w-5" />
                     </Button>
                   </div>
