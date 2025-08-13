@@ -95,17 +95,25 @@ export default function FreelancerClientsPage() {
     }
   }, [freelancerClients]);
 
-  // Combine existing clients with pending invitations
+  // Combine existing clients with pending invitations (avoiding duplicates)
   const allClientsData = useMemo(() => {
     const existingClients = [...clientsData];
     
-    // Add pending invitations as "Pending" clients
+    // Add pending invitations as "Pending" clients, but only if they don't already exist as client records
     if (pendingInvitations) {
-      const pendingClients: Client[] = pendingInvitations.map((invitation) => ({
+      // Get emails of existing client records to avoid duplicates
+      const existingClientEmails = new Set(existingClients.map(client => client.email));
+      
+      // Filter out invitations that already have corresponding client records
+      const uniquePendingInvitations = pendingInvitations.filter(invitation => 
+        !existingClientEmails.has(invitation.email)
+      );
+      
+      const pendingClients: Client[] = uniquePendingInvitations.map((invitation) => ({
         id: `invitation-${invitation._id}`,
-        name: invitation.email.split('@')[0] || 'Unknown',
+        name: invitation.name || invitation.email.split('@')[0] || 'Unknown',
         email: invitation.email,
-        phone: 'Not provided',
+        phone: invitation.phone || 'Not provided',
         status: 'Pending' as const,
         projects: 0,
         joinedDate: new Date(invitation.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
@@ -127,7 +135,12 @@ export default function FreelancerClientsPage() {
   const activeClients = allClientsData.filter(c => c.status === 'Active').length;
   const totalLeads = allClientsData.filter(c => c.status === 'Lead').length;
   const pendingClients = allClientsData.filter(c => c.status === 'Pending').length;
-  const totalRevenue = 12500; // Placeholder - should come from real invoices/payments
+
+  // Get total revenue from completed projects
+  const totalRevenue = useQuery(
+    api.projects.getTotalRevenue,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || 0;
 
   // Filter clients based on search term and status
   const filteredClients = allClientsData.filter(client => {
@@ -286,10 +299,11 @@ export default function FreelancerClientsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-[#707070]">Avg. Project Value</p>
-                <p className="text-2xl font-medium text-[#333333]">${totalClients > 0 ? (totalRevenue / totalClients).toFixed(0) : '0'}</p>
+                <p className="text-2xl font-medium text-[#333333]">
+                  ${activeClients > 0 ? (totalRevenue / activeClients).toLocaleString('en-US', { maximumFractionDigits: 0 }) : '0'}
+                </p>
               </div>
               <div className="bg-[#F5F5F5] p-3 rounded-full">
-                {/* Choose a relevant icon */}
                 <CurrencyDollarIcon className="w-6 h-6 text-[#333333]" /> 
               </div>
             </div>
