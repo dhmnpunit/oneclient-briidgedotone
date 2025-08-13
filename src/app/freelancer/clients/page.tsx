@@ -526,8 +526,8 @@ export default function FreelancerClientsPage() {
                 <h5 className="text-sm font-medium text-gray-700 mb-3">Client Information</h5>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Client ID</span>
-                    <span className="text-sm font-medium text-gray-900 font-mono">{selectedClient.id}</span>
+                    <span className="text-sm text-gray-600">Full Name</span>
+                    <span className="text-sm font-medium text-gray-900">{selectedClient.name}</span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
                     <span className="text-sm text-gray-600">Date Joined</span>

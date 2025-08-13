@@ -13,7 +13,9 @@ interface ClientInvitationFormProps {
 }
 
 interface InviteForm {
+  name: string;
   email: string;
+  phone: string;
   personalMessage: string;
 }
 
@@ -23,7 +25,9 @@ export default function ClientInvitationForm({
   onSuccess 
 }: ClientInvitationFormProps) {
   const [inviteForm, setInviteForm] = useState<InviteForm>({
+    name: "",
     email: "",
+    phone: "",
     personalMessage: ""
   });
   const [isInviting, setIsInviting] = useState(false);
@@ -47,6 +51,10 @@ export default function ClientInvitationForm({
 
   const validateForm = (): boolean => {
     const newErrors: Partial<InviteForm> = {};
+    
+    if (!inviteForm.name.trim()) {
+      newErrors.name = "Name is required";
+    }
     
     if (!inviteForm.email.trim()) {
       newErrors.email = "Email is required";
@@ -78,7 +86,7 @@ export default function ClientInvitationForm({
 
       if (response.ok) {
         // Reset form
-        setInviteForm({ email: "", personalMessage: "" });
+        setInviteForm({ name: "", email: "", phone: "", personalMessage: "" });
         setErrors({});
         
         // Call success callback if provided
@@ -104,7 +112,7 @@ export default function ClientInvitationForm({
 
   const handleClose = () => {
     if (!isInviting) {
-      setInviteForm({ email: "", personalMessage: "" });
+      setInviteForm({ name: "", email: "", phone: "", personalMessage: "" });
       setErrors({});
       onClose();
     }
@@ -136,6 +144,28 @@ export default function ClientInvitationForm({
 
         {/* Body (Form) */}
         <div className="flex-1 overflow-y-auto p-6 space-y-5 pb-20">
+          {/* Client Name (Required) */}
+          <div>
+            <label htmlFor="invite-name" className="block text-sm font-medium text-gray-700 mb-1">
+              Client Name <span className="text-red-500">*</span>
+            </label>
+            <Input
+              id="invite-name"
+              type="text"
+              name="name"
+              value={inviteForm.name}
+              onChange={handleInputChange}
+              placeholder="John Doe"
+              required
+              autoFocus
+              disabled={isInviting}
+              className={errors.name ? 'border-red-300' : ''}
+            />
+            {errors.name && (
+              <p className="text-red-600 text-xs mt-1">{errors.name}</p>
+            )}
+          </div>
+
           {/* Email Address (Required) */}
           <div>
             <label htmlFor="invite-email" className="block text-sm font-medium text-gray-700 mb-1">
@@ -149,13 +179,28 @@ export default function ClientInvitationForm({
               onChange={handleInputChange}
               placeholder="client@company.com"
               required
-              autoFocus
               disabled={isInviting}
               className={errors.email ? 'border-red-300' : ''}
             />
             {errors.email && (
               <p className="text-red-600 text-xs mt-1">{errors.email}</p>
             )}
+          </div>
+
+          {/* Phone Number (Optional) */}
+          <div>
+            <label htmlFor="invite-phone" className="block text-sm font-medium text-gray-700 mb-1">
+              Phone Number
+            </label>
+            <Input
+              id="invite-phone"
+              type="tel"
+              name="phone"
+              value={inviteForm.phone}
+              onChange={handleInputChange}
+              placeholder="+1 (555) 123-4567"
+              disabled={isInviting}
+            />
           </div>
 
           {/* Personal Message (Optional) */}
@@ -182,7 +227,7 @@ export default function ClientInvitationForm({
           </Button>
           <Button
             onClick={handleSendInvitation}
-            disabled={!inviteForm.email.trim() || isInviting}
+            disabled={!inviteForm.name.trim() || !inviteForm.email.trim() || isInviting}
           >
             <CheckIcon className="h-4 w-4 mr-2"/>
             {isInviting ? 'Sending...' : 'Send Invitation'}

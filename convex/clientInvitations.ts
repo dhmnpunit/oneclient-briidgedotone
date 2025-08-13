@@ -10,7 +10,9 @@ function generateInvitationToken(): string {
 // Send client invitation
 export const sendClientInvitation = mutation({
   args: {
+    name: v.string(),
     email: v.string(),
+    phone: v.optional(v.string()),
     inviterUserId: v.string(),
     inviterAgencyId: v.optional(v.string()),
     personalMessage: v.optional(v.string()),
@@ -35,7 +37,9 @@ export const sendClientInvitation = mutation({
 
     // Create invitation
     const invitationId = await ctx.db.insert("clientInvitations", {
+      name: args.name,
       email: args.email,
+      phone: args.phone,
       inviterUserId: args.inviterUserId,
       inviterAgencyId: args.inviterAgencyId,
       token,
@@ -99,7 +103,9 @@ export const validateInvitationToken = query({
     return {
       valid: true,
       invitation: {
+        name: invitation.name,
         email: invitation.email,
+        phone: invitation.phone,
         personalMessage: invitation.personalMessage,
         inviterName: inviter?.name,
         agencyName,
@@ -165,7 +171,8 @@ export const acceptInvitation = mutation({
       await ctx.db.insert("users", {
         clerkId: args.clerkUserId,
         email: invitation.email,
-        name: "",
+        name: invitation.name,
+        phone: invitation.phone,
         businessRole: "client" as const,
         invitedByUserId: invitation.inviterUserId,
         invitedByAgencyId: invitation.inviterAgencyId,

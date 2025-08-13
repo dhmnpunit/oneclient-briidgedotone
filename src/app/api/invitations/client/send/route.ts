@@ -29,16 +29,21 @@ export async function POST(req: NextRequest) {
 
     // Parse request body
     const body = await req.json();
-    const { email, personalMessage } = body;
+    const { name, email, phone, personalMessage } = body;
 
     // Validate required fields
+    if (!name?.trim()) {
+      return NextResponse.json({ error: 'Name is required' }, { status: 400 });
+    }
     if (!email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 });
     }
 
     // Send invitation via Convex
     const result = await convex.mutation(api.clientInvitations.sendClientInvitation, {
+      name: name.trim(),
       email,
+      phone: phone?.trim() || undefined,
       inviterUserId: authenticatedUserId,
       inviterAgencyId: orgId || undefined,
       personalMessage: personalMessage || undefined,
