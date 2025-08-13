@@ -69,7 +69,6 @@ const getTeamMemberAvatar = (name: string) => {
 
 export default function MessagesPage() {
   const { user } = useUser();
-  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [newMessage, setNewMessage] = useState("");
@@ -81,20 +80,48 @@ export default function MessagesPage() {
   const markAsReadMutation = useMutation(api.messages.markMessagesAsRead);
   const createConversationMutation = useMutation(api.messages.createDirectConversation);
 
-  // Get messages for active conversation
+  // Get client's projects to discover team members (same logic as projects page)
+  const clientProjects = useQuery(
+    api.projects.getProjectsByClient,
+    user?.id ? { clientId: user.id } : "skip"
+  ) || [];
+
+  // Get messages for active conversation (skip for team conversations until they're real)
   const activeMessages = useQuery(
     api.messages.getMessagesForConversation,
-    activeConversation && !activeConversation.id.startsWith('virtual_') 
+    activeConversation && !activeConversation.id.startsWith('team-') 
       ? { conversationId: activeConversation.id as Id<"conversations"> } 
       : "skip"
   ) || [];
 
-  // TODO: Initialize conversations from real data
-  useEffect(() => {
-    // Temporary empty conversations until we connect to real data
-    setConversations([]);
-    setActiveConversation(null);
-  }, []);
+  // Create conversations from team members (no state, just computed)
+  const conversations = React.useMemo(() => {
+    if (!clientProjects || clientProjects.length === 0) {
+      return [];
+    }
+
+    // Extract unique team members from all client projects
+    const teamMembers = new Map();
+    clientProjects.forEach(project => {
+      project.teamMembers?.forEach(member => {
+        teamMembers.set(member.id, member);
+      });
+    });
+
+    // Convert to conversations format
+    return Array.from(teamMembers.values()).map(member => ({
+      id: `team-${member.id}`,
+      contactId: member.id,
+      contactName: member.name,
+      contactType: 'team' as const,
+      avatarSrc: getTeamMemberAvatar(member.name),
+      lastMessage: 'Click to start conversation',
+      timestamp: new Date().toISOString(),
+      unreadCount: 0,
+      isActive: false,
+      messages: []
+    }));
+  }, [clientProjects]);
 
   // Format timestamp
   const formatTimestamp = (timestamp: string) => {
@@ -135,8 +162,14 @@ export default function MessagesPage() {
   const selectConversation = async (conversation: Conversation) => {
     setActiveConversation(conversation);
     
-    // Mark messages as read in database
-    if (markAsReadMutation && !conversation.id.startsWith('virtual_')) {
+    // Skip database calls for team conversations (they're not real yet)
+    if (conversation.id.startsWith('team-')) {
+      console.log('Selected team member for messaging:', conversation.contactName);
+      return;
+    }
+    
+    // Mark messages as read in database for real conversations only
+    if (markAsReadMutation) {
       try {
         await markAsReadMutation({ conversationId: conversation.id as Id<"conversations"> });
       } catch (error) {
@@ -148,6 +181,13 @@ export default function MessagesPage() {
   // Send a message
   const sendMessage = async () => {
     if (!activeConversation || newMessage.trim() === "" || !sendMessageMutation) return;
+
+    // Skip sending for team conversations (they're not real yet)
+    if (activeConversation.id.startsWith('team-')) {
+      console.log('Would send message to team member:', activeConversation.contactName, 'Message:', newMessage.trim());
+      setNewMessage("");
+      return;
+    }
 
     try {
       await sendMessageMutation({
