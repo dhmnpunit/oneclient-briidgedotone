@@ -17,6 +17,7 @@ import { Id } from '../../../../convex/_generated/dataModel';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Define message interface
 interface Message {
@@ -442,9 +443,18 @@ export default function MessagesPage() {
             {/* Message Input */}
             <div className="p-4 border-t bg-white">
               <div className="relative flex items-center">
-                <Button variant="ghost" size="icon" className="absolute left-1">
-                  <PaperClipIcon className="h-5 w-5 text-gray-500" />
-                </Button>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="ghost" size="icon" className="absolute left-1" disabled>
+                        <PaperClipIcon className="h-5 w-5 text-gray-500" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Coming soon</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
                 <Input 
                   placeholder="Type a message..." 
                   className="pl-10 pr-20 rounded-full h-10" 
