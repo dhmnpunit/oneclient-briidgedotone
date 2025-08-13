@@ -429,12 +429,11 @@ export default function MessagesPage() {
                           </Badge>
                         )}
                       </div>
-                      <div className="text-xs text-gray-400">
-                        {conversation.contactType === 'team' 
-                          ? `Team • ${participantUsers.find(u => u?.clerkId === conversation.contactId)?.businessRole || 'Member'}`
-                          : 'Client'
-                        }
-                      </div>
+                      {conversation.contactType === 'team' && (
+                        <div className="text-xs text-gray-400">
+                          Team • {participantUsers.find(u => u?.clerkId === conversation.contactId)?.businessRole || 'Member'}
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -478,12 +477,11 @@ export default function MessagesPage() {
                       );
                     })()}
                   </div>
-                  <div className="text-xs text-gray-500">
-                    {activeConversation.contactType === 'team' 
-                      ? `${participantUsers.find(u => u?.clerkId === activeConversation.contactId)?.businessRole || 'Team Member'}`
-                      : 'Client'
-                    }
-                  </div>
+                  {activeConversation.contactType === 'team' && (
+                    <div className="text-xs text-gray-500">
+                      {participantUsers.find(u => u?.clerkId === activeConversation.contactId)?.businessRole || 'Team Member'}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
