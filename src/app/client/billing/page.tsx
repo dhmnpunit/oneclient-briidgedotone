@@ -15,6 +15,7 @@ import { Download, X, FileText } from "lucide-react"
 import { useQuery } from "convex/react"
 import { useUser } from "@clerk/nextjs"
 import { api } from "../../../../convex/_generated/api"
+import jsPDF from 'jspdf'
 
 // Use a specific ClientInvoice interface
 interface ClientInvoice {
@@ -57,6 +58,8 @@ export default function ClientBillingPage() {
   const { user } = useUser();
   const [selectedInvoice, setSelectedInvoice] = React.useState<ClientInvoice | null>(null);
   const [invoiceDetailPanelOpen, setInvoiceDetailPanelOpen] = React.useState(false);
+  const [previewModalOpen, setPreviewModalOpen] = React.useState(false);
+  const [isGeneratingPDF, setIsGeneratingPDF] = React.useState(false);
   
   // Get real invoice data from database (read-only - clients cannot create/edit invoices)
   const convexInvoices = useQuery(
@@ -119,6 +122,57 @@ export default function ClientBillingPage() {
   const handleOpenInvoiceDetail = (invoice: ClientInvoice) => {
     setSelectedInvoice(invoice);
     setInvoiceDetailPanelOpen(true);
+  };
+
+  // Show invoice preview
+  const previewInvoice = () => {
+    setPreviewModalOpen(true);
+  };
+
+  // Download invoice as PDF
+  const downloadInvoicePDF = async () => {
+    if (!selectedInvoice) return;
+    
+    try {
+      setIsGeneratingPDF(true);
+      
+      // Create a new PDF document
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
+      
+      // Add invoice content
+      pdf.setFontSize(20);
+      pdf.text('INVOICE', 20, 20);
+      
+      pdf.setFontSize(12);
+      pdf.text(selectedInvoice.number, 20, 28);
+      
+      // Add dates
+      pdf.setFontSize(10);
+      pdf.text(`Issue Date: ${selectedInvoice.issueDate}`, 20, 40);
+      pdf.text(`Due Date: ${selectedInvoice.dueDate}`, 20, 46);
+      
+      // Add amount
+      pdf.setFontSize(12);
+      pdf.text('Total Amount:', 20, 60);
+      pdf.setFontSize(16);
+      pdf.text(formatCurrency(selectedInvoice.amount), 20, 68);
+      
+      // Add status
+      pdf.setFontSize(10);
+      pdf.text(`Status: ${selectedInvoice.status}`, 20, 80);
+      
+      // Save the PDF
+      pdf.save(`Invoice-${selectedInvoice.number}.pdf`);
+      
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+    } finally {
+      setIsGeneratingPDF(false);
+    }
   };
 
   return (
@@ -256,13 +310,22 @@ export default function ClientBillingPage() {
                 <div className="bg-white rounded-lg p-6 shadow-sm">
                   <h4 className="font-semibold text-gray-900 mb-4">Actions</h4>
                   <div className="flex gap-3">
-                    <Button variant="outline" className="flex-1">
+                    <Button 
+                      variant="outline" 
+                      className="flex-1"
+                      onClick={previewInvoice}
+                    >
                       <FileText className="h-4 w-4 mr-2" />
                       View Full Invoice
                     </Button>
-                    <Button variant="outline" className="flex-1">
+                    <Button 
+                      variant="outline" 
+                      className="flex-1"
+                      onClick={downloadInvoicePDF}
+                      disabled={isGeneratingPDF}
+                    >
                       <Download className="h-4 w-4 mr-2" />
-                      Download PDF
+                      {isGeneratingPDF ? 'Generating...' : 'Download PDF'}
                     </Button>
                   </div>
                 </div>
@@ -273,11 +336,68 @@ export default function ClientBillingPage() {
       </div>
 
       {/* Overlay for slide panel */}
-      {invoiceDetailPanelOpen && (
+      {invoiceDetailPanelOpen && !previewModalOpen && (
         <div 
           className="fixed inset-0 bg-black/10 z-40"
           onClick={() => setInvoiceDetailPanelOpen(false)}
         />
+      )}
+
+      {/* Invoice Preview Modal */}
+      {previewModalOpen && selectedInvoice && (
+        <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-hidden">
+            <div className="flex items-center justify-between p-4 border-b">
+              <h2 className="text-lg font-semibold">Invoice Preview</h2>
+              <button
+                onClick={() => setPreviewModalOpen(false)}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            
+            <div className="p-8 overflow-y-auto max-h-[calc(90vh-120px)]">
+              {/* Invoice Preview Content */}
+              <div className="max-w-3xl mx-auto">
+                <div className="mb-8">
+                  <h1 className="text-3xl font-bold text-gray-900">INVOICE</h1>
+                  <p className="text-gray-600 mt-1">{selectedInvoice.number}</p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-8 mb-8">
+                  <div>
+                    <h3 className="font-semibold text-gray-900 mb-2">Invoice Details</h3>
+                    <p className="text-sm text-gray-600">Issue Date: {selectedInvoice.issueDate}</p>
+                    <p className="text-sm text-gray-600">Due Date: {selectedInvoice.dueDate}</p>
+                    <p className="text-sm text-gray-600">Status: {selectedInvoice.status}</p>
+                  </div>
+                </div>
+
+                <div className="border-t border-b py-4 mb-8">
+                  <div className="flex justify-between items-center">
+                    <span className="text-lg font-semibold">Total Amount</span>
+                    <span className="text-2xl font-bold text-gray-900">{formatCurrency(selectedInvoice.amount)}</span>
+                  </div>
+                </div>
+
+                <div className="text-center text-sm text-gray-500">
+                  <p>Thank you for your business!</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 p-4 border-t">
+              <Button variant="outline" onClick={() => setPreviewModalOpen(false)}>
+                Close
+              </Button>
+              <Button onClick={downloadInvoicePDF} disabled={isGeneratingPDF}>
+                <Download className="h-4 w-4 mr-2" />
+                {isGeneratingPDF ? 'Generating...' : 'Download PDF'}
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
