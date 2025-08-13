@@ -50,7 +50,7 @@ const HeroSection = () => {
               </p>
               
               <button 
-                className="bg-black text-white px-6 sm:px-8 py-3 sm:py-4 rounded-full text-sm sm:text-base font-medium flex items-center whitespace-nowrap w-full sm:w-auto justify-center mx-auto hover:bg-gray-800 transition-colors"
+                className="bg-black text-white px-6 sm:px-8 py-3 sm:py-4 rounded-full text-sm sm:text-base font-medium flex items-center whitespace-nowrap w-full sm:w-auto justify-center mx-auto hover:bg-gray-800 transition-colors cursor-pointer"
                 aria-label="Get Started"
                 onClick={() => window.location.href = '/sign-up'}
               >
