@@ -286,10 +286,48 @@ export const createDirectConversation = mutation({
     const user = await getCurrentUser(ctx);
     
     // Check if user can create conversation with this participant
-    const canMessage = user.businessRole === 'agency_owner' || user.businessRole === 'agency_member';
+    const canMessage = user.businessRole === 'agency_owner' || 
+                      user.businessRole === 'agency_member' || 
+                      user.businessRole === 'freelancer' ||
+                      user.businessRole === 'client';
     
     if (!canMessage) {
       throw new ConvexError("You don't have permission to message this user");
+    }
+    
+    // Additional permission check for clients - they can only message their assigned team
+    if (user.businessRole === 'client') {
+      // Get client's projects to see if the participant is assigned to them
+      const clientProjects = await ctx.db
+        .query("projects")
+        .withIndex("by_client", (q) => q.eq("clientId", user.clerkId))
+        .collect();
+      
+      let canMessageThisUser = false;
+      
+      // Check if participant is the project owner (freelancer) or assigned team member
+      for (const project of clientProjects) {
+        // Check if participant is the project owner
+        if (project.ownerId === args.participantId) {
+          canMessageThisUser = true;
+          break;
+        }
+        
+        // Check if participant is assigned to this project
+        const assignments = await ctx.db
+          .query("projectAssignments")
+          .withIndex("by_project", (q) => q.eq("projectId", project._id))
+          .collect();
+        
+        if (assignments.some(a => a.userId === args.participantId)) {
+          canMessageThisUser = true;
+          break;
+        }
+      }
+      
+      if (!canMessageThisUser) {
+        throw new ConvexError("You can only message team members assigned to your projects");
+      }
     }
     
     // Check if conversation already exists between these users
