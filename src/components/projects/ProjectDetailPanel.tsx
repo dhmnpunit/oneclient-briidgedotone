@@ -53,6 +53,7 @@ export const ProjectDetailPanel = ({
   const [showAddMember, setShowAddMember] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState("");
   const [selectedRole, setSelectedRole] = useState("Team Member");
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   // Query project assignments to show current team
   const projectAssignments = useQuery(
@@ -164,7 +165,7 @@ export const ProjectDetailPanel = ({
                   variant="ghost" 
                   size="icon" 
                   className="h-8 w-8 rounded-md text-red-500 hover:text-red-700 hover:bg-red-50"
-                  onClick={onDeleteProject}
+                  onClick={() => setShowDeleteConfirm(true)}
                 >
                   <Trash2 className="h-5 w-5" />
                 </Button>
@@ -669,6 +670,35 @@ export const ProjectDetailPanel = ({
           </Button>
         </div>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 bg-black/50 z-60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Delete Project</h3>
+            <p className="text-sm text-gray-600 mb-6">
+              Are you sure you want to delete "{selectedProject?.title}"? This action cannot be undone.
+            </p>
+            <div className="flex gap-3 justify-end">
+              <Button 
+                variant="outline" 
+                onClick={() => setShowDeleteConfirm(false)}
+              >
+                Cancel
+              </Button>
+              <Button 
+                className="bg-red-600 hover:bg-red-700 text-white"
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  onDeleteProject();
+                }}
+              >
+                Delete
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
