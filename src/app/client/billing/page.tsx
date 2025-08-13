@@ -86,11 +86,14 @@ export default function ClientBillingPage() {
     
     const converted = finalizedInvoices.map(invoice => {
       try {
+        console.log('Processing invoice:', invoice); // Debug log
         return {
           id: invoice._id || 'unknown',
-          number: invoice.invoiceNumber || 'N/A',
-          issueDate: invoice.issueDate ? new Date(invoice.issueDate).toLocaleDateString() : 'N/A',
-          dueDate: invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : 'N/A',
+          number: invoice.invoiceNumber || invoice.invoiceId || `INV-${invoice._id?.slice(-6)}` || 'N/A',
+          issueDate: invoice.issueDate ? 
+            new Date(invoice.issueDate).toLocaleDateString() : 'N/A',
+          dueDate: invoice.dueDate ? 
+            new Date(invoice.dueDate).toLocaleDateString() : 'N/A',
           amount: typeof invoice.total === 'number' ? invoice.total : 0,
           status: invoice.status ? 
             (invoice.status === 'sent' ? 'Pending' : 
@@ -129,7 +132,6 @@ export default function ClientBillingPage() {
           <TableHeader className="bg-gray-50">
             <TableRow>
               <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Invoice #</TableHead>
-              <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Service/Project</TableHead>
               <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date Received</TableHead>
               <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Due Date</TableHead>
               <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount Due</TableHead>
@@ -140,7 +142,7 @@ export default function ClientBillingPage() {
           <TableBody className="bg-white divide-y divide-gray-200">
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                   Loading your invoices...
                 </TableCell>
               </TableRow>
@@ -148,9 +150,8 @@ export default function ClientBillingPage() {
               invoices.map((invoice) => (
                 <TableRow key={invoice.id} className="hover:bg-gray-50">
                   <TableCell className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{invoice.number}</TableCell>
-                  <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{invoice.project || '-'}</TableCell>
-                  <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{new Date(invoice.issueDate).toLocaleDateString()}</TableCell>
-                  <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{new Date(invoice.dueDate).toLocaleDateString()}</TableCell>
+                  <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{invoice.issueDate}</TableCell>
+                  <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{invoice.dueDate}</TableCell>
                   <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{formatCurrency(invoice.amount)}</TableCell>
                   <TableCell className="px-6 py-4 whitespace-nowrap">
                     <StatusBadge status={invoice.status} />
@@ -167,7 +168,7 @@ export default function ClientBillingPage() {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                   <div className="flex flex-col items-center gap-2">
                     <p>No invoices received yet.</p>
                     <p className="text-xs text-gray-400">
