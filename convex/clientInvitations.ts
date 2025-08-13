@@ -13,7 +13,6 @@ export const sendClientInvitation = mutation({
     email: v.string(),
     inviterUserId: v.string(),
     inviterAgencyId: v.optional(v.string()),
-    companyName: v.optional(v.string()),
     personalMessage: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -40,7 +39,6 @@ export const sendClientInvitation = mutation({
       inviterUserId: args.inviterUserId,
       inviterAgencyId: args.inviterAgencyId,
       token,
-      companyName: args.companyName,
       personalMessage: args.personalMessage,
       status: "pending",
       expiresAt,
@@ -53,7 +51,6 @@ export const sendClientInvitation = mutation({
       email: args.email, // Store email for now
       assignedToId: args.inviterUserId,
       assignedMemberId: args.inviterAgencyId ? args.inviterUserId : undefined,
-      companyName: args.companyName,
       status: "pending" as const,
       invitationToken: token, // Link to invitation
       assignedAt: Date.now(),
@@ -103,7 +100,6 @@ export const validateInvitationToken = query({
       valid: true,
       invitation: {
         email: invitation.email,
-        companyName: invitation.companyName,
         personalMessage: invitation.personalMessage,
         inviterName: inviter?.name,
         agencyName,
@@ -197,7 +193,6 @@ export const acceptInvitation = mutation({
         clerkId: args.clerkUserId,
         assignedToId: invitation.inviterUserId,
         assignedMemberId: invitation.inviterAgencyId ? invitation.inviterUserId : undefined,
-        companyName: invitation.companyName,
         status: "active" as const,
         assignedAt: Date.now(),
       });

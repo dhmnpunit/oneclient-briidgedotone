@@ -12,7 +12,6 @@ interface ClientInvitationFormProps {
 
 interface InviteForm {
   email: string;
-  companyName: string;
   personalMessage: string;
 }
 
@@ -23,7 +22,6 @@ export default function ClientInvitationForm({
 }: ClientInvitationFormProps) {
   const [inviteForm, setInviteForm] = useState<InviteForm>({
     email: "",
-    companyName: "",
     personalMessage: ""
   });
   const [isInviting, setIsInviting] = useState(false);
@@ -80,7 +78,7 @@ export default function ClientInvitationForm({
 
       if (response.ok) {
         // Reset form
-        setInviteForm({ email: "", companyName: "", personalMessage: "" });
+        setInviteForm({ email: "", personalMessage: "" });
         setErrors({});
         
         // Call success callback if provided
@@ -170,23 +168,6 @@ export default function ClientInvitationForm({
                   </div>
                 </div>
                 
-                <div className="py-2 flex items-center">
-                  <label htmlFor="invite-company" className="w-1/3 text-sm text-gray-500">
-                    Company Name
-                  </label>
-                  <div className="w-2/3">
-                    <input
-                      type="text"
-                      id="invite-company"
-                      name="companyName"
-                      value={inviteForm.companyName}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      placeholder="Company Inc."
-                      disabled={isInviting}
-                    />
-                  </div>
-                </div>
               </div>
             </div>
             

@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
 
     // Parse request body
     const body = await req.json();
-    const { email, companyName, personalMessage } = body;
+    const { email, personalMessage } = body;
 
     // Validate required fields
     if (!email) {
@@ -41,7 +41,6 @@ export async function POST(req: NextRequest) {
       email,
       inviterUserId: authenticatedUserId,
       inviterAgencyId: orgId || undefined,
-      companyName: companyName || undefined,
       personalMessage: personalMessage || undefined,
     });
 
@@ -59,7 +58,6 @@ export async function POST(req: NextRequest) {
         recipientEmail: email,
         inviterName: inviter?.name || 'Someone',
         agencyName,
-        companyName,
         personalMessage,
         invitationToken: result.token,
       });

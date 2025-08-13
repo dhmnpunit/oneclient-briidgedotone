@@ -64,7 +64,6 @@ export default defineSchema({
     email: v.optional(v.string()), // Email for pending clients
     assignedToId: v.string(), // Agency or Freelancer Clerk user ID
     assignedMemberId: v.optional(v.string()), // Specific agency member
-    companyName: v.optional(v.string()),
     status: v.union(v.literal("active"), v.literal("inactive"), v.literal("lead"), v.literal("pending")),
     invitationToken: v.optional(v.string()), // Link to invitation token
     assignedAt: v.number(),
@@ -80,7 +79,6 @@ export default defineSchema({
     inviterUserId: v.string(), // Agency owner/freelancer Clerk ID
     inviterAgencyId: v.optional(v.string()), // Agency Clerk org ID (if agency)
     token: v.string(), // Unique invitation token
-    companyName: v.optional(v.string()),
     personalMessage: v.optional(v.string()),
     status: v.union(
       v.literal("pending"),

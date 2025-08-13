@@ -11,7 +11,6 @@ interface InvitationEmailData {
   recipientEmail: string;
   inviterName?: string;
   agencyName?: string;
-  companyName?: string;
   personalMessage?: string;
   invitationToken: string;
 }
@@ -21,7 +20,6 @@ export async function sendClientInvitationEmail(data: InvitationEmailData) {
     recipientEmail,
     inviterName,
     agencyName,
-    companyName,
     personalMessage,
     invitationToken,
   } = data;
@@ -75,7 +73,6 @@ export async function sendClientInvitationEmail(data: InvitationEmailData) {
             </div>
           ` : ''}
           
-          ${companyName ? `<p>We're excited to work with <strong>${companyName}</strong>!</p>` : ''}
           
           <p>Click the button below to get started:</p>
           
@@ -106,7 +103,6 @@ ${inviterName || 'Someone'} ${agencyName ? `from ${agencyName}` : ''} has invite
 
 ${personalMessage ? `Personal message: "${personalMessage}"` : ''}
 
-${companyName ? `We're excited to work with ${companyName}!` : ''}
 
 Click this link to get started: ${invitationUrl}
 
