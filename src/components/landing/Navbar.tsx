@@ -8,12 +8,38 @@ import {
   SheetTrigger,
 } from "../ui/sheet";
 // import { heroEmailInputRef } from "./HeroSection"; // Commented out as unused
-import { UserButton, useUser } from "@clerk/nextjs";
+import { useUser } from "@clerk/nextjs";
+import { useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
 import Link from "next/link";
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
-  const { isSignedIn } = useUser();
+  const { user, isSignedIn } = useUser();
+  
+  // Get user data from database to determine role
+  const userData = useQuery(
+    api.users.getUserByClerkId,
+    user?.id ? { clerkId: user.id } : "skip"
+  );
+  
+  // Determine dashboard URL based on role
+  const getDashboardUrl = () => {
+    if (!userData?.businessRole) return '/dashboard';
+    
+    switch (userData.businessRole) {
+      case 'agency_owner':
+        return '/agency-owner/dashboard';
+      case 'freelancer':
+        return '/freelancer/dashboard';
+      case 'client':
+        return '/client/dashboard';
+      case 'agency_member':
+        return '/agency-member/dashboard';
+      default:
+        return '/dashboard';
+    }
+  };
   
   useEffect(() => {
     const handleScroll = () => {
@@ -60,7 +86,12 @@ const Navbar = () => {
         
         <div className="hidden md:flex items-center">
           {isSignedIn ? (
-            <UserButton afterSignOutUrl="/" />
+            <Link
+              href={getDashboardUrl()}
+              className="flex items-center space-x-2 bg-white text-black hover:bg-gray-100 px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+            >
+              <span>Go to Dashboard</span>
+            </Link>
           ) : (
             <Link
               href="/sign-in"
@@ -97,7 +128,12 @@ const Navbar = () => {
               ))}
               <div className="flex flex-col mt-4">
                 {isSignedIn ? (
-                  <UserButton afterSignOutUrl="/" />
+                  <Link
+                    href={getDashboardUrl()}
+                    className="flex items-center justify-center space-x-2 bg-black text-white hover:bg-gray-800 px-4 py-2 rounded-xl text-sm font-medium w-full"
+                  >
+                    <span>Go to Dashboard</span>
+                  </Link>
                 ) : (
                   <Link
                     href="/sign-in"
