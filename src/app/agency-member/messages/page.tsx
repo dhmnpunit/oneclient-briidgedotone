@@ -455,9 +455,6 @@ export default function MessagesPage() {
           <div className="p-4 flex flex-col gap-3">
             <div className="flex justify-between items-center">
               <h2 className="text-xl font-bold">Messages</h2>
-              <Button size="icon" variant="ghost">
-                <PlusCircle className="h-5 w-5" />
-              </Button>
             </div>
             
             <div className="relative">
