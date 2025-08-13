@@ -8,7 +8,7 @@ import {
   File,
   MessageSquare
 } from "lucide-react";
-import { FolderIcon, PaperClipIcon } from "@heroicons/react/24/solid";
+import { PaperClipIcon } from "@heroicons/react/24/solid";
 import { cn } from '@/lib/utils';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
@@ -17,7 +17,6 @@ import { Id } from '../../../../convex/_generated/dataModel';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // Define message interface
 interface Message {
@@ -33,26 +32,23 @@ interface Message {
   }[];
 }
 
-// Define contact interface that can be either team member or client
+// Define contact interface - simplified for team members only
 interface Contact {
   id: string;
   name: string;
   email: string;
   avatar: string;
-  type: 'team' | 'client' | 'project-group';
+  type: 'team';
   role?: string;
-  company?: string;
-  avatarColors?: string[];
 }
 
-// Define conversation interface
+// Define conversation interface - simplified for team members only
 interface Conversation {
   id: string;
   contactId: string;
   contactName: string;
-  contactType: 'team' | 'client' | 'project-group';
+  contactType: 'team';
   avatarSrc: string;
-  avatarColors?: string[];
   lastMessage: string;
   timestamp: string;
   unreadCount: number;
@@ -72,7 +68,7 @@ export default function MessagesPage() {
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [newMessage, setNewMessage] = useState("");
-  const [activeTab, setActiveTab] = useState("all");
+  // Removed activeTab - client only sees team members
 
   // Get real conversations from database
   const realConversations = useQuery(api.messages.getConversationsForUser) || [];
@@ -144,18 +140,10 @@ export default function MessagesPage() {
     }
   };
 
-  // Filter conversations by search term
-  const filteredConversations = conversations.filter(conversation => {
+  // Filter conversations by search term only (no tabs)
+  const displayedConversations = conversations.filter(conversation => {
     if (searchTerm.trim() === "") return true;
     return conversation.contactName.toLowerCase().includes(searchTerm.toLowerCase());
-  });
-
-  // Filter conversations by tab
-  const displayedConversations = filteredConversations.filter(conversation => {
-    if (activeTab === "all") return true;
-    if (activeTab === "agency") return conversation.contactType === 'team';
-    if (activeTab === "projects") return conversation.contactType === 'project-group';
-    return true;
   });
 
   // Select a conversation
@@ -225,15 +213,7 @@ export default function MessagesPage() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <div className="mt-4">
-             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-               <TabsList className="grid w-full grid-cols-3 h-9">
-                 <TabsTrigger value="all" className="text-xs h-7">All</TabsTrigger>
-                 <TabsTrigger value="agency" className="text-xs h-7">Agency</TabsTrigger>
-                 <TabsTrigger value="projects" className="text-xs h-7">Projects</TabsTrigger>
-               </TabsList>
-             </Tabs>
-          </div>
+          {/* Removed tabs - client only sees team members */}
         </div>
 
         {/* Conversation List */}
@@ -248,16 +228,10 @@ export default function MessagesPage() {
               )}
             >
               <div className="relative mr-3">
-                 {conv.contactType === 'project-group' ? (
-                    <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center">
-                       <FolderIcon className="h-6 w-6 text-gray-500" />
-                    </div>
-                 ) : (
-                   <Avatar className="h-10 w-10">
-                      <AvatarImage src={conv.avatarSrc} alt={conv.contactName} />
-                      <AvatarFallback>{conv.contactName.charAt(0)}</AvatarFallback>
-                   </Avatar>
-                 )}
+                <Avatar className="h-10 w-10">
+                   <AvatarImage src={conv.avatarSrc} alt={conv.contactName} />
+                   <AvatarFallback>{conv.contactName.charAt(0)}</AvatarFallback>
+                </Avatar>
               </div>
               <div className="flex-1 overflow-hidden">
                 <div className="flex justify-between items-center">
@@ -290,24 +264,13 @@ export default function MessagesPage() {
             {/* Chat Header */}
             <div className="p-4 border-b bg-white flex justify-between items-center h-[73px]">
               <div className="flex items-center">
-                 {activeConversation.contactType === 'project-group' ? (
-                    <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center mr-3">
-                       <FolderIcon className="h-6 w-6 text-gray-500" />
-                    </div>
-                 ) : (
-                   <Avatar className="h-10 w-10 mr-3">
-                      <AvatarImage src={activeConversation.avatarSrc} alt={activeConversation.contactName} />
-                      <AvatarFallback>{activeConversation.contactName.charAt(0)}</AvatarFallback>
-                   </Avatar>
-                 )}
+                <Avatar className="h-10 w-10 mr-3">
+                   <AvatarImage src={activeConversation.avatarSrc} alt={activeConversation.contactName} />
+                   <AvatarFallback>{activeConversation.contactName.charAt(0)}</AvatarFallback>
+                </Avatar>
                 <div>
                   <h3 className="font-semibold">{activeConversation.contactName}</h3>
-                  <p className="text-xs text-gray-500">
-                     {activeConversation.contactType === 'project-group' 
-                        ? 'Project Group Chat'
-                        : (activeConversation.isActive ? "Online" : "Offline")
-                     }
-                  </p>
+                  <p className="text-xs text-gray-500">Team Member</p>
                 </div>
               </div>
             </div>
