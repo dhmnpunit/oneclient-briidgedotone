@@ -123,8 +123,26 @@ export default function FreelancerMessagesPage() {
       : "skip"
   ) || [];
 
+  // Check if all required data is loaded to prevent flickering
+  const isDataReady = React.useMemo(() => {
+    // If no conversations, we're ready to show empty state
+    if (conversations.length === 0) return true;
+    
+    // If we have conversations but no participant IDs needed, we're ready
+    if (participantIds.length === 0) return true;
+    
+    // If we have participant IDs but participantUsers is still loading, wait
+    if (participantIds.length > 0 && (!participantUsers || participantUsers.length === 0)) {
+      return false;
+    }
+    
+    return true;
+  }, [conversations, participantIds, participantUsers]);
+
   // Create conversation list: merge existing conversations with all clients
   const formattedConversations: Conversation[] = React.useMemo(() => {
+    if (!isDataReady) return [];
+    
     console.log("Debug - Clients from getClientsForOwner:", clients);
     console.log("Debug - Conversations from database:", conversations);
     
@@ -188,7 +206,7 @@ export default function FreelancerMessagesPage() {
     const sortedResult = result.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
     console.log("Debug - Final formattedConversations:", sortedResult);
     return sortedResult;
-  }, [conversations, clients, participantUsers, user?.id]);
+  }, [isDataReady, conversations, clients, participantUsers, user?.id]);
 
   // Format timestamp
   const formatTimestamp = (timestamp: string) => {
@@ -220,12 +238,12 @@ export default function FreelancerMessagesPage() {
     readStatus: msg.readStatus || (msg.senderId === user?.id ? 'sent' : 'read')
   }));
 
-  // Initialize with first conversation if available
+  // Initialize with first conversation if available and data is ready
   useEffect(() => {
-    if (formattedConversations.length > 0 && !activeConversation) {
+    if (isDataReady && formattedConversations.length > 0 && !activeConversation) {
       setActiveConversation(formattedConversations[0]);
     }
-  }, [formattedConversations.length]);
+  }, [isDataReady, formattedConversations.length, activeConversation]);
 
   // Update active conversation with formatted messages
   useEffect(() => {
@@ -327,7 +345,21 @@ export default function FreelancerMessagesPage() {
           </div>
         
           <div className="flex-1 overflow-y-auto">
-            {displayedConversations.length === 0 ? (
+            {!isDataReady ? (
+              <div className="p-4 text-center text-gray-500">
+                <div className="animate-pulse space-y-3">
+                  {[...Array(3)].map((_, i) => (
+                    <div key={i} className="flex items-center gap-3 p-3">
+                      <div className="h-10 w-10 bg-gray-200 rounded-full"></div>
+                      <div className="flex-1 space-y-2">
+                        <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                        <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : displayedConversations.length === 0 ? (
               <div className="p-4 text-center text-gray-500">
                 No conversations found
               </div>

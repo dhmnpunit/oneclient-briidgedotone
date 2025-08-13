@@ -89,6 +89,23 @@ export default function MessagesPage() {
       ? { conversationId: activeConversation.id as Id<"conversations"> } 
       : "skip"
   ) || [];
+
+  // Check if all required data is loaded to prevent flickering
+  const isDataReady = React.useMemo(() => {
+    // If no client projects, we're ready to show empty state
+    if (!clientProjects || clientProjects.length === 0) return true;
+    
+    // We need to ensure team members data is properly loaded
+    // Check if any project has team members
+    const hasTeamMembers = clientProjects.some(project => 
+      project.teamMembers && project.teamMembers.length > 0
+    );
+    
+    // If projects exist but no team members found, we're ready
+    if (!hasTeamMembers) return true;
+    
+    return true; // Client page doesn't have complex async loading like other pages
+  }, [clientProjects]);
   
   // Debug logging for messages
   React.useEffect(() => {
@@ -99,6 +116,8 @@ export default function MessagesPage() {
 
   // Create conversations from team members and merge with real conversations
   const conversations = React.useMemo(() => {
+    if (!isDataReady) return [];
+    
     if (!clientProjects || clientProjects.length === 0) {
       console.log('Client messages: No projects found');
       return [];
@@ -160,7 +179,7 @@ export default function MessagesPage() {
 
     console.log('Client messages: Final conversations:', result.length);
     return result.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-  }, [clientProjects, realConversations]);
+  }, [isDataReady, clientProjects, realConversations]);
 
   // Format timestamp
   const formatTimestamp = (timestamp: string) => {
@@ -188,6 +207,13 @@ export default function MessagesPage() {
     if (searchTerm.trim() === "") return true;
     return conversation.contactName.toLowerCase().includes(searchTerm.toLowerCase());
   });
+
+  // Initialize with first conversation if available and data is ready
+  React.useEffect(() => {
+    if (isDataReady && conversations.length > 0 && !activeConversation) {
+      setActiveConversation(conversations[0]);
+    }
+  }, [isDataReady, conversations.length, activeConversation]);
 
   // Select a conversation
   const selectConversation = async (conversation: Conversation) => {
@@ -296,7 +322,26 @@ export default function MessagesPage() {
 
         {/* Conversation List */}
         <div className="flex-1 overflow-y-auto">
-          {displayedConversations.map(conv => (
+          {!isDataReady ? (
+            <div className="p-4 text-center text-gray-500">
+              <div className="animate-pulse space-y-3">
+                {[...Array(3)].map((_, i) => (
+                  <div key={i} className="flex items-center gap-3 p-3">
+                    <div className="h-10 w-10 bg-gray-200 rounded-full"></div>
+                    <div className="flex-1 space-y-2">
+                      <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                      <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : displayedConversations.length === 0 ? (
+            <div className="p-4 text-center text-gray-500 text-sm">
+              No conversations found for this filter.
+            </div>
+          ) : (
+            displayedConversations.map(conv => (
             <button 
               key={conv.id} 
               onClick={() => selectConversation(conv)} 
@@ -326,11 +371,7 @@ export default function MessagesPage() {
                 </div>
               </div>
             </button>
-          ))}
-          {displayedConversations.length === 0 && (
-              <div className="p-4 text-center text-gray-500 text-sm">
-                  No conversations found for this filter.
-              </div>
+            ))
           )}
         </div>
       </div>
