@@ -127,7 +127,7 @@ export default function ClientProjectsPage() {
     dueDate: project.dueDate ? new Date(project.dueDate).toISOString().split('T')[0] : '',
     teamMembers: project.teamMembers && project.teamMembers.length > 0 ? 
       project.teamMembers.map(m => m.name) : 
-      ['Project Owner'], // Fallback for when team data isn't loaded
+      [], // Empty array if no team members found
     progress: project.progress || 0,
     description: project.description,
     startDate: project.startDate ? new Date(project.startDate).toISOString().split('T')[0] : '',
