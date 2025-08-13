@@ -67,6 +67,12 @@ export default function ClientBillingPage() {
     user?.id ? { userId: user.id } : "skip"
   );
   
+  // Get detailed invoice data when one is selected
+  const selectedInvoiceDetails = useQuery(
+    api.invoices.getInvoiceById,
+    selectedInvoice ? { invoiceId: selectedInvoice.id as any } : "skip"
+  );
+  
   // Debug logging
   React.useEffect(() => {
     if (user?.id) {
@@ -143,27 +149,127 @@ export default function ClientBillingPage() {
         format: 'a4'
       });
       
-      // Add invoice content
-      pdf.setFontSize(20);
-      pdf.text('INVOICE', 20, 20);
+      // Set font styles
+      pdf.setFont("helvetica", "normal");
       
+      // Add PDF content directly
+      // Header section
+      pdf.setFontSize(22);
+      pdf.text("INVOICE", 20, 20);
       pdf.setFontSize(12);
       pdf.text(selectedInvoice.number, 20, 28);
       
-      // Add dates
-      pdf.setFontSize(10);
-      pdf.text(`Issue Date: ${selectedInvoice.issueDate}`, 20, 40);
-      pdf.text(`Due Date: ${selectedInvoice.dueDate}`, 20, 46);
-      
-      // Add amount
-      pdf.setFontSize(12);
-      pdf.text('Total Amount:', 20, 60);
+      // Company info (from service provider)
       pdf.setFontSize(16);
-      pdf.text(formatCurrency(selectedInvoice.amount), 20, 68);
-      
-      // Add status
+      pdf.text("Service Provider", 190, 20, { align: 'right' });
       pdf.setFontSize(10);
-      pdf.text(`Status: ${selectedInvoice.status}`, 20, 80);
+      pdf.text("Contact your provider", 190, 28, { align: 'right' });
+      pdf.text("for company details", 190, 34, { align: 'right' });
+      
+      // Divider
+      pdf.setDrawColor(220, 220, 220);
+      pdf.line(20, 45, 190, 45);
+      
+      // Client and Invoice Details
+      pdf.setFontSize(11);
+      pdf.setFont("helvetica", "bold");
+      pdf.text("Billed To:", 20, 55);
+      pdf.setFont("helvetica", "normal");
+      pdf.text("You (Client)", 20, 62);
+      pdf.text(user?.primaryEmailAddress?.emailAddress || "Client Email", 20, 68);
+      
+      // Invoice dates and status
+      pdf.setFont("helvetica", "bold");
+      pdf.text("Issue Date:", 130, 55);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(selectedInvoice.issueDate, 190, 55, { align: 'right' });
+      
+      pdf.setFont("helvetica", "bold");
+      pdf.text("Due Date:", 130, 62);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(selectedInvoice.dueDate, 190, 62, { align: 'right' });
+      
+      pdf.setFont("helvetica", "bold");
+      pdf.text("Status:", 130, 69);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(selectedInvoice.status, 190, 69, { align: 'right' });
+      
+      // Project info
+      if (selectedInvoice.project) {
+        pdf.setFont("helvetica", "bold");
+        pdf.text("Project:", 20, 80);
+        pdf.setFont("helvetica", "normal");
+        pdf.text(selectedInvoice.project, 20, 87);
+      }
+      
+      // Create table for line items manually
+      const startY = selectedInvoice.project ? 95 : 85;
+      const colStart = [20, 120, 135, 165];
+      
+      // Headers
+      pdf.setFont("helvetica", "bold");
+      pdf.setFillColor(240, 240, 240);
+      pdf.rect(20, startY, 170, 8, 'F');
+      pdf.text("Description", colStart[0], startY + 5);
+      pdf.text("Qty", colStart[1] + 5, startY + 5);
+      pdf.text("Unit Price", colStart[2] + 15, startY + 5, { align: 'right' });
+      pdf.text("Total", colStart[3] + 15, startY + 5, { align: 'right' });
+      
+      // Draw line items - use real data if available
+      let currentY = startY + 8;
+      const itemsToUse = selectedInvoiceDetails?.items || [];
+      
+      if (itemsToUse.length > 0) {
+        itemsToUse.forEach((item: any, index: number) => {
+          // Stripe alternating rows for readability
+          if (index % 2 === 0) {
+            pdf.setFillColor(250, 250, 250);
+            pdf.rect(20, currentY, 170, 8, 'F');
+          }
+          
+          pdf.setFont("helvetica", "normal");
+          pdf.text(item.description, colStart[0], currentY + 5);
+          pdf.text(item.quantity.toString(), colStart[1] + 5, currentY + 5, { align: 'center' });
+          pdf.text(formatCurrency(item.unitPrice), colStart[2] + 15, currentY + 5, { align: 'right' });
+          pdf.text(formatCurrency(item.totalAmount), colStart[3] + 15, currentY + 5, { align: 'right' });
+          
+          currentY += 8;
+        });
+      } else {
+        // If no items, add a single line item with the total
+        pdf.setFont("helvetica", "normal");
+        pdf.text("Services Rendered", colStart[0], currentY + 5);
+        pdf.text("1", colStart[1] + 5, currentY + 5, { align: 'center' });
+        pdf.text(formatCurrency(selectedInvoice.amount), colStart[2] + 15, currentY + 5, { align: 'right' });
+        pdf.text(formatCurrency(selectedInvoice.amount), colStart[3] + 15, currentY + 5, { align: 'right' });
+        currentY += 8;
+      }
+      
+      // Total row
+      pdf.setDrawColor(220, 220, 220);
+      pdf.line(20, currentY, 190, currentY);
+      currentY += 5;
+      pdf.setFont("helvetica", "bold");
+      pdf.text("Total:", 165, currentY + 5);
+      pdf.text(formatCurrency(selectedInvoiceDetails?.total || selectedInvoice.amount), 190, currentY + 5, { align: 'right' });
+      
+      // Final Y position is after the table
+      const finalY = currentY + 15;
+      
+      // Add notes if they exist
+      if (selectedInvoiceDetails?.notes) {
+        pdf.setFont("helvetica", "bold");
+        pdf.text("Notes:", 20, finalY);
+        pdf.setFont("helvetica", "normal");
+        pdf.text(selectedInvoiceDetails.notes, 20, finalY + 7);
+      }
+      
+      // Add footer
+      pdf.setDrawColor(220, 220, 220);
+      pdf.line(20, finalY + 35, 190, finalY + 35);
+      pdf.setFontSize(10);
+      pdf.setTextColor(100, 100, 100);
+      pdf.text("Thank you for your business!", 105, finalY + 42, { align: 'center' });
       
       // Save the PDF
       pdf.save(`Invoice-${selectedInvoice.number}.pdf`);
