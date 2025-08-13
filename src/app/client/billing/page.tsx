@@ -1,5 +1,6 @@
 "use client"
 
+import React from 'react'
 import {
   Table,
   TableBody,
@@ -61,17 +62,51 @@ export default function ClientBillingPage() {
     user?.id ? { userId: user.id } : "skip"
   );
   
-  // Convert database invoices to component format
-  const invoices: ClientInvoice[] = (convexInvoices || []).map(invoice => ({
-    id: invoice._id,
-    number: invoice.invoiceNumber,
-    issueDate: new Date(invoice.issueDate).toLocaleDateString(),
-    dueDate: new Date(invoice.dueDate).toLocaleDateString(),
-    amount: invoice.total || 0,
-    status: (invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)) as "Paid" | "Pending" | "Overdue",
-    pdfUrl: "#", // Will be handled later
-    project: invoice.project || "Unknown Project"
-  }));
+  // Debug logging
+  React.useEffect(() => {
+    if (user?.id) {
+      console.log('Client billing: User ID:', user.id);
+      console.log('Client billing: Raw invoices:', convexInvoices);
+    }
+  }, [user?.id, convexInvoices]);
+  
+  // Convert database invoices to component format with error handling
+  const invoices: ClientInvoice[] = React.useMemo(() => {
+    if (!convexInvoices || !Array.isArray(convexInvoices)) {
+      console.log('Client billing: No valid invoice data');
+      return [];
+    }
+    
+    // Filter out draft invoices - clients should only see finalized invoices
+    const finalizedInvoices = convexInvoices.filter(invoice => 
+      invoice.status && invoice.status.toLowerCase() !== 'draft'
+    );
+    
+    console.log('Client billing: Filtered out', convexInvoices.length - finalizedInvoices.length, 'draft invoices');
+    
+    const converted = finalizedInvoices.map(invoice => {
+      try {
+        return {
+          id: invoice._id || 'unknown',
+          number: invoice.invoiceNumber || 'N/A',
+          issueDate: invoice.issueDate ? new Date(invoice.issueDate).toLocaleDateString() : 'N/A',
+          dueDate: invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : 'N/A',
+          amount: typeof invoice.total === 'number' ? invoice.total : 0,
+          status: invoice.status ? 
+            (invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)) as "Paid" | "Pending" | "Overdue" : 
+            'Pending' as const,
+          pdfUrl: "#", // Will be handled later
+          project: invoice.project || "Service"
+        };
+      } catch (error) {
+        console.error('Client billing: Error processing invoice:', invoice, error);
+        return null;
+      }
+    }).filter(Boolean) as ClientInvoice[];
+    
+    console.log('Client billing: Converted invoices:', converted.length);
+    return converted;
+  }, [convexInvoices]);
   
   const isLoading = convexInvoices === undefined;
 
@@ -132,7 +167,12 @@ export default function ClientBillingPage() {
             ) : (
               <TableRow>
                 <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                  No invoices received yet.
+                  <div className="flex flex-col items-center gap-2">
+                    <p>No invoices received yet.</p>
+                    <p className="text-xs text-gray-400">
+                      Invoices from your service providers will appear here once they send them.
+                    </p>
+                  </div>
                 </TableCell>
               </TableRow>
             )}
