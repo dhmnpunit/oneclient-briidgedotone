@@ -75,7 +75,7 @@ export default defineSchema({
     .index("by_invitation_token", ["invitationToken"]),
 
   clientInvitations: defineTable({
-    name: v.string(),
+    name: v.optional(v.string()),
     email: v.string(),
     phone: v.optional(v.string()),
     inviterUserId: v.string(), // Agency owner/freelancer Clerk ID

@@ -40,7 +40,7 @@ export const getAssignedClients = query({
           clerkId: client.clerkId,
           name: user?.name || client.email?.split('@')[0] || 'Pending Client',
           email: user?.email || client.email || '',
-          company: user?.company || client.companyName,
+          phone: user?.phone || "",
           status: client.status,
           assignedAt: client.assignedAt,
           totalProjects,
@@ -89,7 +89,6 @@ export const getFreelancerClients = query({
           clerkId: client.clerkId,
           name: user?.name || client.email?.split('@')[0] || "Pending Client",
           email: user?.email || client.email || "",
-          company: user?.company || client.companyName || "Company",
           phone: user?.phone || "",
           status: client.status, // lead, pending, active, inactive
           projects: projects.length,
