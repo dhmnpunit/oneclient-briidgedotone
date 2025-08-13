@@ -402,3 +402,23 @@ export const getAgencyMembersForUser = query({
       .collect();
   },
 });
+
+// Get total revenue from completed projects for an owner
+export const getTotalRevenue = query({
+  args: { ownerId: v.string() },
+  handler: async (ctx, args) => {
+    // Get all completed projects for this owner
+    const completedProjects = await ctx.db
+      .query("projects")
+      .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
+      .filter((q) => q.eq(q.field("status"), "completed"))
+      .collect();
+
+    // Sum up the budget from all completed projects
+    const totalRevenue = completedProjects.reduce((total, project) => {
+      return total + (project.budget || 0);
+    }, 0);
+
+    return totalRevenue;
+  },
+});

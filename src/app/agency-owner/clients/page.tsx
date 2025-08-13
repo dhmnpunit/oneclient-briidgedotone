@@ -61,6 +61,19 @@ export default function ClientsPage() {
     user?.id ? { inviterUserId: user.id } : "skip"
   );
 
+  // Get current user and agency members for proper team member count
+  const currentUser = useQuery(api.users.getCurrentUser);
+  const agencyMembers = useQuery(
+    api.agencies.getAgencyMembers,
+    currentUser?.agencyId ? { agencyId: currentUser.agencyId } : "skip"
+  );
+
+  // Get total revenue from completed projects
+  const totalRevenue = useQuery(
+    api.projects.getTotalRevenue,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || 0;
+
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
   // Combine existing clients with pending invitations (avoiding duplicates)
@@ -100,9 +113,9 @@ export default function ClientsPage() {
   
   // Calculate stats
   const totalClients = allClientsData.length;
+  const activeClients = allClientsData.filter(c => c.status === 'Active').length;
   const maxClients = 10; // Maximum allowed clients
-  const totalRevenue = 12500; // Placeholder for total revenue
-  const teamMembers = 4; // Number of team members
+  const teamMembers = agencyMembers ? agencyMembers.length : 1; // Dynamic team member count (fallback to 1 to avoid division by zero)
   const clientsPerMember = (totalClients / teamMembers).toFixed(1); // Clients per member ratio
 
   // Filter clients based on search term and status
@@ -228,14 +241,14 @@ export default function ClientsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-[#707070]">Active Clients</p>
-                <p className="text-2xl font-medium text-[#333333]">{allClientsData.filter(c => c.status === 'Active').length}</p>
+                <p className="text-2xl font-medium text-[#333333]">{activeClients}</p>
               </div>
               <div className="bg-[#F5F5F5] p-3 rounded-full">
                 <ShieldCheckIcon className="w-6 h-6 text-[#333333]" />
               </div>
             </div>
             <div className="mt-2 flex items-center text-xs text-[#707070]">
-              <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">{allClientsData.filter(c => c.status === 'Active').length} of {totalClients} clients</span>
+              <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">{activeClients} of {totalClients} clients</span>
             </div>
           </div>
           
