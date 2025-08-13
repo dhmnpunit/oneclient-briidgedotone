@@ -145,6 +145,10 @@ export default function FreelancerProjectsPage() {
   const updateProjectMutation = useMutation(api.projects.updateProject);
   const deleteProjectMutation = useMutation(api.projects.deleteProject);
   
+  // Task mutations
+  const createTask = useMutation(api.tasks.createTask);
+  const updateTaskStatus = useMutation(api.tasks.updateTaskStatus);
+  
   const [statusFilter, setStatusFilter] = useState("all");
   const [slidePanelOpen, setSlidePanelOpen] = useState(false);
   const [projectDetailPanelOpen, setProjectDetailPanelOpen] = useState(false);
@@ -170,6 +174,12 @@ export default function FreelancerProjectsPage() {
     description: "",
     startDate: new Date().toISOString().split('T')[0]
   });
+
+  // Get tasks for the selected project
+  const projectTasks = useQuery(
+    api.tasks.getTasksByProject,
+    selectedProject ? { projectId: selectedProject._id } : "skip"
+  ) || [];
   
   // Filter projects based on status
   const filteredProjects = statusFilter === "all" 
@@ -306,6 +316,36 @@ export default function FreelancerProjectsPage() {
 
   const handleCancelEdit = () => {
     setIsEditMode(false);
+  };
+
+  const handleTaskStatusChange = async (taskId: string, newStatus: string) => {
+    try {
+      await updateTaskStatus({
+        taskId,
+        status: newStatus as "todo" | "in_progress" | "completed" | "blocked",
+      });
+    } catch (error) {
+      console.error("Failed to update task status:", error);
+      alert("Failed to update task status");
+    }
+  };
+
+  const handleCreateTask = async () => {
+    if (!selectedProject || !user?.id) return;
+    
+    const taskTitle = prompt("Enter task title:");
+    if (!taskTitle || taskTitle.trim() === "") return;
+    
+    try {
+      await createTask({
+        title: taskTitle.trim(),
+        projectId: selectedProject._id,
+        createdBy: user.id,
+      });
+    } catch (error) {
+      console.error("Failed to create task:", error);
+      alert("Failed to create task");
+    }
   };
 
   // Close dropdown when clicking outside
@@ -781,6 +821,7 @@ export default function FreelancerProjectsPage() {
                 <TabsContent value="tasks" className="space-y-4">
                   {/* Simple Add Task Button */}
                   <Button 
+                    onClick={handleCreateTask}
                     variant="outline"
                     className="w-full h-10 border-dashed border-gray-300 hover:border-gray-400 hover:bg-gray-50 text-gray-600"
                   >
@@ -789,13 +830,18 @@ export default function FreelancerProjectsPage() {
                   </Button>
 
                   {/* Clean Tasks List */}
-                  {selectedProject.tasks && selectedProject.tasks.length > 0 ? (
+                  {projectTasks.length > 0 ? (
                     <div className="space-y-2">
-                      {selectedProject.tasks.map((task, index) => (
-                        <div key={index} className="flex items-center gap-3 p-3 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                      {projectTasks.map((task) => (
+                        <div key={task._id} className="flex items-center gap-3 p-3 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
                           {/* Simple Status Checkbox */}
-                          <button className="flex-shrink-0">
-                            {task.completed ? (
+                          <button 
+                            className="flex-shrink-0"
+                            onClick={() => {
+                              handleTaskStatusChange(task._id, task.status === 'completed' ? 'todo' : 'completed');
+                            }}
+                          >
+                            {task.status === 'completed' ? (
                               <div className="h-4 w-4 rounded bg-gray-600"></div>
                             ) : (
                               <div className="h-4 w-4 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"></div>
@@ -805,7 +851,7 @@ export default function FreelancerProjectsPage() {
                           {/* Task Content */}
                           <div className="flex-1 min-w-0">
                             <p className={`text-sm ${
-                              task.completed 
+                              task.status === 'completed'
                                 ? 'text-gray-500 line-through' 
                                 : 'text-gray-900'
                             }`}>
