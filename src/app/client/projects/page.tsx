@@ -8,9 +8,7 @@ import { useUser } from '@clerk/nextjs';
 import { Button } from "@/components/ui/button";
 import { 
   MoreHorizontal,
-  MessageSquare,
   X, Calendar, List, FileText, MessageCircle, ListX, FileX, Users, 
-  Upload,
   Loader2,
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
@@ -24,11 +22,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Separator } from "@/components/ui/separator";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
 
 interface ClientProject {
   id: string;
@@ -108,27 +101,11 @@ const formatDate = (dateString: string | undefined) => {
   return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 };
 
-const servicesOptions = [
-  { id: 'design', label: 'UI/UX Design' },
-  { id: 'development', label: 'Web Development' },
-  { id: 'mobile', label: 'Mobile App Development' },
-  { id: 'marketing', label: 'Digital Marketing' },
-  { id: 'branding', label: 'Branding & Identity' },
-  { id: 'other', label: 'Other (please specify)' },
-];
 
 export default function ClientProjectsPage() {
   const { user } = useUser();
   const [projectDetailPanelOpen, setProjectDetailPanelOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<ClientProject | null>(null);
-  const [requestPanelOpen, setRequestPanelOpen] = useState(false);
-  const [requestTitle, setRequestTitle] = useState('');
-  const [requestDescription, setRequestDescription] = useState('');
-  const [requestServices, setRequestServices] = useState<string[]>([]);
-  const [requestBudget, setRequestBudget] = useState('');
-  const [requestTimeline, setRequestTimeline] = useState('');
-  const [requestFiles, setRequestFiles] = useState<File[]>([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const searchParams = useSearchParams();
   
@@ -138,94 +115,6 @@ export default function ClientProjectsPage() {
     user?.id ? { clientId: user.id } : "skip"
   ) || [];
 
-  useEffect(() => {
-    const projectIdFromUrl = searchParams.get('projectId');
-    if (projectIdFromUrl && !requestPanelOpen) {
-      const projectToOpen = clientProjects.find(p => p.id === projectIdFromUrl);
-      if (projectToOpen) {
-        setSelectedProject(projectToOpen);
-        setProjectDetailPanelOpen(true);
-      }
-    }
-  }, [searchParams, requestPanelOpen]);
-
-  const handleRowClick = (project: ClientProject) => {
-    setSelectedProject(project);
-    setProjectDetailPanelOpen(true);
-  };
-  
-  const openRequestPanel = () => {
-    setProjectDetailPanelOpen(false);
-    setSelectedProject(null);
-    setRequestTitle('');
-    setRequestDescription('');
-    setRequestServices([]);
-    setRequestBudget('');
-    setRequestTimeline('');
-    setRequestFiles([]);
-    setIsSubmitting(false);
-    setRequestPanelOpen(true);
-  };
-
-  const closeRequestPanel = () => {
-    setRequestPanelOpen(false);
-  };
-
-  const handleServiceChange = (serviceId: string, checked: boolean | string) => {
-    setRequestServices(prev => 
-      checked 
-        ? [...prev, serviceId]
-        : prev.filter(id => id !== serviceId)
-    );
-  };
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files) {
-       setRequestFiles(Array.from(event.target.files));
-    } 
-  };
-
-  const handleRemoveFile = (indexToRemove: number) => {
-    setRequestFiles(prev => prev.filter((_, index) => index !== indexToRemove));
-  };
-
-  const handleRequestSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (isSubmitting || !requestTitle || !requestDescription) return;
-
-    setIsSubmitting(true);
-
-    const formData = {
-      title: requestTitle,
-      description: requestDescription,
-      services: requestServices,
-      budget: requestBudget,
-      timeline: requestTimeline,
-      files: requestFiles.map(f => f.name),
-    };
-    console.log("Submitting Project Request:", formData);
-
-    try {
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      console.log('Success!');
-      setRequestTitle('');
-      setRequestDescription('');
-      setRequestServices([]);
-      setRequestBudget('');
-      setRequestTimeline('');
-      setRequestFiles([]);
-      setTimeout(() => {
-        closeRequestPanel();
-      }, 1000);
-
-    } catch (error) {
-      console.error("Submission error:", error);
-      alert('Submission failed. Please try again.');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-  
   // Convert Convex projects to component format
   const clientProjects: ClientProject[] = projects ? projects.map(project => ({
     id: project._id,
@@ -243,9 +132,24 @@ export default function ClientProjectsPage() {
     documents: [], // TODO: Get from project documents
   })) : [];
 
+  useEffect(() => {
+    const projectIdFromUrl = searchParams.get('projectId');
+    if (projectIdFromUrl && clientProjects.length > 0) {
+      const projectToOpen = clientProjects.find(p => p.id === projectIdFromUrl);
+      if (projectToOpen) {
+        setSelectedProject(projectToOpen);
+        setProjectDetailPanelOpen(true);
+      }
+    }
+  }, [searchParams, clientProjects]);
+
+  const handleRowClick = (project: ClientProject) => {
+    setSelectedProject(project);
+    setProjectDetailPanelOpen(true);
+  };
+
   const filteredProjects = clientProjects;
   const isLoading = projects === undefined;
-  const isSubmitDisabled = !requestTitle || !requestDescription || isSubmitting;
   
   return (
     <div className="p-6 space-y-6">
@@ -253,11 +157,6 @@ export default function ClientProjectsPage() {
         <div>
           <h1 className="text-2xl font-bold">My Projects</h1>
           <p className="text-muted-foreground">View and manage all your projects</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button onClick={openRequestPanel}> 
-              <MessageSquare className="h-4 w-4 mr-2" /> Request New Project
-          </Button>
         </div>
       </div>
       
@@ -475,165 +374,7 @@ export default function ClientProjectsPage() {
         /> 
       )} 
 
-      <div 
-        className={`fixed top-0 right-0 w-full md:w-[550px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${ 
-          requestPanelOpen ? 'translate-x-0' : 'translate-x-full' 
-        }`} 
-      > 
-        <div className="h-full flex flex-col"> 
-          <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-indigo-50 via-purple-50 to-indigo-100 sticky top-0 z-10"> 
-            <button 
-              onClick={closeRequestPanel}
-              className="absolute top-4 right-4 text-gray-500 hover:text-gray-700 disabled:opacity-50"
-              disabled={isSubmitting}
-            >
-              <X className="h-5 w-5" />
-            </button>
-            <h3 className="text-lg font-semibold text-gray-900">Request New Project</h3> 
-          </div> 
-          
-          <form onSubmit={handleRequestSubmit} className="flex-1 overflow-y-auto p-6 pb-20 space-y-6"> 
-            <p className="text-xs text-gray-500">* Indicates required field</p>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="request-title">Project Title <span className="text-red-500">*</span></Label>
-              <Input 
-                id="request-title" 
-                placeholder="e.g., New Marketing Website" 
-                value={requestTitle}
-                onChange={(e) => setRequestTitle(e.target.value)}
-                required 
-                disabled={isSubmitting}
-              />
-            </div>
-            
-            <div className="space-y-1.5">
-              <Label htmlFor="request-description">Brief Description <span className="text-red-500">*</span></Label>
-              <Textarea 
-                id="request-description"
-                placeholder="Include main goals, target audience, key features/pages needed..."
-                value={requestDescription}
-                onChange={(e) => setRequestDescription(e.target.value)}
-                required
-                rows={5}
-                disabled={isSubmitting}
-              />
-                  </div>
-
-            <Separator className="my-6" /> 
-
-            <div className="space-y-2">
-              <Label>Services Needed</Label>
-              <div className="space-y-2 pt-1">
-                {servicesOptions.map((service) => (
-                  <div key={service.id} className="flex items-center space-x-2">
-                    <Checkbox 
-                      id={`service-${service.id}`}
-                      checked={requestServices.includes(service.id)}
-                      onCheckedChange={(checked) => handleServiceChange(service.id, checked)}
-                      disabled={isSubmitting}
-                    />
-                    <Label htmlFor={`service-${service.id}`} className="text-sm font-normal">
-                      {service.label}
-                    </Label>
-                  </div>
-                ))}
-                  </div>
-                  </div>
-            
-            <Separator className="my-6" /> 
-
-            <div className="space-y-1.5">
-              <Label htmlFor="request-budget">Estimated Budget (Optional)</Label>
-              <Input 
-                id="request-budget" 
-                type="text"
-                placeholder="e.g., $5,000 - $10,000"
-                value={requestBudget}
-                onChange={(e) => setRequestBudget(e.target.value)}
-                disabled={isSubmitting}
-              />
-              <p className="text-xs text-gray-500 pl-1">Provide a range or a specific figure if known.</p>
-                        </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="request-timeline">Ideal Timeline/Deadline (Optional)</Label>
-              <Input 
-                id="request-timeline" 
-                placeholder="e.g., Within 3 months, End of Q4 2024"
-                value={requestTimeline}
-                onChange={(e) => setRequestTimeline(e.target.value)}
-                disabled={isSubmitting}
-              />
-              <p className="text-xs text-gray-500 pl-1">Provide a timeframe, target quarter, or specific date.</p>
-            </div>
-            
-            <Separator className="my-6" /> 
-
-            <div className="space-y-2">
-              <Label htmlFor="request-files">Attach Files (Optional)</Label>
-              <div className="flex items-center justify-center w-full">
-                 <label htmlFor="request-files" className="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
-                     <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                         <Upload className="w-8 h-8 mb-3 text-gray-400" />
-                         <p className="mb-1 text-sm text-gray-500"><span className="font-semibold">Click to upload</span> or drag and drop</p>
-                         <p className="text-xs text-gray-500">Max 5 files, 10MB each (PDF, DOCX, JPG etc.)</p>
-                          </div>
-                     <Input 
-                         id="request-files" 
-                         type="file" 
-                         multiple 
-                         className="hidden" 
-                         onChange={handleFileChange}
-                         disabled={isSubmitting}
-                     />
-                 </label>
-                        </div>
-             {requestFiles.length > 0 && (
-               <div className="space-y-1.5 pt-2">
-                 <p className="text-sm font-medium">Selected files:</p>
-                 <ul className="list-disc list-inside space-y-1.5 text-sm text-gray-700">
-                   {requestFiles.map((file, index) => (
-                     <li key={index} className="flex items-center justify-between">
-                       <span className="truncate pr-2" title={file.name}>{file.name}</span>
-                       <Button 
-                         type="button" 
-                         variant="ghost"
-                         size="icon"
-                         className="h-5 w-5 text-red-500 hover:bg-red-100" 
-                         onClick={() => handleRemoveFile(index)}
-                         disabled={isSubmitting}
-                        >
-                         <X className="h-4 w-4" />
-                         <span className="sr-only">Remove file</span>
-                       </Button>
-                     </li>
-                   ))}
-                 </ul>
-                            </div>
-                          )}
-                        </div>
-
-            <div className="pt-6">
-              <Button 
-                type="submit" 
-                className="w-full" 
-                disabled={isSubmitDisabled}
-              >
-                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} 
-                {isSubmitting ? 'Submitting...' : 'Submit Request'}
-              </Button>
-                          </div>
-          </form>
-                        </div>
-                        </div>
-
-      {requestPanelOpen && ( 
-        <div  
-          className="fixed inset-0 bg-black/20 z-40" 
-          onClick={() => !isSubmitting && closeRequestPanel()} 
-        /> 
-      )} 
+ 
 
     </div>
   );
