@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useMemo } from 'react';
-import { useQuery } from "convex/react";
+import { useQuery, useMutation } from "convex/react";
 import { useUser } from "@clerk/nextjs";
 import { api } from "../../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -194,6 +194,9 @@ export default function InvoicesPage() {
     user?.id ? { ownerId: user.id } : "skip"
   );
   
+  // Mutations
+  const updateInvoiceStatus = useMutation(api.invoices.updateInvoiceStatus);
+  
   // Helper functions to get names by ID
   const getClientName = (clientId: string) => {
     const client = clients?.find(c => c.id === clientId);
@@ -325,6 +328,27 @@ export default function InvoicesPage() {
   const handleOpenInvoiceDetail = (invoice: Invoice) => {
     setSelectedInvoice(invoice);
     setInvoiceDetailPanelOpen(true);
+  };
+  
+  // Send invoice (change status from draft to pending)
+  const handleSendInvoice = async () => {
+    if (!selectedInvoice || !updateInvoiceStatus) return;
+    
+    try {
+      await updateInvoiceStatus({
+        invoiceId: selectedInvoice.id as any,
+        status: "sent" // Change from draft to sent/pending
+      });
+      
+      // Update local state
+      setSelectedInvoice(prev => prev ? {...prev, status: "sent"} : null);
+      
+      // Close the panel
+      setInvoiceDetailPanelOpen(false);
+    } catch (error) {
+      console.error("Failed to send invoice:", error);
+      alert("Failed to send invoice. Please try again.");
+    }
   };
 
   // Show invoice preview
@@ -829,7 +853,21 @@ export default function InvoicesPage() {
             
             {/* Fixed Footer */}
             <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-4 flex gap-3">
-              {selectedInvoice.status === "paid" ? (
+              {selectedInvoice.status === "draft" ? (
+                <>
+                  <Button variant="outline" className="flex-1" onClick={previewInvoice}>
+                    <Eye className="h-4 w-4 mr-2" />
+                    Preview
+                  </Button>
+                  <Button 
+                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
+                    onClick={handleSendInvoice}
+                  >
+                    <Send className="h-4 w-4 mr-2" />
+                    Send Invoice
+                  </Button>
+                </>
+              ) : selectedInvoice.status === "paid" ? (
                 <>
                   <Button variant="outline" className="flex-1" onClick={previewInvoice}>
                     <Eye className="h-4 w-4 mr-2" />

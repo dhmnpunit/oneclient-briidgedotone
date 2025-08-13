@@ -232,6 +232,29 @@ export default function InvoicesPage() {
     setSelectedInvoice(invoice);
     setInvoiceDetailPanelOpen(true);
   };
+  
+  // Handle status update (send invoice, mark as paid, etc.)
+  const handleStatusUpdate = async (newStatus: string) => {
+    if (!selectedInvoice || !updateInvoiceStatus) return;
+    
+    try {
+      await updateInvoiceStatus({
+        invoiceId: selectedInvoice.id as any,
+        status: newStatus as any
+      });
+      
+      // Update local state
+      setSelectedInvoice(prev => prev ? {...prev, status: newStatus} : null);
+      
+      // Close the panel if sending invoice
+      if (newStatus === "sent") {
+        setInvoiceDetailPanelOpen(false);
+      }
+    } catch (error) {
+      console.error(`Failed to update invoice status to ${newStatus}:`, error);
+      alert(`Failed to update invoice status. Please try again.`);
+    }
+  };
 
   // Show invoice preview
   const previewInvoice = () => {
@@ -776,7 +799,21 @@ export default function InvoicesPage() {
             
             {/* Fixed Footer */}
             <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-4 flex gap-3">
-              {selectedInvoice.status === "paid" ? (
+              {selectedInvoice.status === "draft" ? (
+                <>
+                  <Button variant="outline" className="flex-1" onClick={previewInvoice}>
+                    <Eye className="h-4 w-4 mr-2" />
+                    Preview
+                  </Button>
+                  <Button 
+                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
+                    onClick={() => handleStatusUpdate("sent")}
+                  >
+                    <Send className="h-4 w-4 mr-2" />
+                    Send Invoice
+                  </Button>
+                </>
+              ) : selectedInvoice.status === "paid" ? (
                 <>
                   <Button variant="outline" className="flex-1" onClick={previewInvoice}>
                     <Eye className="h-4 w-4 mr-2" />

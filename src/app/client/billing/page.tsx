@@ -93,7 +93,8 @@ export default function ClientBillingPage() {
           dueDate: invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : 'N/A',
           amount: typeof invoice.total === 'number' ? invoice.total : 0,
           status: invoice.status ? 
-            (invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)) as "Paid" | "Pending" | "Overdue" : 
+            (invoice.status === 'sent' ? 'Pending' : 
+             invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)) as "Paid" | "Pending" | "Overdue" : 
             'Pending' as const,
           pdfUrl: "#", // Will be handled later
           project: invoice.project || "Service"
