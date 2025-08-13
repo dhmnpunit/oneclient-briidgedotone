@@ -138,8 +138,9 @@ export default function FreelancerProjectsPage() {
     user?.id ? { ownerId: user.id } : "skip"
   ) || [];
 
-  // Convex mutation for creating projects
+  // Convex mutations for creating and deleting projects
   const createProject = useMutation(api.projects.createProject);
+  const deleteProjectMutation = useMutation(api.projects.deleteProject);
   
   const [statusFilter, setStatusFilter] = useState("all");
   const [slidePanelOpen, setSlidePanelOpen] = useState(false);
@@ -248,6 +249,19 @@ export default function FreelancerProjectsPage() {
       // TODO: Show user-friendly error message
     } finally {
       setIsCreating(false);
+    }
+  };
+
+  const handleDeleteProject = async () => {
+    if (!selectedProject?._id) return;
+    
+    try {
+      await deleteProjectMutation({ projectId: selectedProject._id });
+      setProjectDetailPanelOpen(false);
+      setSelectedProject(null);
+    } catch (error) {
+      console.error("Failed to delete project:", error);
+      alert("Failed to delete project");
     }
   };
   
@@ -651,8 +665,7 @@ export default function FreelancerProjectsPage() {
                 className="bg-red-600 hover:bg-red-700 text-white"
                 onClick={() => {
                   setShowDeleteConfirm(false);
-                  // TODO: Add actual delete functionality
-                  console.log("Delete project:", selectedProject?._id);
+                  handleDeleteProject();
                 }}
               >
                 Delete

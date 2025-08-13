@@ -120,10 +120,6 @@ export const useProjects = () => {
   };
 
   const handleDeleteProject = async (projectId: string) => {
-    if (!window.confirm("Are you sure you want to delete this project? This action cannot be undone.")) {
-      return false;
-    }
-    
     try {
       await deleteProject({ projectId });
       return true;
