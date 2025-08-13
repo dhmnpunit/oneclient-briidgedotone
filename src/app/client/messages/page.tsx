@@ -10,6 +10,10 @@ import {
 } from "lucide-react";
 import { FolderIcon, PaperClipIcon } from "@heroicons/react/24/solid";
 import { cn } from '@/lib/utils';
+import { useQuery, useMutation } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
+import { useUser } from '@clerk/nextjs';
+import { Id } from '../../../../convex/_generated/dataModel';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -64,12 +68,26 @@ const getTeamMemberAvatar = (name: string) => {
 
 
 export default function MessagesPage() {
-  // Create contacts list from team members and clients
+  const { user } = useUser();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [newMessage, setNewMessage] = useState("");
   const [activeTab, setActiveTab] = useState("all");
+
+  // Get real conversations from database
+  const realConversations = useQuery(api.messages.getConversationsForUser) || [];
+  const sendMessageMutation = useMutation(api.messages.sendMessage);
+  const markAsReadMutation = useMutation(api.messages.markMessagesAsRead);
+  const createConversationMutation = useMutation(api.messages.createDirectConversation);
+
+  // Get messages for active conversation
+  const activeMessages = useQuery(
+    api.messages.getMessagesForConversation,
+    activeConversation && !activeConversation.id.startsWith('virtual_') 
+      ? { conversationId: activeConversation.id as Id<"conversations"> } 
+      : "skip"
+  ) || [];
 
   // TODO: Initialize conversations from real data
   useEffect(() => {
@@ -114,50 +132,32 @@ export default function MessagesPage() {
   });
 
   // Select a conversation
-  const selectConversation = (conversation: Conversation) => {
+  const selectConversation = async (conversation: Conversation) => {
     setActiveConversation(conversation);
     
-    // Mark messages as read and update isActive status
-    setConversations(prev => 
-      prev.map(conv => {
-        if (conv.id === conversation.id) {
-          return { ...conv, unreadCount: 0, isActive: true };
-        } else {
-          return { ...conv, isActive: false }; // Deactivate others
-        }
-      })
-    );
+    // Mark messages as read in database
+    if (markAsReadMutation && !conversation.id.startsWith('virtual_')) {
+      try {
+        await markAsReadMutation({ conversationId: conversation.id as Id<"conversations"> });
+      } catch (error) {
+        console.error("Failed to mark messages as read:", error);
+      }
+    }
   };
 
   // Send a message
-  const sendMessage = () => {
-    if (!activeConversation || newMessage.trim() === "") return;
+  const sendMessage = async () => {
+    if (!activeConversation || newMessage.trim() === "" || !sendMessageMutation) return;
 
-    const newMsg: Message = {
-      id: `msg-${Date.now()}`,
-      content: newMessage,
-      timestamp: new Date().toISOString(),
-      isOwn: true,
-      readStatus: 'sent',
-    };
-
-    // Update active conversation
-    const updatedConversation = {
-      ...activeConversation,
-      lastMessage: newMessage,
-      timestamp: new Date().toISOString(),
-      messages: [...activeConversation.messages, newMsg]
-    };
-
-    // Update conversations list
-    setConversations(prev => 
-      prev.map(conv => 
-        conv.id === activeConversation.id ? updatedConversation : conv
-      )
-    );
-
-    setActiveConversation(updatedConversation);
-    setNewMessage("");
+    try {
+      await sendMessageMutation({
+        conversationId: activeConversation.id as Id<"conversations">,
+        content: newMessage.trim(),
+      });
+      setNewMessage("");
+    } catch (error) {
+      console.error("Failed to send message:", error);
+    }
   };
 
   const getReadStatusIcon = (status?: 'read' | 'delivered' | 'sent') => {
