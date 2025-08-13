@@ -55,7 +55,7 @@ const formatCurrency = (amount: number) => {
 export default function ClientBillingPage() {
   const { user } = useUser();
   
-  // Get real invoice data from database
+  // Get real invoice data from database (read-only - clients cannot create/edit invoices)
   const convexInvoices = useQuery(
     api.invoices.getInvoicesForUser,
     user?.id ? { userId: user.id } : "skip"
@@ -78,7 +78,10 @@ export default function ClientBillingPage() {
   return (
     <div className="p-6 space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h1 className="text-2xl font-bold">Billing & Invoices</h1>
+        <div>
+          <h1 className="text-2xl font-bold">Billing & Invoices</h1>
+          <p className="text-muted-foreground">View and download invoices received from your service providers</p>
+        </div>
       </div>
 
        {/* Payment functionality removed - clients view invoices only */}
