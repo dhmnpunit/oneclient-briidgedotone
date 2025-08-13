@@ -2,6 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useQuery } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
+import { useUser } from '@clerk/nextjs';
 import { Button } from "@/components/ui/button";
 import { 
   MoreHorizontal,
@@ -40,32 +43,6 @@ interface ClientProject {
   documents?: { id: string; name: string; url: string; size: string }[];
 }
 
-const clientProjects: ClientProject[] = [
-  {
-    id: "p1", title: "E-commerce Platform", status: "In Progress", dueDate: "2024-09-15", 
-    teamMembers: ["Alice Smith", "Bob Johnson", "Charlie Brown"], progress: 75,
-    description: "Full-featured e-commerce platform with custom checkout.", startDate: "2024-06-01",
-    tasks: [{id:"t1", title:"Setup project", completed: true}, {id:"t2", title:"Design homepage", completed: true}, {id:"t3", title:"Develop cart", completed: false}],
-    documents: [{id: "d1", name: "Project Brief v1.pdf", url: "#", size: "1.2MB"}, {id: "d2", name: "Wireframes.fig", url: "#", size: "3.5MB"}]
-  },
-  {
-    id: "p2", title: "Mobile App Design", status: "Planned", dueDate: "2024-11-01", 
-    teamMembers: ["David Williams", "Eve Davis"], progress: 30,
-    description: "UI/UX design phase for a new iOS and Android application.", startDate: "2024-08-01",
-    tasks: [],
-    documents: []
-  },
-  {
-    id: "p3", title: "Brand Identity Refresh", status: "Completed", dueDate: "2024-06-30", 
-    teamMembers: ["Alice Smith", "David Williams", "Frank Miller", "Grace Wilson"], 
-    progress: 100,
-    description: "Complete overhaul of brand assets and guidelines.", startDate: "2024-04-15",
-    tasks: [{id:"t7", title:"Logo concepts", completed: true}, {id:"t8", title:"Style guide", completed: true}, {id:"t9", title:"Asset delivery", completed: true}],
-    documents: [{id: "d3", name: "Final Logo Pack.zip", url: "#", size: "15MB"}, {id: "d4", name: "Brand Guidelines.pdf", url: "#", size: "4.1MB"}]
-  },
-    { id: "p4", title: "Marketing Website", status: "On Hold", dueDate: "2024-12-01", teamMembers: ["Bob Johnson", "Eve Davis"], progress: 10, description: "Basic marketing website.", startDate: "2024-10-01" },
-  { id: "p5", title: "SEO Optimization", status: "In Progress", dueDate: "2024-10-20", teamMembers: ["Charlie Brown", "Frank Miller"], progress: 55, description: "Improve search engine ranking.", startDate: "2024-09-01" },
-];
 
 interface StatusBadgeProps {
   status: string;
@@ -141,6 +118,7 @@ const servicesOptions = [
 ];
 
 export default function ClientProjectsPage() {
+  const { user } = useUser();
   const [projectDetailPanelOpen, setProjectDetailPanelOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<ClientProject | null>(null);
   const [requestPanelOpen, setRequestPanelOpen] = useState(false);
@@ -153,6 +131,12 @@ export default function ClientProjectsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const searchParams = useSearchParams();
+  
+  // Get real projects from Convex
+  const projects = useQuery(
+    api.projects.getProjectsByClient,
+    user?.id ? { clientId: user.id } : "skip"
+  ) || [];
 
   useEffect(() => {
     const projectIdFromUrl = searchParams.get('projectId');
@@ -242,7 +226,25 @@ export default function ClientProjectsPage() {
     }
   };
   
+  // Convert Convex projects to component format
+  const clientProjects: ClientProject[] = projects ? projects.map(project => ({
+    id: project._id,
+    title: project.title,
+    status: project.status === 'in_progress' ? 'In Progress' : 
+           project.status === 'planned' ? 'Planned' : 
+           project.status === 'completed' ? 'Completed' : 
+           project.status === 'on_hold' ? 'On Hold' : 'Planned',
+    dueDate: project.dueDate ? new Date(project.dueDate).toISOString().split('T')[0] : '',
+    teamMembers: [], // TODO: Get from project assignments
+    progress: project.progress || 0,
+    description: project.description,
+    startDate: project.startDate ? new Date(project.startDate).toISOString().split('T')[0] : '',
+    tasks: [], // TODO: Get from tasks table
+    documents: [], // TODO: Get from project documents
+  })) : [];
+
   const filteredProjects = clientProjects;
+  const isLoading = projects === undefined;
   const isSubmitDisabled = !requestTitle || !requestDescription || isSubmitting;
   
   return (
@@ -272,7 +274,16 @@ export default function ClientProjectsPage() {
             </TableRow>
           </TableHeader>
           <TableBody className="bg-white divide-y divide-gray-200">
-            {filteredProjects.length > 0 ? (
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                  <div className="flex items-center justify-center">
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    Loading projects...
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : filteredProjects.length > 0 ? (
               filteredProjects.map((project) => (
                 <TableRow 
                   key={project.id}
