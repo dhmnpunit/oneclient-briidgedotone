@@ -131,9 +131,9 @@ export default function FreelancerSettingsPage() {
 
   const tabs: SettingsTab[] = [
     { id: 'profile', label: 'Profile', icon: <User className="h-5 w-5" /> },
-    { id: 'notifications', label: 'Notifications', icon: <Bell className="h-5 w-5" /> },
-    { id: 'security', label: 'Security', icon: <Shield className="h-5 w-5" /> },
-    { id: 'preferences', label: 'Preferences', icon: <Globe className="h-5 w-5" /> }
+    // { id: 'notifications', label: 'Notifications', icon: <Bell className="h-5 w-5" /> },
+    // { id: 'security', label: 'Security', icon: <Shield className="h-5 w-5" /> },
+    // { id: 'preferences', label: 'Preferences', icon: <Globe className="h-5 w-5" /> }
   ];
 
   const handleProfileChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
