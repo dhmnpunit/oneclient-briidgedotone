@@ -388,4 +388,31 @@ export default defineSchema({
     .index("by_message", ["messageId"])
     .index("by_user", ["userId"])
     .index("by_message_user", ["messageId", "userId"]),
+
+  // Polar Billing Tables
+  polarSubscriptions: defineTable({
+    polarSubscriptionId: v.string(),
+    polarCustomerId: v.string(),
+    ownerId: v.string(), // OneClient user ID (freelancer or agency owner)
+    organizationId: v.optional(v.string()), // OneClient agency ID
+    planType: v.union(v.literal("freelancer"), v.literal("agency")),
+    status: v.union(
+      v.literal("active"),
+      v.literal("canceled"), 
+      v.literal("past_due"),
+      v.literal("trialing"),
+      v.literal("incomplete")
+    ),
+    currentPeriodStart: v.number(),
+    currentPeriodEnd: v.number(),
+    trialEnd: v.optional(v.number()),
+    cancelAtPeriodEnd: v.boolean(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_polar_subscription", ["polarSubscriptionId"])
+    .index("by_polar_customer", ["polarCustomerId"])
+    .index("by_owner", ["ownerId"])
+    .index("by_organization", ["organizationId"])
+    .index("by_status", ["status"]),
 });
