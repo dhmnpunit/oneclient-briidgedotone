@@ -889,10 +889,6 @@ export default function InvoicesPage() {
                 </>
               ) : (
                 <>
-                  <Button variant="outline" className="flex-1">
-                    <Send className="h-4 w-4 mr-2" />
-                    Send Reminder
-                  </Button>
                   <Button variant="outline" className="flex-1" onClick={previewInvoice}>
                     <Eye className="h-4 w-4 mr-2" />
                     Preview
