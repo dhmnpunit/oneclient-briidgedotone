@@ -44,12 +44,20 @@ export default defineSchema({
       currency: v.string(),
     })),
     
+    // Polar subscription references
+    polarCustomerId: v.optional(v.string()),
+    subscriptionId: v.optional(v.id("polarSubscriptions")),
+    planType: v.optional(v.union(v.literal("freelancer"), v.literal("agency"))),
+    subscriptionStatus: v.optional(v.string()),
+    
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_clerk_id", ["clerkId"])
     .index("by_email", ["email"])
-    .index("by_agency", ["agencyId"]),
+    .index("by_agency", ["agencyId"])
+    .index("by_polar_customer", ["polarCustomerId"])
+    .index("by_subscription", ["subscriptionId"]),
     
   agencies: defineTable({
     clerkOrgId: v.string(), // Reference to Clerk organization ID

@@ -18,6 +18,7 @@ import type * as clientInvitations from "../clientInvitations.js";
 import type * as clients from "../clients.js";
 import type * as invoices from "../invoices.js";
 import type * as messages from "../messages.js";
+import type * as polarSubscriptions from "../polarSubscriptions.js";
 import type * as projectAssignments from "../projectAssignments.js";
 import type * as projects from "../projects.js";
 import type * as taskComments from "../taskComments.js";
@@ -40,6 +41,7 @@ declare const fullApi: ApiFromModules<{
   clients: typeof clients;
   invoices: typeof invoices;
   messages: typeof messages;
+  polarSubscriptions: typeof polarSubscriptions;
   projectAssignments: typeof projectAssignments;
   projects: typeof projects;
   taskComments: typeof taskComments;
