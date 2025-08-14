@@ -1,0 +1,57 @@
+'use client';
+
+import { useQuery } from "convex/react";
+import { useUser } from "@clerk/nextjs";
+import { api } from "../../convex/_generated/api";
+
+export interface SubscriptionStatus {
+  hasSubscription: boolean;
+  isActive: boolean;
+  planType: 'freelancer' | 'agency' | null;
+  subscription: any;
+  requiresSubscription: boolean;
+  loading: boolean;
+}
+
+export function useSubscription(): SubscriptionStatus {
+  const { user, isLoaded } = useUser();
+  
+  // Get current user's business role and details
+  const convexUser = useQuery(api.users.getCurrentUser);
+  
+  // Get subscription data
+  const subscription = useQuery(
+    api.subscriptions.getCurrentSubscription,
+    user?.id ? { ownerId: user.id } : "skip"
+  );
+
+  // Loading state
+  if (!isLoaded || convexUser === undefined || subscription === undefined) {
+    return {
+      hasSubscription: false,
+      isActive: false,
+      planType: null,
+      subscription: null,
+      requiresSubscription: false,
+      loading: true,
+    };
+  }
+
+  // Determine if this user type requires a subscription
+  const userBusinessRole = convexUser?.businessRole;
+  const requiresSubscription = userBusinessRole === 'freelancer' || userBusinessRole === 'agency_owner';
+  
+  // Check subscription status
+  const hasSubscription = !!subscription;
+  const isActive = subscription?.status === 'active';
+  const planType = subscription?.planType || null;
+
+  return {
+    hasSubscription,
+    isActive,
+    planType,
+    subscription,
+    requiresSubscription,
+    loading: false,
+  };
+}

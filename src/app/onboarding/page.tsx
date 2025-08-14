@@ -61,13 +61,12 @@ export default function OnboardingPage() {
         setTimeout(() => {
           switch (convexUser.businessRole) {
             case 'agency_owner':
-              router.push('/agency-owner/dashboard');
+            case 'freelancer':
+              // These roles need subscription - check if they have one
+              router.push('/dashboard'); // Smart redirect will handle subscription check
               break;
             case 'agency_member':
               router.push('/agency-member/dashboard');
-              break;
-            case 'freelancer':
-              router.push('/freelancer/dashboard');
               break;
             case 'client':
               router.push('/client/dashboard');
@@ -125,7 +124,11 @@ export default function OnboardingPage() {
       // Redirect based on role
       if (selectedRole === ROLES.AGENCY_OWNER) {
         router.push("/create-agency");
+      } else if (selectedRole === ROLES.FREELANCER) {
+        // Freelancers need subscription - redirect to subscribe page
+        router.push("/subscribe");
       } else {
+        // Other roles (clients, etc.) don't need subscription
         router.push(`/${selectedRole}/dashboard`);
       }
     } catch (error) {

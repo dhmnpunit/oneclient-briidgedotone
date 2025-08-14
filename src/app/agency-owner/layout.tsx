@@ -1,6 +1,7 @@
 import { DashboardLayout } from '@/components/shared/layouts/dashboard-layout';
 import { mockAgencyOwner } from '@/lib/mock-data';
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import { SubscriptionGuard } from "@/components/SubscriptionGuard";
 import { ROLES } from "@/lib/clerk-roles";
 
 export default function AgencyOwnerLayout({
@@ -13,13 +14,15 @@ export default function AgencyOwnerLayout({
 
   return (
     <ProtectedRoute requiredRole={ROLES.AGENCY_OWNER}>
-      <DashboardLayout
-        userRole="agency-owner"
-        userName={ownerData.name}
-        userAvatar={ownerData.avatar}
-      >
-        {children}
-      </DashboardLayout>
+      <SubscriptionGuard>
+        <DashboardLayout
+          userRole="agency-owner"
+          userName={ownerData.name}
+          userAvatar={ownerData.avatar}
+        >
+          {children}
+        </DashboardLayout>
+      </SubscriptionGuard>
     </ProtectedRoute>
   );
 } 
