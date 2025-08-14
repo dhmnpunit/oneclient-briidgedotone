@@ -5,11 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Button } from "@/components/ui/button";
 import { 
   User, 
-  Bell, 
-  Shield, 
   Save,
   Mail,
-  MapPin,
   Loader2
 } from "lucide-react";
 import { cn } from '@/lib/utils';
@@ -42,12 +39,7 @@ export default function ClientSettingsPage() {
   const [profile, setProfile] = useState({
     name: '',
     email: '',
-    phone: '',
     role: 'Client',
-    company: '',
-    location: '',
-    bio: '',
-    jobTitle: '',
     avatarSrc: ''
   });
   
@@ -68,12 +60,7 @@ export default function ClientSettingsPage() {
       setProfile({
         name: user.fullName || '',
         email: user.primaryEmailAddress?.emailAddress || '',
-        phone: userProfile?.phone || '',
         role: 'Client',
-        company: userProfile?.company || '',
-        location: userProfile?.location || '',
-        bio: userProfile?.bio || '',
-        jobTitle: userProfile?.jobTitle || '',
         avatarSrc: user.imageUrl || ''
       });
     }
@@ -145,22 +132,9 @@ export default function ClientSettingsPage() {
     }
   };
   
-  // Save profile to database
+  // No profile fields to save for clients
   const handleSaveProfile = async () => {
-    setIsSaving(true);
-    try {
-      await updateProfile({
-        company: profile.company,
-        jobTitle: profile.jobTitle,
-        bio: profile.bio,
-        location: profile.location,
-        phone: profile.phone,
-      });
-    } catch (error) {
-      console.error('Failed to save profile:', error);
-    } finally {
-      setIsSaving(false);
-    }
+    // No editable fields to save
   };
   
   // Save notification settings
@@ -228,10 +202,17 @@ export default function ClientSettingsPage() {
         {activeTab === 'profile' && (
             <Card>
               <CardHeader>
-                <CardTitle>Profile Settings</CardTitle>
-                <CardDescription>
-                  Update your personal information and preferences
-                </CardDescription>
+                <div className="flex justify-between items-start">
+                  <div>
+                    <CardTitle>Profile Settings</CardTitle>
+                    <CardDescription>
+                      View your account information
+                    </CardDescription>
+                  </div>
+                  <Button variant="outline" size="sm" asChild>
+                    <a href="/user-profile">Manage Account</a>
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent className="space-y-6">
                 {/* Avatar Section */}
@@ -262,6 +243,12 @@ export default function ClientSettingsPage() {
                       disabled
                       className="bg-muted"
                     />
+                    <p className="text-xs text-muted-foreground">
+                      To change your name, please update it in your{' '}
+                      <a href="/user-profile" className="text-primary hover:underline">
+                        account settings
+                      </a>
+                    </p>
                   </div>
                   
                   <div className="space-y-2">
@@ -278,82 +265,19 @@ export default function ClientSettingsPage() {
                         className="bg-muted"
                       />
                     </div>
+                    <p className="text-xs text-muted-foreground">
+                      To change your email, please update it in your{' '}
+                      <a href="/user-profile" className="text-primary hover:underline">
+                        account settings
+                      </a>
+                    </p>
                   </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">Phone Number</Label>
-                    <Input
-                      id="phone"
-                      name="phone"
-                      value={profile.phone}
-                      onChange={handleProfileChange}
-                      placeholder="+1 (555) 000-0000"
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="company">Company</Label>
-                    <Input
-                      id="company"
-                      name="company"
-                      value={profile.company}
-                      onChange={handleProfileChange}
-                      placeholder="Your Company Name"
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="jobTitle">Job Title</Label>
-                    <Input
-                      id="jobTitle"
-                      name="jobTitle"
-                      value={profile.jobTitle}
-                      onChange={handleProfileChange}
-                      placeholder="e.g., CEO, Product Manager"
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="location">Location</Label>
-                    <div className="flex items-center gap-2">
-                      <MapPin className="h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="location"
-                        name="location"
-                        value={profile.location}
-                        onChange={handleProfileChange}
-                        placeholder="City, Country"
-                      />
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="bio">Bio</Label>
-                  <textarea
-                    id="bio"
-                    name="bio"
-                    value={profile.bio}
-                    onChange={handleProfileChange}
-                    rows={4}
-                    className="w-full px-3 py-2 border rounded-md text-sm"
-                    placeholder="Tell us about yourself and your business..."
-                  />
                 </div>
               </CardContent>
               <CardFooter>
-                <Button 
-                  onClick={handleSaveProfile}
-                  disabled={isSaving}
-                  className="ml-auto"
-                >
-                  {isSaving ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : (
-                    <Save className="h-4 w-4 mr-2" />
-                  )}
-                  Save Changes
-                </Button>
+                <p className="text-sm text-muted-foreground ml-auto">
+                  Profile information is managed through your account settings
+                </p>
               </CardFooter>
             </Card>
         )}

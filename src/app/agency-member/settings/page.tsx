@@ -5,15 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Button } from "@/components/ui/button";
 import { 
   User, 
-  Bell, 
-  Shield, 
   Save,
   Mail,
-  Building,
-  MapPin,
-  Check,
-  AlertCircle,
-  Clock,
   Loader2
 } from "lucide-react";
 import { cn } from '@/lib/utils';
@@ -46,12 +39,7 @@ export default function AgencyMemberSettingsPage() {
   const [profile, setProfile] = useState({
     name: '',
     email: '',
-    phone: '',
     role: 'Agency Member',
-    company: '',
-    location: '',
-    bio: '',
-    jobTitle: '',
     avatarSrc: ''
   });
   
@@ -73,12 +61,7 @@ export default function AgencyMemberSettingsPage() {
       setProfile({
         name: userProfile.name,
         email: userProfile.email,
-        phone: userProfile.phone,
         role: userProfile.businessRole === 'agency_member' ? 'Agency Member' : 'User',
-        company: userProfile.company,
-        location: userProfile.location,
-        bio: userProfile.bio,
-        jobTitle: userProfile.jobTitle || '',
         avatarSrc: userProfile.avatar
       });
     }
@@ -182,23 +165,9 @@ export default function AgencyMemberSettingsPage() {
     }
   };
   
-  // Save profile to database
+  // No profile fields to save for agency members
   const handleSaveProfile = async () => {
-    setIsSaving(true);
-    try {
-      await updateProfile({
-        company: profile.company,
-        jobTitle: profile.jobTitle,
-        bio: profile.bio,
-        location: profile.location,
-        phone: profile.phone,
-      });
-      // Success feedback could be added here
-    } catch (error) {
-      console.error('Failed to save profile:', error);
-    } finally {
-      setIsSaving(false);
-    }
+    // No editable fields to save
   };
   
   // Save notification settings
@@ -268,10 +237,17 @@ export default function AgencyMemberSettingsPage() {
             <>
               <Card>
                 <CardHeader>
-                  <CardTitle>Profile Information</CardTitle>
-                  <CardDescription>
-                    Update your personal information and public profile
-                  </CardDescription>
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <CardTitle>Profile Information</CardTitle>
+                      <CardDescription>
+                        View your account details
+                      </CardDescription>
+                    </div>
+                    <Button variant="outline" size="sm" asChild>
+                      <a href="/user-profile">Manage Account</a>
+                    </Button>
+                  </div>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="flex flex-col sm:flex-row gap-6 items-start">
@@ -299,12 +275,6 @@ export default function AgencyMemberSettingsPage() {
                         <Badge variant="outline" className="flex items-center gap-1">
                           <Mail className="h-3 w-3" /> {profile.email}
                         </Badge>
-                        <Badge variant="outline" className="flex items-center gap-1">
-                          <Building className="h-3 w-3" /> {profile.company}
-                        </Badge>
-                        <Badge variant="outline" className="flex items-center gap-1">
-                          <MapPin className="h-3 w-3" /> {profile.location}
-                        </Badge>
                       </div>
                     </div>
                   </div>
@@ -317,7 +287,15 @@ export default function AgencyMemberSettingsPage() {
                         name="name"
                         value={profile.name} 
                         onChange={handleProfileChange}
+                        disabled
+                        className="bg-muted"
                       />
+                      <p className="text-xs text-muted-foreground">
+                        To change your name, please update it in your{' '}
+                        <a href="/user-profile" className="text-primary hover:underline">
+                          account settings
+                        </a>
+                      </p>
                     </div>
                     <div className="grid gap-2">
                       <Label htmlFor="email">Email</Label>
@@ -327,70 +305,22 @@ export default function AgencyMemberSettingsPage() {
                         type="email" 
                         value={profile.email} 
                         onChange={handleProfileChange}
+                        disabled
+                        className="bg-muted"
                       />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="phone">Phone</Label>
-                      <Input 
-                        id="phone" 
-                        name="phone"
-                        value={profile.phone} 
-                        onChange={handleProfileChange}
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="jobTitle">Job Title</Label>
-                      <Input 
-                        id="jobTitle" 
-                        name="jobTitle"
-                        value={profile.jobTitle} 
-                        onChange={handleProfileChange}
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="company">Company</Label>
-                      <Input 
-                        id="company" 
-                        name="company"
-                        value={profile.company} 
-                        onChange={handleProfileChange}
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="location">Location</Label>
-                      <Input 
-                        id="location" 
-                        name="location"
-                        value={profile.location} 
-                        onChange={handleProfileChange}
-                      />
-                    </div>
-                    <div className="grid gap-2 sm:col-span-2">
-                      <Label htmlFor="bio">Bio</Label>
-                      <textarea
-                        id="bio"
-                        name="bio"
-                        rows={4}
-                        className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
-                        value={profile.bio}
-                        onChange={handleProfileChange}
-                      />
+                      <p className="text-xs text-muted-foreground">
+                        To change your email, please update it in your{' '}
+                        <a href="/user-profile" className="text-primary hover:underline">
+                          account settings
+                        </a>
+                      </p>
                     </div>
                   </div>
                 </CardContent>
                 <CardFooter>
-                  <Button 
-                    className="ml-auto flex items-center gap-1.5"
-                    onClick={handleSaveProfile}
-                    disabled={isSaving}
-                  >
-                    {isSaving ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Save className="h-4 w-4" />
-                    )}
-                    Save Changes
-                  </Button>
+                  <p className="text-sm text-muted-foreground ml-auto">
+                    Profile information is managed through your account settings
+                  </p>
                 </CardFooter>
               </Card>
             </>
