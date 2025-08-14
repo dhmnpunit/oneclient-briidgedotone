@@ -175,7 +175,7 @@ export default function FreelancerDashboard() {
               <p className="text-sm font-medium text-yellow-800">No Active Subscription</p>
               <p className="text-xs text-yellow-600">Subscribe to unlock all features and remove limits</p>
             </div>
-            <a href="/pricing" className="bg-yellow-600 text-white px-4 py-2 rounded text-sm hover:bg-yellow-700">
+            <a href="/subscribe" className="bg-yellow-600 text-white px-4 py-2 rounded text-sm hover:bg-yellow-700">
               View Plans
             </a>
           </div>

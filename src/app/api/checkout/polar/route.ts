@@ -20,6 +20,7 @@ export async function POST(req: Request) {
     const checkoutSession = await polar.checkouts.create({
       products: [priceId],
       successUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/dashboard?checkout=success`,
+      cancelUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/subscribe?checkout=cancelled`,
       metadata: {
         owner_id: userId,
         plan_type: planType,

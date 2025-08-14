@@ -23,7 +23,7 @@ export default function SubscriptionPage() {
   }
 
   const handleUpgrade = () => {
-    window.location.href = '/pricing';
+    window.location.href = '/subscribe';
   };
 
   const handleCancel = async () => {

@@ -3,8 +3,9 @@
 import { useState, useRef, useEffect, useId } from "react"
 import { motion, useAnimation, useInView, AnimatePresence } from "framer-motion"
 import { Check, Sparkles, Zap } from "lucide-react"
-// import { ArrowRight } from "lucide-react" // Commented out as unused
+import { useUser } from '@clerk/nextjs'
 import { cn } from "@/lib/utils"
+import { POLAR_PLANS } from "../../lib/polar-config"
 
 // Import the Grid and GridPattern components from FeatureSection
 export const Grid = ({ pattern, size }: { pattern?: number[][]; size?: number }) => {
@@ -270,9 +271,52 @@ const defaultTiers: PricingTier[] = [
 
 const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps) => {
   const [isYearly, setIsYearly] = useState(false)
+  const [loading, setLoading] = useState<string | null>(null)
+  const { user } = useUser()
   const controls = useAnimation()
   const ref = useRef(null)
   const isInView = useInView(ref, { once: false, amount: 0.3 })
+
+  const handleCheckout = async (planType: 'freelancer' | 'agency', billing: 'monthly' | 'yearly') => {
+    if (!user) {
+      alert('Please sign in to continue')
+      return
+    }
+
+    let priceId: string
+    if (planType === 'freelancer') {
+      priceId = billing === 'yearly' 
+        ? POLAR_PLANS.freelancer.yearlyPriceId 
+        : POLAR_PLANS.freelancer.monthlyPriceId
+    } else {
+      priceId = billing === 'yearly' 
+        ? POLAR_PLANS.agency.yearlyPriceId 
+        : POLAR_PLANS.agency.monthlyPriceId
+    }
+
+    setLoading(priceId)
+    
+    try {
+      const response = await fetch('/api/checkout/polar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ priceId, planType }),
+      })
+
+      const data = await response.json()
+      
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl
+      } else {
+        alert('Failed to create checkout session')
+      }
+    } catch (error) {
+      console.error('Checkout error:', error)
+      alert('Failed to start checkout')
+    } finally {
+      setLoading(null)
+    }
+  }
 
   useEffect(() => {
     if (isInView) {
@@ -456,6 +500,50 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
                     </div>
                   ))}
                 </div>
+
+                {/* Subscribe Buttons */}
+                {tier.name === "Enterprise" ? (
+                  <button className="w-full py-3 px-4 bg-purple-600 text-white rounded-xl font-semibold hover:bg-purple-700 transition-colors">
+                    Contact Sales
+                  </button>
+                ) : (
+                  <div className="space-y-3">
+                    <button
+                      onClick={() => handleCheckout(
+                        tier.name.toLowerCase() as 'freelancer' | 'agency', 
+                        isYearly ? 'yearly' : 'monthly'
+                      )}
+                      disabled={loading !== null}
+                      className={cn(
+                        "w-full py-3 px-4 rounded-xl font-semibold transition-colors",
+                        tier.highlight 
+                          ? "bg-blue-600 text-white hover:bg-blue-700" 
+                          : "bg-gray-900 text-white hover:bg-gray-800",
+                        "disabled:opacity-50 disabled:cursor-not-allowed"
+                      )}
+                    >
+                      {loading === (isYearly 
+                        ? tier.name === 'Freelancer' ? POLAR_PLANS.freelancer.yearlyPriceId : POLAR_PLANS.agency.yearlyPriceId
+                        : tier.name === 'Freelancer' ? POLAR_PLANS.freelancer.monthlyPriceId : POLAR_PLANS.agency.monthlyPriceId
+                      ) ? 'Loading...' : `Start ${isYearly ? 'Yearly' : 'Monthly'} Plan`}
+                    </button>
+                    
+                    {/* Alternative billing option */}
+                    <button
+                      onClick={() => handleCheckout(
+                        tier.name.toLowerCase() as 'freelancer' | 'agency', 
+                        isYearly ? 'monthly' : 'yearly'
+                      )}
+                      disabled={loading !== null}
+                      className="w-full py-2 px-4 border border-gray-300 rounded-xl font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                    >
+                      {loading === (isYearly 
+                        ? tier.name === 'Freelancer' ? POLAR_PLANS.freelancer.monthlyPriceId : POLAR_PLANS.agency.monthlyPriceId
+                        : tier.name === 'Freelancer' ? POLAR_PLANS.freelancer.yearlyPriceId : POLAR_PLANS.agency.yearlyPriceId
+                      ) ? 'Loading...' : `Try ${isYearly ? 'Monthly' : 'Yearly'} Instead`}
+                    </button>
+                  </div>
+                )}
 
               </div>
             </motion.div>
