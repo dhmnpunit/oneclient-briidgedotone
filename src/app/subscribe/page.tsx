@@ -4,10 +4,12 @@ import { useUser } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import PricingSection from '../../components/landing/PricingSection';
+import { useSubscription } from '@/hooks/useSubscription';
 
 export default function SubscribePage() {
   const { user, isLoaded } = useUser();
   const router = useRouter();
+  const { hasSubscription, isActive, requiresSubscription, loading: subscriptionLoading } = useSubscription();
 
   useEffect(() => {
     // Redirect non-authenticated users to sign-up
@@ -15,10 +17,16 @@ export default function SubscribePage() {
       router.push('/sign-up');
       return;
     }
-  }, [isLoaded, user, router]);
+
+    // Redirect users with active subscriptions to dashboard
+    if (isLoaded && user && !subscriptionLoading && hasSubscription && isActive) {
+      router.push('/dashboard');
+      return;
+    }
+  }, [isLoaded, user, router, hasSubscription, isActive, subscriptionLoading]);
 
   // Loading state
-  if (!isLoaded) {
+  if (!isLoaded || subscriptionLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
