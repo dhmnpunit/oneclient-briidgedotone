@@ -11,7 +11,6 @@ import {
   Save,
   Mail,
   Building,
-  MapPin,
   Plus,
   Check,
   AlertCircle,
@@ -26,6 +25,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from '@/components/ui/badge';
 import { useSettings } from '@/hooks/useSettings';
 import { useUser, useSessionList } from '@clerk/nextjs';
+import { useQuery, useMutation } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
 import { 
   Table, 
   TableBody, 
@@ -132,18 +133,19 @@ export default function SettingsPage() {
     isLoading 
   } = useSettings();
   
+  // Get agency data
+  const agency = useQuery(api.agencies.getCurrentUserAgency);
+  const updateAgencyMutation = useMutation(api.agencies.updateAgencyName);
+  
   // Local state for form editing
   const [profile, setProfile] = useState({
     name: '',
     email: '',
-    phone: '',
     role: 'Agency Owner',
-    company: '',
-    location: '',
-    bio: '',
-    jobTitle: '',
     avatarSrc: ''
   });
+  
+  const [agencyName, setAgencyName] = useState('');
   
   const [notifications, setNotifications] = useState({
     emailNotifications: true,
@@ -163,16 +165,18 @@ export default function SettingsPage() {
       setProfile({
         name: userProfile.name,
         email: userProfile.email,
-        phone: userProfile.phone,
         role: userProfile.businessRole === 'agency_owner' ? 'Agency Owner' : 'User',
-        company: userProfile.company,
-        location: userProfile.location,
-        bio: userProfile.bio,
-        jobTitle: userProfile.jobTitle || '',
         avatarSrc: userProfile.avatar
       });
     }
   }, [userProfile, isLoading]);
+  
+  // Initialize agency name when agency data loads
+  useEffect(() => {
+    if (agency) {
+      setAgencyName(agency.name || '');
+    }
+  }, [agency]);
   
   useEffect(() => {
     if (notificationSettings && !isLoading) {
@@ -369,16 +373,12 @@ export default function SettingsPage() {
   const handleSaveProfile = async () => {
     setIsSaving(true);
     try {
-      await updateProfile({
-        company: profile.company,
-        jobTitle: profile.jobTitle,
-        bio: profile.bio,
-        location: profile.location,
-        phone: profile.phone,
-      });
+      if (agencyName && agencyName !== agency?.name) {
+        await updateAgencyMutation({ name: agencyName });
+      }
       // Success feedback could be added here
     } catch (error) {
-      console.error('Failed to save profile:', error);
+      console.error('Failed to save agency name:', error);
     } finally {
       setIsSaving(false);
     }
@@ -449,10 +449,17 @@ export default function SettingsPage() {
             <>
               <Card>
                 <CardHeader>
-                  <CardTitle>Profile Information</CardTitle>
-                  <CardDescription>
-                    Update your personal information and public profile
-                  </CardDescription>
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <CardTitle>Profile Information</CardTitle>
+                      <CardDescription>
+                        View your account details and update your agency information
+                      </CardDescription>
+                    </div>
+                    <Button variant="outline" size="sm" asChild>
+                      <a href="/user-profile">Manage Account</a>
+                    </Button>
+                  </div>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="flex flex-col sm:flex-row gap-6 items-start">
@@ -480,12 +487,11 @@ export default function SettingsPage() {
                         <Badge variant="outline" className="flex items-center gap-1">
                           <Mail className="h-3 w-3" /> {profile.email}
                         </Badge>
-                        <Badge variant="outline" className="flex items-center gap-1">
-                          <Building className="h-3 w-3" /> {profile.company}
-                        </Badge>
-                        <Badge variant="outline" className="flex items-center gap-1">
-                          <MapPin className="h-3 w-3" /> {profile.location}
-                        </Badge>
+                        {agencyName && (
+                          <Badge variant="outline" className="flex items-center gap-1">
+                            <Building className="h-3 w-3" /> {agencyName}
+                          </Badge>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -498,7 +504,15 @@ export default function SettingsPage() {
                         name="name"
                         value={profile.name} 
                         onChange={handleProfileChange}
+                        disabled
+                        className="bg-muted"
                       />
+                      <p className="text-xs text-muted-foreground">
+                        To change your name, please update it in your{' '}
+                        <a href="/user-profile" className="text-primary hover:underline">
+                          account settings
+                        </a>
+                      </p>
                     </div>
                     <div className="grid gap-2">
                       <Label htmlFor="email">Email</Label>
@@ -508,53 +522,24 @@ export default function SettingsPage() {
                         type="email" 
                         value={profile.email} 
                         onChange={handleProfileChange}
+                        disabled
+                        className="bg-muted"
                       />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="phone">Phone</Label>
-                      <Input 
-                        id="phone" 
-                        name="phone"
-                        value={profile.phone} 
-                        onChange={handleProfileChange}
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="jobTitle">Job Title</Label>
-                      <Input 
-                        id="jobTitle" 
-                        name="jobTitle"
-                        value={profile.jobTitle} 
-                        onChange={handleProfileChange}
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="company">Company</Label>
-                      <Input 
-                        id="company" 
-                        name="company"
-                        value={profile.company} 
-                        onChange={handleProfileChange}
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="location">Location</Label>
-                      <Input 
-                        id="location" 
-                        name="location"
-                        value={profile.location} 
-                        onChange={handleProfileChange}
-                      />
+                      <p className="text-xs text-muted-foreground">
+                        To change your email, please update it in your{' '}
+                        <a href="/user-profile" className="text-primary hover:underline">
+                          account settings
+                        </a>
+                      </p>
                     </div>
                     <div className="grid gap-2 sm:col-span-2">
-                      <Label htmlFor="bio">Bio</Label>
-                      <textarea
-                        id="bio"
-                        name="bio"
-                        rows={4}
-                        className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
-                        value={profile.bio}
-                        onChange={handleProfileChange}
+                      <Label htmlFor="agencyName">Agency Name</Label>
+                      <Input 
+                        id="agencyName" 
+                        name="agencyName"
+                        value={agencyName} 
+                        onChange={(e) => setAgencyName(e.target.value)}
+                        placeholder="Enter your agency name"
                       />
                     </div>
                   </div>
@@ -563,7 +548,7 @@ export default function SettingsPage() {
                   <Button 
                     className="ml-auto flex items-center gap-1.5"
                     onClick={handleSaveProfile}
-                    disabled={isSaving}
+                    disabled={isSaving || agencyName === agency?.name || !agencyName.trim()}
                   >
                     {isSaving ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -745,7 +730,8 @@ export default function SettingsPage() {
                           : 'Add an extra layer of security to your account'}
                       </p>
                     </div>
-                    <Badge variant={securitySettings.twoFactorAuth ? "success" : "secondary"}>
+                    <Badge variant={securitySettings.twoFactorAuth ? "default" : "secondary"} 
+                           className={securitySettings.twoFactorAuth ? "bg-green-100 text-green-800" : ""}>
                       {securitySettings.twoFactorAuth ? 'Enabled' : 'Disabled'}
                     </Badge>
                   </div>
@@ -779,24 +765,17 @@ export default function SettingsPage() {
                         <div className="flex items-start justify-between">
                           <div>
                             <h3 className="font-medium">
-                              {session.latestActivity?.deviceType || 'Unknown Device'}
+                              Current Session
                             </h3>
                             <p className="text-sm text-muted-foreground">
-                              {session.latestActivity?.city || 'Unknown'}, {session.latestActivity?.country || 'Location'}
-                              {' • '}
                               {session.status === 'active' 
                                 ? 'Active now' 
                                 : `Last active: ${new Date(session.lastActiveAt).toLocaleString()}`}
                             </p>
-                            {session.latestActivity?.ipAddress && (
-                              <p className="text-xs text-muted-foreground">
-                                IP: {session.latestActivity.ipAddress}
-                              </p>
-                            )}
                           </div>
                           <div className="flex items-center gap-2">
                             {session.status === 'active' ? (
-                              <Badge variant="success">Current</Badge>
+                              <Badge variant="default" className="bg-green-100 text-green-800">Current</Badge>
                             ) : (
                               <Button
                                 variant="outline"
