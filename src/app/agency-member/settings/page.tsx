@@ -15,7 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from '@/components/ui/badge';
 import { useSettings } from '@/hooks/useSettings';
-import { useUser, useSessionList } from '@clerk/nextjs';
+import { useUser, useSessionList, useClerk } from '@clerk/nextjs';
 
 interface SettingsTab {
   id: string;
@@ -27,6 +27,7 @@ export default function AgencyMemberSettingsPage() {
   const [activeTab, setActiveTab] = useState('profile');
   const { user } = useUser();
   const { sessions, isLoaded: sessionsLoaded } = useSessionList();
+  const { openUserProfile } = useClerk();
   const { 
     profile: userProfile, 
     notificationSettings,
@@ -244,8 +245,12 @@ export default function AgencyMemberSettingsPage() {
                         View your account details
                       </CardDescription>
                     </div>
-                    <Button variant="outline" size="sm" asChild>
-                      <a href="/user-profile">Manage Account</a>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => openUserProfile()}
+                    >
+                      Manage Account
                     </Button>
                   </div>
                 </CardHeader>
