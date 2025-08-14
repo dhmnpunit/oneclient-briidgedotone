@@ -537,9 +537,6 @@ export default function InvoicesPage() {
           <Button onClick={() => setInvoiceCreationPanelOpen(true)} variant="default" className="flex items-center gap-1.5">
             <Plus className="h-4 w-4" /> New Invoice
           </Button>
-          <Button onClick={downloadInvoicesCSV} variant="outline" className="flex items-center gap-1.5">
-            <Download className="h-4 w-4" /> Download
-          </Button>
         </div>
       </div>
 
@@ -892,6 +889,19 @@ export default function InvoicesPage() {
                   <Button variant="outline" className="flex-1" onClick={previewInvoice}>
                     <Eye className="h-4 w-4 mr-2" />
                     Preview
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="flex-1" 
+                    onClick={downloadInvoicePDF}
+                    disabled={isGeneratingPDF}
+                  >
+                    {isGeneratingPDF ? (
+                      <span className="inline-block animate-spin mr-2">⏳</span>
+                    ) : (
+                      <Download className="h-4 w-4 mr-2" />
+                    )}
+                    {isGeneratingPDF ? "Generating..." : "Download PDF"}
                   </Button>
                   <Button className="flex-1 bg-black hover:bg-gray-800 text-white">
                     <Check className="h-4 w-4 mr-2" />
