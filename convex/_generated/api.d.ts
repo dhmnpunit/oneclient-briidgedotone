@@ -22,6 +22,7 @@ import type * as polarSubscriptions from "../polarSubscriptions.js";
 import type * as polarWebhooks from "../polarWebhooks.js";
 import type * as projectAssignments from "../projectAssignments.js";
 import type * as projects from "../projects.js";
+import type * as subscriptions from "../subscriptions.js";
 import type * as taskComments from "../taskComments.js";
 import type * as taskSubtasks from "../taskSubtasks.js";
 import type * as tasks from "../tasks.js";
@@ -46,6 +47,7 @@ declare const fullApi: ApiFromModules<{
   polarWebhooks: typeof polarWebhooks;
   projectAssignments: typeof projectAssignments;
   projects: typeof projects;
+  subscriptions: typeof subscriptions;
   taskComments: typeof taskComments;
   taskSubtasks: typeof taskSubtasks;
   tasks: typeof tasks;

@@ -52,8 +52,8 @@ export async function POST(req: Request) {
     // Process the event using Convex
     try {
       const result = await convex.mutation(api.polarWebhooks.processWebhookEvent, {
-        eventType: event.type,
-        eventId: event.id,
+        eventType: event.type || event.eventType || 'unknown',
+        eventId: event.id || event.eventId || `webhook_${Date.now()}`,
         eventData: event.data || event,
       });
 

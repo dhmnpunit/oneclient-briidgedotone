@@ -30,6 +30,11 @@ export default function FreelancerDashboard() {
     user?.id ? { userId: user.id } : "skip"
   ) || [];
   
+  const subscription = useQuery(
+    api.subscriptions.getCurrentSubscription,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || null;
+  
   // Calculate stats from real projects and tasks
   const totalClients = new Set(projects.map(p => p.clientId)).size;
   const activeProjects = projects.filter(p => p.status === 'in_progress').length;
@@ -162,14 +167,51 @@ export default function FreelancerDashboard() {
 
   return (
     <div className="flex flex-col gap-4 p-6">
+      {/* Subscription Banner */}
+      {!subscription && (
+        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-yellow-800">No Active Subscription</p>
+              <p className="text-xs text-yellow-600">Subscribe to unlock all features and remove limits</p>
+            </div>
+            <a href="/pricing" className="bg-yellow-600 text-white px-4 py-2 rounded text-sm hover:bg-yellow-700">
+              View Plans
+            </a>
+          </div>
+        </div>
+      )}
+      
+      {subscription && subscription.status !== 'active' && (
+        <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-orange-800">Subscription Status: {subscription.status}</p>
+              <p className="text-xs text-orange-600">Please update your payment method</p>
+            </div>
+            <a href="/subscription" className="bg-orange-600 text-white px-4 py-2 rounded text-sm hover:bg-orange-700">
+              Manage Subscription
+            </a>
+          </div>
+        </div>
+      )}
+      
       <div className="flex justify-between items-center mb-2">
         <div>
           <h1 className="text-2xl font-bold">Overview</h1>
           <p className="text-muted-foreground">Welcome back! Here&apos;s an overview of your work.</p>
         </div>
-        <Button variant="outline" size="icon">
-          <RefreshCw className="h-4 w-4" />
-        </Button>
+        <div className="flex gap-2">
+          <a href="/subscription">
+            <Button variant="outline">
+              <CurrencyDollarIcon className="h-4 w-4 mr-2" />
+              Billing
+            </Button>
+          </a>
+          <Button variant="outline" size="icon">
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
       {/* Stats cards - Replaced with 8 new cards for Freelancer */}
