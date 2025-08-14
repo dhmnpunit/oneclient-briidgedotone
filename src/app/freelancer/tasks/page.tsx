@@ -746,223 +746,152 @@ export default function FreelancerTasksPage() {
 
       {/* --- Task Details Slider --- */}
       <div 
-        className={`fixed top-0 right-0 w-full md:w-[550px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 border-l border-gray-200 ${
+        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-white shadow-lg transform transition-transform duration-300 ease-in-out z-50 flex flex-col ${
           taskDetailPanelOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         {selectedTask && (
-          <div className="h-full flex flex-col">
-            {/* Fixed Header */} 
-            <div className="p-4 border-b border-gray-200 bg-white space-y-3">
-              <div className="flex justify-between items-center">
-                {isEditingTitle ? (
-                   <Input
-                     value={editedTitle}
-                     onChange={handleTitleChange}
-                     onKeyDown={handleTitleKeyDown}
-                     onBlur={handleTitleEditToggle}
-                     className="text-lg font-semibold flex-grow mr-2 h-9"
-                     autoFocus
-                   />
-                ) : (
-                  <h3
-                    className="text-lg font-semibold truncate cursor-pointer hover:text-blue-600 flex-grow mr-2"
-                    onClick={handleTitleEditToggle}
-                    title="Click to edit title"
-                  >
-                    {selectedTask.title}
-                  </h3>
-                )}
-                <div className="flex items-center space-x-1">
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleTitleEditToggle} title={isEditingTitle ? "Save Title" : "Edit Title"}>
-                     <PencilSquareIcon className="h-5 w-5 text-gray-500" />
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8">
-                        <MoreHorizontal className="h-5 w-5 text-gray-500" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem>Archive Task</DropdownMenuItem>
-                      <DropdownMenuItem>Duplicate Task</DropdownMenuItem>
-                      <DropdownMenuItem>Save as Template</DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem 
-                        className="text-red-600" 
-                        onClick={() => selectedTask && handleDeleteTask(selectedTask._id)}
-                      >
-                        Delete Task
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTaskDetailPanelOpen(false)} title="Close Panel">
-                    <X className="h-5 w-5 text-gray-500" />
+          <>
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50 flex justify-between items-center">
+              <div className="flex items-center space-x-3">
+                <h3 className="text-lg font-semibold text-gray-900">{selectedTask.title}</h3>
+                {getStatusBadge(selectedTask.status)}
+                {getPriorityBadge(selectedTask.priority)}
+              </div>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTaskDetailPanelOpen(false)} title="Close Panel">
+                <X className="h-5 w-5 text-gray-500" />
               </Button>
             </div>
-      </div>
 
-              {/* Row 2: "At a Glance" Info */} 
-              <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-gray-600">
-                <div className="flex items-center space-x-1.5">
-                  <span className="font-medium">Status:</span>
-                  {getStatusBadge(selectedTask.status)}
-                </div>
-                <div className="flex items-center space-x-1.5">
-                  <span className="font-medium">Priority:</span>
-                  {getPriorityBadge(selectedTask.priority)}
-                </div>
-                <div className="flex items-center space-x-1.5">
-                   <Calendar className="h-4 w-4 opacity-70"/>
-                   <span className="font-medium">Due:</span>
-                   <span className={`${isOverdue(selectedTask) ? 'text-red-600' : 'text-gray-800'}`}>
-                      {formatDate(selectedTask.dueDate)}
-                      {selectedTask.dueDate && <span className="text-xs text-gray-500 ml-1">({getDaysRemaining(selectedTask.dueDate)})</span>}
-                  </span>
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {/* Task Overview Information */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Task Overview</h5>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Project</span>
+                    <span className="text-sm font-medium text-gray-900">{getProject(selectedTask.projectId).title}</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Client</span>
+                    <span className="text-sm font-medium text-gray-900">{getProject(selectedTask.projectId).clientName}</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Due Date</span>
+                    <span className={`text-sm font-medium ${isOverdue(selectedTask) ? 'text-red-600' : 'text-gray-900'}`}>
+                      {formatDate(selectedTask.dueDate) || 'No due date'}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Scrollable Content with Tabs */} 
-            <div className="flex-1 overflow-y-auto p-6 space-y-6 pb-20">
-              <Tabs defaultValue="details" variant="folder" className="w-full">
-                <TabsList className="w-full mb-4 grid grid-cols-2">
-                  <TabsTrigger value="details" className="flex items-center gap-2">
-                    <Info className="h-4 w-4" /> Details
-                  </TabsTrigger>
-                  <TabsTrigger value="comments" className="flex items-center gap-2">
-                    <MessageSquare className="h-4 w-4" /> Comments
-                  </TabsTrigger>
-                </TabsList>
-
-                {/* Tab Content: Details */} 
-                <TabsContent value="details" className="space-y-6 mt-0">
-                  {/* Description Section */}
-                  <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-2">Description</h4>
-                    <p className="text-sm text-gray-600 whitespace-pre-wrap">
-                      {selectedTask.description || "No description provided."}
-                    </p>
-                  </div>
-
-                  {/* Details Section */} 
-                  <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-3">Details</h4>
-                    <div className="divide-y divide-gray-100">
-                      {/* Project */} 
-                      <div className="py-2 flex items-center">
-                        <span className="w-1/3 text-sm text-gray-500 flex items-center"><FolderIcon className="h-4 w-4 mr-2 opacity-60"/>Project</span>
-                        <span className="w-2/3 text-sm font-medium text-gray-800 hover:text-blue-600 cursor-pointer">
-                          {getProject(selectedTask.projectId).title}
-                  </span>
+              {/* Description */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Description</h5>
+                <div className="py-3 px-3 bg-gray-50 rounded-lg">
+                  <p className="text-sm text-gray-600 whitespace-pre-wrap">
+                    {selectedTask.description || "No description provided."}
+                  </p>
                 </div>
-                      {/* Client */} 
-                      <div className="py-2 flex items-center">
-                        <span className="w-1/3 text-sm text-gray-500 flex items-center"><User className="h-4 w-4 mr-2 opacity-60"/>Client</span>
-                        <span className="w-2/3 text-sm font-medium text-gray-800 hover:text-blue-600 cursor-pointer">
-                          {getProject(selectedTask.projectId).clientName} 
-                        </span>
-                      </div>
-                       {/* Created By - Simplified for freelancer */}
-                      <div className="py-2 flex items-center">
-                        <span className="w-1/3 text-sm text-gray-500 flex items-center"><User className="h-4 w-4 mr-2 opacity-60"/>Created By</span>
-                         <div className="w-2/3 flex items-center space-x-2">
-                          <Avatar className="h-6 w-6"> 
-                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getUserInfo(selectedTask.createdBy).name)}`} alt={getUserInfo(selectedTask.createdBy).name} />
-                            <AvatarFallback className="text-xs">{getUserInfo(selectedTask.createdBy).name.charAt(0)}</AvatarFallback>
+              </div>
+              
+              {/* Task Information */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Task Information</h5>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Created By</span>
+                    <div className="flex items-center space-x-2">
+                      <Avatar className="h-6 w-6">
+                        <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getUserInfo(selectedTask.createdBy).name)}`} alt={getUserInfo(selectedTask.createdBy).name} />
+                        <AvatarFallback className="text-xs">{getUserInfo(selectedTask.createdBy).name.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <span className="text-sm font-medium text-gray-900">{getUserInfo(selectedTask.createdBy).name}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Created Date</span>
+                    <span className="text-sm font-medium text-gray-900">{formatDate(selectedTask.createdAt)}</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Last Updated</span>
+                    <span className="text-sm font-medium text-gray-900">{formatDate(selectedTask.updatedAt)}</span>
+                  </div>
+                  {selectedTask.estimatedHours !== undefined && (
+                    <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                      <span className="text-sm text-gray-600">Estimated Time</span>
+                      <span className="text-sm font-medium text-gray-900">{selectedTask.estimatedHours} hours</span>
+                    </div>
+                  )}
+                  {selectedTask.actualHours !== undefined && (
+                    <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                      <span className="text-sm text-gray-600">Time Logged</span>
+                      <span className="text-sm font-medium text-gray-900">{selectedTask.actualHours} hours</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Comments Section */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Comments ({(selectedTask.comments || []).length})</h5>
+                
+                {/* Comments Container */}
+                <div className="space-y-3">
+                  {selectedTask.comments && selectedTask.comments.length > 0 ? (
+                    selectedTask.comments.map(comment => (
+                      <div key={comment.id} className="flex items-start justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                        <div className="flex items-start space-x-3 flex-1">
+                          <Avatar className="h-6 w-6">
+                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getUserInfo(comment.userId).name)}`} alt={getUserInfo(comment.userId).name} />
+                            <AvatarFallback className="text-xs">{getUserInfo(comment.userId).name.charAt(0)}</AvatarFallback>
                           </Avatar>
-                          <span className="text-sm font-medium text-gray-800">{getUserInfo(selectedTask.createdBy).name}</span>
-                        </div>
-                      </div>
-                      {/* Created Date */} 
-                      <div className="py-2 flex items-center">
-                        <span className="w-1/3 text-sm text-gray-500 flex items-center"><Plus className="h-4 w-4 mr-2 opacity-60"/>Created Date</span>
-                        <span className="w-2/3 text-sm text-gray-500">{formatDate(selectedTask.createdAt)}</span>
-                      </div>
-                      {/* Updated */} 
-                      <div className="py-2 flex items-center">
-                        <span className="w-1/3 text-sm text-gray-500 flex items-center"><History className="h-4 w-4 mr-2 opacity-60"/>Last Updated</span>
-                        <span className="w-2/3 text-sm text-gray-500">{formatDate(selectedTask.updatedAt)}</span>
-                      </div>
-                      {/* Estimated Time */}
-                      {selectedTask.estimatedHours !== undefined && (
-                        <div className="py-2 flex items-center">
-                          <span className="w-1/3 text-sm text-gray-500 flex items-center"><Clock className="h-4 w-4 mr-2 opacity-60"/>Est. Time</span>
-                          <span className="w-2/3 text-sm text-gray-500">{selectedTask.estimatedHours} hours</span>
-                        </div>
-                      )}
-                      {/* Time Logged */} 
-                      {selectedTask.actualHours !== undefined && (
-                        <div className="py-2 flex items-center">
-                          <span className="w-1/3 text-sm text-gray-500 flex items-center"><Clock className="h-4 w-4 mr-2 opacity-60"/>Time Logged</span>
-                          <span className="w-2/3 text-sm text-gray-500">{selectedTask.actualHours} hours</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                </TabsContent>
-
-                {/* Tab Content: Comments */}
-                <TabsContent value="comments" className="mt-0">
-                  <div className="bg-white rounded-lg border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 p-4 border-b border-gray-200 flex items-center">
-                      <MessageSquare className="h-4 w-4 mr-2 opacity-60"/>Comments
-                    </h4>
-                    {/* Existing Comments */} 
-                    <div className="p-4 space-y-4 max-h-60 overflow-y-auto">
-                      {selectedTask.comments && selectedTask.comments.length > 0 ? (
-                        selectedTask.comments.map(comment => (
-                          <div key={comment.id} className="flex items-start space-x-3">
-                            <Avatar className="h-8 w-8 mt-0.5"> 
-                               <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getUserInfo(comment.userId).name)}`} alt={getUserInfo(comment.userId).name} />
-                               <AvatarFallback className="text-xs">{getUserInfo(comment.userId).name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <div className="flex-1 bg-gray-100 rounded-lg p-3">
-                              <div className="flex justify-between items-center mb-1">
-                                <span className="font-medium text-sm text-gray-800">{getUserInfo(comment.userId).name}</span>
-                                <span className="text-xs text-gray-400">{formatRelativeTime(comment.timestamp)}</span>
-                              </div>
-                              <p className="text-sm text-gray-600">{comment.text}</p>
+                          <div className="flex-1">
+                            <div className="flex items-center space-x-2 mb-1">
+                              <span className="text-sm font-medium text-gray-900">{getUserInfo(comment.userId).name}</span>
+                              <span className="text-xs text-gray-500">{formatRelativeTime(comment.timestamp)}</span>
                             </div>
+                            <p className="text-sm text-gray-600">{comment.text}</p>
                           </div>
-                        ))
-                      ) : (
-                        <p className="text-sm text-gray-400 text-center py-4">No comments yet.</p>
-                      )}
-                    </div>
-                    {/* Add Comment Input */} 
-                    <div className="p-4 border-t border-gray-200 bg-gray-50">
-                       <div className="flex items-start space-x-3">
-                         <Avatar className="h-8 w-8 mt-1"> 
-                            <AvatarImage src={user?.imageUrl || `https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(user?.fullName || 'User')}`} alt={user?.fullName || 'User'} />
-                            <AvatarFallback className="text-xs">{(user?.fullName || user?.firstName || 'U').charAt(0)}</AvatarFallback>
-                         </Avatar>
-                         <div className="flex-1 space-y-2">
-                            <Textarea 
-                               placeholder="Add a comment..." 
-                               className="w-full text-sm bg-white"
-                               rows={2}
-                               value={newComment}
-                               onChange={(e) => setNewComment(e.target.value)}
-                            />
-                            <div className="flex justify-end">
-                               <Button size="sm" onClick={handleAddComment} disabled={!newComment.trim()}>
-                                  Comment
-                               </Button>
-              </div>
-                         </div>
+                        </div>
                       </div>
+                    ))
+                  ) : (
+                    <div className="py-2 px-3 bg-gray-50 rounded-lg">
+                      <p className="text-sm text-gray-500 text-center">No comments yet</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Add Comment */}
+                <div className="mt-4">
+                  <div className="space-y-3">
+                    <Textarea
+                      placeholder="Add a comment..."
+                      className="w-full text-sm"
+                      rows={3}
+                      value={newComment}
+                      onChange={(e) => setNewComment(e.target.value)}
+                    />
+                    <div className="flex justify-end">
+                      <Button size="sm" onClick={handleAddComment} disabled={!newComment.trim()}>
+                        Add Comment
+                      </Button>
                     </div>
                   </div>
-                </TabsContent>
-
-              </Tabs>
+                </div>
+              </div>
             </div>
-            
-            {/* Optional Fixed Footer - Example: Mark Complete Button */} 
-            {selectedTask.status !== 'completed' && (
-              <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-3">
+
+            {/* Footer */}
+            <div className="p-4 border-t border-gray-200 bg-gray-50 space-y-3">
+              <Button variant="outline" className="w-full">
+                Edit Task
+              </Button>
+              
+              {selectedTask.status !== 'completed' && (
                 <Button 
                   className="w-full" 
                   onClick={() => selectedTask && handleUpdateTaskStatus(selectedTask._id, 'completed')}
@@ -970,9 +899,9 @@ export default function FreelancerTasksPage() {
                   <CheckCircle className="h-4 w-4 mr-2" />
                   Mark as Complete
                 </Button>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          </>
         )}
       </div>
 
