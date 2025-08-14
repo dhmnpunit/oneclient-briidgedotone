@@ -290,12 +290,6 @@ export default function AgencyMemberSettingsPage() {
                         disabled
                         className="bg-muted"
                       />
-                      <p className="text-xs text-muted-foreground">
-                        To change your name, please update it in your{' '}
-                        <a href="/user-profile" className="text-primary hover:underline">
-                          account settings
-                        </a>
-                      </p>
                     </div>
                     <div className="grid gap-2">
                       <Label htmlFor="email">Email</Label>
@@ -308,19 +302,10 @@ export default function AgencyMemberSettingsPage() {
                         disabled
                         className="bg-muted"
                       />
-                      <p className="text-xs text-muted-foreground">
-                        To change your email, please update it in your{' '}
-                        <a href="/user-profile" className="text-primary hover:underline">
-                          account settings
-                        </a>
-                      </p>
                     </div>
                   </div>
                 </CardContent>
                 <CardFooter>
-                  <p className="text-sm text-muted-foreground ml-auto">
-                    Profile information is managed through your account settings
-                  </p>
                 </CardFooter>
               </Card>
             </>

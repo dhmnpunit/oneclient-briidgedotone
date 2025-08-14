@@ -507,12 +507,6 @@ export default function SettingsPage() {
                         disabled
                         className="bg-muted"
                       />
-                      <p className="text-xs text-muted-foreground">
-                        To change your name, please update it in your{' '}
-                        <a href="/user-profile" className="text-primary hover:underline">
-                          account settings
-                        </a>
-                      </p>
                     </div>
                     <div className="grid gap-2">
                       <Label htmlFor="email">Email</Label>
@@ -525,12 +519,6 @@ export default function SettingsPage() {
                         disabled
                         className="bg-muted"
                       />
-                      <p className="text-xs text-muted-foreground">
-                        To change your email, please update it in your{' '}
-                        <a href="/user-profile" className="text-primary hover:underline">
-                          account settings
-                        </a>
-                      </p>
                     </div>
                     <div className="grid gap-2 sm:col-span-2">
                       <Label htmlFor="agencyName">Agency Name</Label>
