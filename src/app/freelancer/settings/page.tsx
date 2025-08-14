@@ -239,33 +239,37 @@ export default function FreelancerSettingsPage() {
         <h1 className="text-2xl font-bold">Settings</h1>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-[250px_1fr] gap-6">
-        {/* Sidebar */}
-        <Card>
-          <CardContent className="p-4">
-            <div className="space-y-1">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    "w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm",
-                    activeTab === tab.id
-                      ? "bg-primary text-primary-foreground"
-                      : "hover:bg-muted"
-                  )}
-                >
-                  {tab.icon}
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+      {/* Hidden Sidebar - only one tab remaining */}
+      <div className="hidden">
+        <div className="grid grid-cols-1 md:grid-cols-[250px_1fr] gap-6">
+          {/* Sidebar */}
+          <Card>
+            <CardContent className="p-4">
+              <div className="space-y-1">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={cn(
+                      "w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm",
+                      activeTab === tab.id
+                        ? "bg-primary text-primary-foreground"
+                        : "hover:bg-muted"
+                    )}
+                  >
+                    {tab.icon}
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
 
-        {/* Content */}
-        <div className="space-y-6">
-          {activeTab === 'profile' && (
+      {/* Content - Full Width */}
+      <div className="space-y-6">
+        {activeTab === 'profile' && (
             <>
               <Card>
                 <CardHeader>
@@ -383,9 +387,9 @@ export default function FreelancerSettingsPage() {
                 </CardFooter>
               </Card>
             </>
-          )}
+        )}
 
-          {activeTab === 'notifications' && (
+        {activeTab === 'notifications' && (
             <Card>
               <CardHeader>
                 <CardTitle>Notification Settings</CardTitle>
@@ -530,9 +534,9 @@ export default function FreelancerSettingsPage() {
                 </Button>
               </CardFooter>
             </Card>
-          )}
+        )}
 
-          {activeTab === 'security' && (
+        {activeTab === 'security' && (
             <div className="space-y-6">
               <Card>
                 <CardHeader>
@@ -656,9 +660,9 @@ export default function FreelancerSettingsPage() {
                 </CardFooter>
               </Card>
             </div>
-          )}
+        )}
 
-          {activeTab === 'preferences' && (
+        {activeTab === 'preferences' && (
             <div className="space-y-6">
               <Card>
                 <CardHeader>
@@ -776,8 +780,7 @@ export default function FreelancerSettingsPage() {
                 </CardFooter>
               </Card>
             </div>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );

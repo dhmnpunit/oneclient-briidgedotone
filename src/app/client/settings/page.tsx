@@ -197,7 +197,8 @@ export default function ClientSettingsPage() {
         <h1 className="text-2xl font-bold">Settings</h1>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-[250px_1fr] gap-6">
+      {/* Hidden Sidebar - only one tab remaining */}
+      <div className="hidden grid-cols-1 md:grid-cols-[250px_1fr] gap-6">
         {/* Sidebar */}
         <Card>
           <CardContent className="p-4">
@@ -220,10 +221,11 @@ export default function ClientSettingsPage() {
             </div>
           </CardContent>
         </Card>
+      </div>
 
-        {/* Content */}
-        <div>
-          {activeTab === 'profile' && (
+      {/* Content - Full Width */}
+      <div>
+        {activeTab === 'profile' && (
             <Card>
               <CardHeader>
                 <CardTitle>Profile Settings</CardTitle>
@@ -354,9 +356,9 @@ export default function ClientSettingsPage() {
                 </Button>
               </CardFooter>
             </Card>
-          )}
+        )}
 
-          {activeTab === 'notifications' && (
+        {activeTab === 'notifications' && (
             <Card>
               <CardHeader>
                 <CardTitle>Notification Preferences</CardTitle>
@@ -478,9 +480,9 @@ export default function ClientSettingsPage() {
                 </Button>
               </CardFooter>
             </Card>
-          )}
+        )}
 
-          {activeTab === 'security' && (
+        {activeTab === 'security' && (
             <div className="space-y-6">
               <Card>
                 <CardHeader>
@@ -569,8 +571,7 @@ export default function ClientSettingsPage() {
                 </CardContent>
               </Card>
             </div>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );

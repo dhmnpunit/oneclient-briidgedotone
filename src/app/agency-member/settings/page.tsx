@@ -236,7 +236,8 @@ export default function AgencyMemberSettingsPage() {
         <h1 className="text-2xl font-bold">Settings</h1>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-[250px_1fr] gap-6">
+      {/* Hidden Sidebar - only one tab remaining */}
+      <div className="hidden grid-cols-1 md:grid-cols-[250px_1fr] gap-6">
         {/* Sidebar */}
         <Card>
           <CardContent className="p-4">
@@ -259,10 +260,11 @@ export default function AgencyMemberSettingsPage() {
             </div>
           </CardContent>
         </Card>
+      </div>
 
-        {/* Content */}
-        <div className="space-y-6">
-          {activeTab === 'profile' && (
+      {/* Content - Full Width */}
+      <div className="space-y-6">
+        {activeTab === 'profile' && (
             <>
               <Card>
                 <CardHeader>
@@ -392,9 +394,9 @@ export default function AgencyMemberSettingsPage() {
                 </CardFooter>
               </Card>
             </>
-          )}
+        )}
 
-          {activeTab === 'notifications' && (
+        {activeTab === 'notifications' && (
             <Card>
               <CardHeader>
                 <CardTitle>Notification Settings</CardTitle>
@@ -559,9 +561,9 @@ export default function AgencyMemberSettingsPage() {
                 </Button>
               </CardFooter>
             </Card>
-          )}
+        )}
 
-          {activeTab === 'security' && (
+        {activeTab === 'security' && (
             <div className="space-y-6">
               <Card>
                 <CardHeader>
@@ -685,8 +687,7 @@ export default function AgencyMemberSettingsPage() {
                 </CardFooter>
               </Card>
             </div>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );
