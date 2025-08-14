@@ -412,6 +412,26 @@ export default function DocumentsPage() {
 
   return (
     <div className="p-6 space-y-6">
+      {/* Coming Soon State */}
+      <div className="min-h-[80vh] flex flex-col items-center justify-center">
+        <div className="text-center space-y-6 max-w-md">
+          {/* Icon */}
+          <div className="w-20 h-20 mx-auto bg-gray-100 rounded-full flex items-center justify-center">
+            <DocumentTextIcon className="w-10 h-10 text-black" />
+          </div>
+          
+          {/* Title */}
+          <h1 className="text-3xl font-bold text-gray-900">Documents Coming Soon</h1>
+          
+          {/* Description */}
+          <p className="text-lg text-gray-600 leading-relaxed">
+            We're building a powerful document management system to help you organize, share, and collaborate on all your project files.
+          </p>
+        </div>
+      </div>
+
+      {/* Hidden Existing Content */}
+      <div className="hidden">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold">Documents</h1>
@@ -596,6 +616,8 @@ export default function DocumentsPage() {
           ))}
         </div>
       )}
+      </div>
+      {/* End Hidden Content */}
     </div>
   );
 } 
