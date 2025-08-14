@@ -501,48 +501,25 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
                   ))}
                 </div>
 
-                {/* Subscribe Buttons */}
+                {/* Subscribe Button */}
                 {tier.name === "Enterprise" ? (
-                  <button className="w-full py-3 px-4 bg-purple-600 text-white rounded-xl font-semibold hover:bg-purple-700 transition-colors">
+                  <button className="w-full py-3 px-4 bg-black text-white rounded-full font-semibold hover:bg-gray-800 transition-colors">
                     Contact Sales
                   </button>
                 ) : (
-                  <div className="space-y-3">
-                    <button
-                      onClick={() => handleCheckout(
-                        tier.name.toLowerCase() as 'freelancer' | 'agency', 
-                        isYearly ? 'yearly' : 'monthly'
-                      )}
-                      disabled={loading !== null}
-                      className={cn(
-                        "w-full py-3 px-4 rounded-xl font-semibold transition-colors",
-                        tier.highlight 
-                          ? "bg-blue-600 text-white hover:bg-blue-700" 
-                          : "bg-gray-900 text-white hover:bg-gray-800",
-                        "disabled:opacity-50 disabled:cursor-not-allowed"
-                      )}
-                    >
-                      {loading === (isYearly 
-                        ? tier.name === 'Freelancer' ? POLAR_PLANS.freelancer.yearlyPriceId : POLAR_PLANS.agency.yearlyPriceId
-                        : tier.name === 'Freelancer' ? POLAR_PLANS.freelancer.monthlyPriceId : POLAR_PLANS.agency.monthlyPriceId
-                      ) ? 'Loading...' : `Start ${isYearly ? 'Yearly' : 'Monthly'} Plan`}
-                    </button>
-                    
-                    {/* Alternative billing option */}
-                    <button
-                      onClick={() => handleCheckout(
-                        tier.name.toLowerCase() as 'freelancer' | 'agency', 
-                        isYearly ? 'monthly' : 'yearly'
-                      )}
-                      disabled={loading !== null}
-                      className="w-full py-2 px-4 border border-gray-300 rounded-xl font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
-                    >
-                      {loading === (isYearly 
-                        ? tier.name === 'Freelancer' ? POLAR_PLANS.freelancer.monthlyPriceId : POLAR_PLANS.agency.monthlyPriceId
-                        : tier.name === 'Freelancer' ? POLAR_PLANS.freelancer.yearlyPriceId : POLAR_PLANS.agency.yearlyPriceId
-                      ) ? 'Loading...' : `Try ${isYearly ? 'Monthly' : 'Yearly'} Instead`}
-                    </button>
-                  </div>
+                  <button
+                    onClick={() => handleCheckout(
+                      tier.name.toLowerCase() as 'freelancer' | 'agency', 
+                      isYearly ? 'yearly' : 'monthly'
+                    )}
+                    disabled={loading !== null}
+                    className="w-full py-3 px-4 bg-black text-white rounded-full font-semibold hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {loading === (isYearly 
+                      ? tier.name === 'Freelancer' ? POLAR_PLANS.freelancer.yearlyPriceId : POLAR_PLANS.agency.yearlyPriceId
+                      : tier.name === 'Freelancer' ? POLAR_PLANS.freelancer.monthlyPriceId : POLAR_PLANS.agency.monthlyPriceId
+                    ) ? 'Loading...' : `Get Started`}
+                  </button>
                 )}
 
               </div>
