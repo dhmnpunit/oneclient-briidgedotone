@@ -34,9 +34,32 @@ export const processWebhookEvent = mutation({
 // Handle subscription created
 async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
   console.log('Handling subscription created:', data);
+  console.log('Metadata:', data.metadata);
+  console.log('Owner ID:', data.metadata?.owner_id);
   
   try {
-    const ownerId = data.metadata?.owner_id || 'unknown';
+    // Since metadata was removed, we need to get the user ID from the customer data
+    // Look for customer information in the webhook data
+    const customerId = data.customer_id || data.customer?.id;
+    const customerEmail = data.customer?.email || data.customer_email;
+    
+    console.log('Customer ID:', customerId);
+    console.log('Customer Email:', customerEmail);
+    
+    // Try to find user by email if we have it
+    let ownerId = 'unknown';
+    if (customerEmail) {
+      const user = await ctx.db
+        .query("users")
+        .withIndex("by_email", (q) => q.eq("email", customerEmail))
+        .first();
+      
+      if (user) {
+        ownerId = user.clerkId;
+        console.log('Found user by email:', ownerId);
+      }
+    }
+    
     const planType = data.metadata?.plan_type || 'freelancer';
     
     // Support all plan types
