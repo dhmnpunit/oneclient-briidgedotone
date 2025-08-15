@@ -25,8 +25,6 @@ export const GET = CustomerPortal({
       throw new Error('User email not found');
     }
 
-    console.log('Looking for user email:', userEmail);
-
     // Find the Polar customer that matches this user's email
     const customers = await polar.customers.list({
       organizationId: process.env.POLAR_ORGANIZATION_ID!,
@@ -35,8 +33,6 @@ export const GET = CustomerPortal({
     const customer = customers.result?.items?.find(c => 
       c.email.toLowerCase() === userEmail.toLowerCase()
     );
-
-    console.log('Matched customer:', customer ? customer.id : 'NOT FOUND');
 
     if (!customer) {
       throw new Error(`Customer not found in Polar for email: ${userEmail}`);

@@ -15,18 +15,43 @@ import { Input } from "@/components/ui/input";
 import { StatusBadge } from "./StatusBadge";
 import { TeamAvatars } from "./TeamAvatars";
 
+interface Project {
+  _id: string;
+  title: string;
+  description?: string;
+  clientId: string;
+  ownerId: string;
+  agencyId?: string;
+  status: "planned" | "in_progress" | "on_hold" | "completed" | "cancelled";
+  priority?: "low" | "medium" | "high" | "urgent";
+  startDate?: number;
+  dueDate?: number;
+  budget?: number;
+  progress: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+interface AgencyMember {
+  _id: string;
+  clerkId: string;
+  email: string;
+  name?: string;
+  businessRole: string;
+}
+
 interface ProjectDetailPanelProps {
   isOpen: boolean;
   onClose: () => void;
-  selectedProject: any;
+  selectedProject: Project | null;
   isEditMode: boolean;
-  editProject: any;
-  setEditProject: (project: any) => void;
-  onEditProject: (project: any) => void;
+  editProject: Project | null;
+  setEditProject: (project: Project | null) => void;
+  onEditProject: (project: Project) => void;
   onSaveEdit: () => void;
   onCancelEdit: () => void;
   onDeleteProject: () => void;
-  agencyMembers: any[];
+  agencyMembers: AgencyMember[];
   onAssignTeamMember: (userId: string, role?: string) => Promise<boolean>;
   onRemoveTeamMember: (assignmentId: string) => Promise<boolean>;
   getClientName: (clientId: string) => string;

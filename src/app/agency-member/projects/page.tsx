@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { 
   Download, 
   Filter, 
-  Plus, 
   MoreHorizontal as MoreHorizontalIcon,
   X,
   Calendar,
@@ -143,13 +142,20 @@ const ClientName = ({ clientId }: { clientId: string }) => {
 };
 
 // Project row component to handle individual client data fetching
+interface User {
+  _id: string;
+  clerkId: string;
+  email: string;
+  name?: string;
+}
+
 const ProjectRow = ({ 
   project, 
   currentUser, 
   onOpenProjectDetail 
 }: { 
   project: Project; 
-  currentUser: any;
+  currentUser: User;
   onOpenProjectDetail: (project: Project) => void;
 }) => {
   // Get client info from users table

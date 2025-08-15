@@ -4,11 +4,24 @@ import { useQuery } from "convex/react";
 import { useUser } from "@clerk/nextjs";
 import { api } from "../../convex/_generated/api";
 
+interface Subscription {
+  _id: string;
+  ownerId: string;
+  customerId: string;
+  subscriptionId: string;
+  planType: 'freelancer' | 'team_small' | 'team_large';
+  status: 'active' | 'canceled' | 'past_due' | 'unpaid';
+  currentPeriodStart: number;
+  currentPeriodEnd: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface SubscriptionStatus {
   hasSubscription: boolean;
   isActive: boolean;
   planType: 'freelancer' | 'team_small' | 'team_large' | null;
-  subscription: any;
+  subscription: Subscription | null;
   requiresSubscription: boolean;
   loading: boolean;
 }
