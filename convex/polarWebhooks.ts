@@ -1,6 +1,47 @@
 import { v } from "convex/values";
 import { mutation, QueryCtx, MutationCtx } from "./_generated/server";
 
+// Helper function to determine plan type from Polar webhook data
+function determinePlanTypeFromPriceData(data: any): 'freelancer' | 'agency' | 'team_small' | 'team_large' {
+  // Price IDs for different plans (these should match your environment variables)
+  const priceIdMappings: Record<string, 'freelancer' | 'agency' | 'team_small' | 'team_large'> = {
+    // Freelancer plans
+    '9f810ea5-30e6-4f96-9737-f1b2bcea59cd': 'freelancer', // monthly
+    '15a23a55-8249-4f48-8b24-821b56328a90': 'freelancer', // yearly
+    
+    // Team Small plans
+    '014f1b14-954a-4578-9c7d-7866f6e1d0f4': 'team_small', // monthly
+    '79bf3df6-4f90-48a7-9a1d-66851934b661': 'team_small', // yearly
+    
+    // Team Large plans
+    '55e39ced-9899-4bbb-ae4b-133378b77935': 'team_large', // monthly
+    '8986b4bc-1b8a-4df7-9dbd-491603919b0b': 'team_large', // yearly
+  };
+
+  // Try to find price ID in various possible locations in the webhook data
+  let priceId = null;
+  
+  // Check if price data exists
+  if (data.price?.id) {
+    priceId = data.price.id;
+  } else if (data.items && data.items.length > 0 && data.items[0].price?.id) {
+    priceId = data.items[0].price.id;
+  } else if (data.product?.prices && data.product.prices.length > 0) {
+    priceId = data.product.prices[0].id;
+  }
+
+  console.log('Detected price ID:', priceId);
+  
+  if (priceId && typeof priceId === 'string' && priceIdMappings[priceId]) {
+    const planType = priceIdMappings[priceId];
+    console.log('Mapped plan type:', planType);
+    return planType;
+  }
+
+  console.log('No price ID mapping found, defaulting to freelancer');
+  return 'freelancer'; // fallback
+}
+
 // Process Polar webhook events
 export const processWebhookEvent = mutation({
   args: {
@@ -36,6 +77,9 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
   console.log('Handling subscription created:', data);
   console.log('Metadata:', data.metadata);
   console.log('Owner ID:', data.metadata?.owner_id);
+  console.log('Product data:', data.product);
+  console.log('Price data:', data.price);
+  console.log('Items:', data.items);
   
   try {
     // Since metadata was removed, we need to get the user ID from the customer data
@@ -60,10 +104,11 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
       }
     }
     
-    const planType = data.metadata?.plan_type || 'freelancer';
+    // Since metadata was removed, determine plan type from price ID
+    const planType = determinePlanTypeFromPriceData(data);
     
     // Support all plan types
-    const validPlanTypes = ['freelancer', 'team_small', 'team_large'];
+    const validPlanTypes = ['freelancer', 'agency', 'team_small', 'team_large'];
     if (!validPlanTypes.includes(planType)) {
       console.log(`Ignoring unsupported subscription: ${planType}`);
       return { status: 'ignored', reason: 'Unsupported plan type' };
