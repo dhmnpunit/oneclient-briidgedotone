@@ -329,6 +329,23 @@ export default function SettingsPage() {
     setPaymentMethods(paymentMethods.filter(method => method.id !== id));
   };
 
+  // Handle customer portal redirect
+  const handleCustomerPortal = async () => {
+    try {
+      const response = await fetch('/api/customer-portal');
+      const data = await response.json();
+      
+      if (data.url) {
+        window.open(data.url, '_blank');
+      } else {
+        alert('Unable to open customer portal. Please try again.');
+      }
+    } catch (error) {
+      console.error('Failed to open customer portal:', error);
+      alert('Unable to open customer portal. Please try again.');
+    }
+  };
+
   const handleProfileChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setProfile({ ...profile, [name]: value });
@@ -839,10 +856,20 @@ export default function SettingsPage() {
                         <span className="text-base font-normal">/month</span>
                       </div>
                       <div className="flex gap-2">
-                        <Button variant="secondary" size="sm" className="text-blue-600">
+                        <Button 
+                          variant="secondary" 
+                          size="sm" 
+                          className="text-blue-600"
+                          onClick={handleCustomerPortal}
+                        >
                           Change Plan
                         </Button>
-                        <Button variant="outline" size="sm" className="bg-transparent border-white text-white hover:bg-white hover:text-blue-600">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="bg-transparent border-white text-white hover:bg-white hover:text-blue-600"
+                          onClick={handleCustomerPortal}
+                        >
                           Cancel
                         </Button>
                       </div>
