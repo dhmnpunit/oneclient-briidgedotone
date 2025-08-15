@@ -397,6 +397,27 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_message_user", ["messageId", "userId"]),
 
+  // Member Invitation Tables
+  memberInvitations: defineTable({
+    email: v.string(),
+    agencyId: v.string(), // Clerk organization ID
+    invitedBy: v.string(), // Agency owner's Clerk user ID
+    token: v.string(), // Unique invitation token
+    status: v.union(
+      v.literal("pending"),
+      v.literal("accepted"), 
+      v.literal("expired"),
+      v.literal("cancelled")
+    ),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+    acceptedAt: v.optional(v.number()),
+  })
+    .index("by_email", ["email"])
+    .index("by_token", ["token"])
+    .index("by_agency", ["agencyId"])
+    .index("by_status", ["status"]),
+
   // Polar Billing Tables
   polarSubscriptions: defineTable({
     polarSubscriptionId: v.string(),
