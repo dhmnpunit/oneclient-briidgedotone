@@ -11,8 +11,19 @@ interface BillingPreviewProps {
 export function BillingPreview({ type, memberName }: BillingPreviewProps) {
   const billing = useQuery(api.agencyBilling.getCurrentAgencyBilling);
 
-  if (!billing) {
-    return null; // Not an agency or loading
+  if (billing === undefined) {
+    return (
+      <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-4">
+        <div className="flex items-center justify-center">
+          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+          <span className="ml-2 text-sm text-gray-600">Loading billing preview...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (billing === null) {
+    return null; // Not an agency, don't show preview
   }
 
   const currentAmount = billing.monthlyAmount;

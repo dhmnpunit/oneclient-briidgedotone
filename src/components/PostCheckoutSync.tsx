@@ -1,16 +1,15 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, Suspense } from 'react';
 import { useUser } from '@clerk/nextjs';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { useSearchParams } from 'next/navigation';
 
-export function PostCheckoutSync() {
+function PostCheckoutSyncContent() {
   const { user } = useUser();
   const searchParams = useSearchParams();
   const convexUser = useQuery(api.users.getCurrentUser);
-  const syncUserFromClerk = useMutation(api.users.syncUserFromClerk);
   
   const isPostCheckout = searchParams.get('checkout') === 'success';
   const isSetupComplete = searchParams.get('setup') === 'complete';
@@ -34,4 +33,12 @@ export function PostCheckoutSync() {
   }, [user, convexUser, isPostCheckout, isSetupComplete]);
 
   return null; // This is a utility component with no UI
+}
+
+export function PostCheckoutSync() {
+  return (
+    <Suspense fallback={null}>
+      <PostCheckoutSyncContent />
+    </Suspense>
+  );
 }

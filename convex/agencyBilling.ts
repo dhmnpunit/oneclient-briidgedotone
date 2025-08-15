@@ -43,7 +43,10 @@ export const getCurrentAgencyBilling = query({
   args: {},
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) return null;
+    if (!identity) {
+      console.log('No identity found for agency billing query');
+      return null;
+    }
 
     // Get current user
     const user = await ctx.db
@@ -51,7 +54,12 @@ export const getCurrentAgencyBilling = query({
       .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
       .first();
 
-    if (!user?.agencyId) return null;
+    console.log('Current user for billing:', user?.clerkId, 'Role:', user?.businessRole, 'AgencyId:', user?.agencyId);
+
+    if (!user?.agencyId) {
+      console.log('User has no agencyId, returning null for billing');
+      return null;
+    }
 
     // Count all active members in this agency (duplicated logic to avoid circular import)
     const members = await ctx.db
@@ -67,10 +75,23 @@ export const getCurrentAgencyBilling = query({
       .filter((q) => q.eq(q.field("businessRole"), "agency_owner"))
       .first();
 
+    console.log('Agency billing calculation:', {
+      agencyId: user.agencyId,
+      membersFound: members.length,
+      ownerFound: !!owner,
+      ownerRole: owner?.businessRole
+    });
+
     // Calculate billing
     const memberCount = members.length;
     const totalCount = memberCount + (owner ? 1 : 0); // Owner + members
     const monthlyAmount = totalCount * 29; // $29 per person per month
+
+    console.log('Final billing amounts:', {
+      memberCount,
+      totalCount,
+      monthlyAmount
+    });
 
     return {
       agencyId: user.agencyId,

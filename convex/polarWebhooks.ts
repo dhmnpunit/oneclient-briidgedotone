@@ -45,7 +45,7 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
       polarSubscriptionId: data.id,
       polarCustomerId: data.customer_id,
       ownerId: ownerId,
-      organizationId: data.metadata?.organization_id,
+      organizationId: data.metadata?.organization_id, // Will be null for agencies initially
       planType: planType,
       status: data.status,
       currentPeriodStart: new Date(data.current_period_start).getTime(),
@@ -55,6 +55,8 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
       createdAt: Date.now(),
       updatedAt: Date.now(),
     });
+
+    // Note: Direct organization linking will be handled when agency is created
 
     // Assign role to user in Convex
     if (ownerId !== 'unknown') {
@@ -166,3 +168,5 @@ async function handleCustomerCreated(ctx: MutationCtx, data: any) {
   // For now, just acknowledge - we might sync customer data later
   return { status: 'processed', action: 'customer_created' };
 }
+
+
