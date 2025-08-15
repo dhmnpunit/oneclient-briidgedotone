@@ -173,36 +173,65 @@ export default function SettingsPage() {
   
   // Initialize form data when user data loads
   useEffect(() => {
-    if (userProfile && !isLoading) {
-      setProfile({
-        name: userProfile.name,
-        email: userProfile.email,
-        role: userProfile.businessRole === 'agency_owner' ? 'Agency Owner' : 'User',
-        avatarSrc: userProfile.avatar
+    if (userProfile && !isLoading && userProfile.name) {
+      setProfile(prev => {
+        const newProfile = {
+          name: userProfile.name,
+          email: userProfile.email,
+          role: userProfile.businessRole === 'agency_owner' ? 'Agency Owner' : 'User',
+          avatarSrc: userProfile.avatar
+        };
+        // Only update if values have actually changed
+        if (prev.name !== newProfile.name || prev.email !== newProfile.email || 
+            prev.role !== newProfile.role || prev.avatarSrc !== newProfile.avatarSrc) {
+          return newProfile;
+        }
+        return prev;
       });
     }
-  }, [userProfile, isLoading]);
+  }, [userProfile?.name, userProfile?.email, userProfile?.businessRole, userProfile?.avatar, isLoading]);
   
   // Initialize agency name when agency data loads
   useEffect(() => {
-    if (agency) {
-      setAgencyName(agency.name || '');
+    if (agency?.name) {
+      setAgencyName(prev => {
+        if (prev !== agency.name) {
+          return agency.name || '';
+        }
+        return prev;
+      });
     }
-  }, [agency]);
+  }, [agency?.name]);
   
   useEffect(() => {
     if (notificationSettings && !isLoading) {
-      setNotifications({
-        emailNotifications: notificationSettings.emailNotifications,
-        projectUpdates: notificationSettings.projectUpdates,
-        teamMessages: notificationSettings.teamMessages,
-        clientMessages: notificationSettings.clientMessages,
-        invoiceNotifications: notificationSettings.invoiceNotifications,
-        taskUpdates: notificationSettings.taskUpdates,
-        marketingEmails: notificationSettings.marketingEmails
+      setNotifications(prev => {
+        const newNotifications = {
+          emailNotifications: notificationSettings.emailNotifications,
+          projectUpdates: notificationSettings.projectUpdates,
+          teamMessages: notificationSettings.teamMessages,
+          clientMessages: notificationSettings.clientMessages,
+          invoiceNotifications: notificationSettings.invoiceNotifications,
+          taskUpdates: notificationSettings.taskUpdates,
+          marketingEmails: notificationSettings.marketingEmails
+        };
+        // Only update if values have changed
+        const hasChanged = Object.keys(newNotifications).some(key => 
+          prev[key as keyof typeof prev] !== newNotifications[key as keyof typeof newNotifications]
+        );
+        return hasChanged ? newNotifications : prev;
       });
     }
-  }, [notificationSettings, isLoading]);
+  }, [
+    notificationSettings?.emailNotifications,
+    notificationSettings?.projectUpdates,
+    notificationSettings?.teamMessages,
+    notificationSettings?.clientMessages,
+    notificationSettings?.invoiceNotifications,
+    notificationSettings?.taskUpdates,
+    notificationSettings?.marketingEmails,
+    isLoading
+  ]);
   
   const [securitySettings, setSecuritySettings] = useState({
     twoFactorAuth: false,
@@ -212,12 +241,20 @@ export default function SettingsPage() {
   // Update security settings when user data loads
   useEffect(() => {
     if (user) {
-      setSecuritySettings({
-        twoFactorAuth: user.twoFactorEnabled || false,
-        passwordLastChanged: user.updatedAt ? new Date(user.updatedAt).toLocaleDateString() : 'N/A'
+      setSecuritySettings(prev => {
+        const newSettings = {
+          twoFactorAuth: user.twoFactorEnabled || false,
+          passwordLastChanged: user.updatedAt ? new Date(user.updatedAt).toLocaleDateString() : 'N/A'
+        };
+        // Only update if values have changed
+        if (prev.twoFactorAuth !== newSettings.twoFactorAuth || 
+            prev.passwordLastChanged !== newSettings.passwordLastChanged) {
+          return newSettings;
+        }
+        return prev;
       });
     }
-  }, [user]);
+  }, [user?.twoFactorEnabled, user?.updatedAt]);
 
   // Billing state
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(paymentMethodsData);
