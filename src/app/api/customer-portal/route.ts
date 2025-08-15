@@ -1,45 +1,32 @@
-import { NextResponse } from 'next/server';
+import { CustomerPortal } from "@polar-sh/nextjs";
 import { auth } from '@clerk/nextjs/server';
 import { polar } from '../../../lib/polar';
 
-export async function GET() {
-  try {
+export const GET = CustomerPortal({
+  accessToken: process.env.POLAR_ACCESS_TOKEN!,
+  getCustomerId: async (req) => {
+    // Get the authenticated user from Clerk
     const { userId } = await auth();
     
     if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      throw new Error('User not authenticated');
     }
 
-    // Get customer ID from Polar - we need to find the customer by metadata or external_id
-    // Since we store the OneClient user ID as external_id when creating customers
+    // Find the Polar customer that matches this user
     const customers = await polar.customers.list({
       organizationId: process.env.POLAR_ORGANIZATION_ID!,
     });
 
-    // Find the customer that matches this user
     const customer = customers.result?.items?.find(c => 
       c.externalId === userId || 
       (c.metadata && c.metadata.owner_id === userId)
     );
 
     if (!customer) {
-      return NextResponse.json({ error: 'Customer not found' }, { status: 404 });
+      throw new Error('Customer not found in Polar');
     }
 
-    // Create customer portal session
-    const session = await polar.customerSessions.create({
-      customerId: customer.id,
-    });
-
-    return NextResponse.json({ 
-      url: session.customerPortalUrl 
-    });
-
-  } catch (error) {
-    console.error('Customer portal error:', error);
-    return NextResponse.json(
-      { error: 'Failed to create customer portal session' },
-      { status: 500 }
-    );
-  }
-}
+    return customer.id;
+  },
+  server: 'sandbox' // Use sandbox since we're in development
+});

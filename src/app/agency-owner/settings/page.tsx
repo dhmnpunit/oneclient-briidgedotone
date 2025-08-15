@@ -367,20 +367,9 @@ export default function SettingsPage() {
   };
 
   // Handle customer portal redirect
-  const handleCustomerPortal = async () => {
-    try {
-      const response = await fetch('/api/customer-portal');
-      const data = await response.json();
-      
-      if (data.url) {
-        window.open(data.url, '_blank');
-      } else {
-        alert('Unable to open customer portal. Please try again.');
-      }
-    } catch (error) {
-      console.error('Failed to open customer portal:', error);
-      alert('Unable to open customer portal. Please try again.');
-    }
+  const handleCustomerPortal = () => {
+    // Using Polar's NextJS utility, this will automatically redirect to authenticated portal
+    window.open('/api/customer-portal', '_blank');
   };
 
   const handleProfileChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -899,16 +888,17 @@ export default function SettingsPage() {
                           className="text-blue-600"
                           onClick={handleCustomerPortal}
                         >
-                          Change Plan
+                          Manage Subscription
                         </Button>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="bg-transparent border-white text-white hover:bg-white hover:text-blue-600"
-                          onClick={handleCustomerPortal}
-                        >
-                          Cancel
-                        </Button>
+                        <a href="/subscribe">
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="bg-transparent border-white text-white hover:bg-white hover:text-blue-600"
+                          >
+                            Change Plan
+                          </Button>
+                        </a>
                       </div>
                     </div>
                   </CardContent>
@@ -991,152 +981,34 @@ export default function SettingsPage() {
                 </Card>
               )}
 
-              {/* Payment Methods and Transaction History */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-                <div>
-                  <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-xl font-semibold">Payment Methods</h2>
-                    <Button 
-                      onClick={() => setShowAddPaymentMethod(!showAddPaymentMethod)}
-                      variant="outline" 
-                      size="sm"
-                      className="flex items-center gap-1.5"
-                    >
-                      <Plus className="h-4 w-4" /> Add Method
-                    </Button>
+              {/* Billing Management */}
+              <Card className="mt-6">
+                <CardHeader>
+                  <CardTitle>Billing Management</CardTitle>
+                  <CardDescription>
+                    Access Polar's secure customer portal to manage all billing operations.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-sm text-muted-foreground mb-4">
+                    <strong>What you can do in the billing portal:</strong>
+                    <ul className="list-disc list-inside mt-2 space-y-1">
+                      <li>Update payment methods and billing information</li>
+                      <li>View complete billing history and invoices</li>
+                      <li>Download receipts and tax documents</li>
+                      <li>Cancel or modify your subscription</li>
+                    </ul>
+                    <p className="mt-3 text-green-600"><strong>✓ Secure:</strong> You'll be automatically authenticated into your billing account.</p>
                   </div>
-                  
-                  {/* Add Payment Method Form */}
-                  {showAddPaymentMethod && (
-                    <Card className="mb-4">
-                      <CardHeader>
-                        <CardTitle>Add Payment Method</CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="grid grid-cols-1 gap-4">
-                          <div className="grid gap-2">
-                            <Label htmlFor="cardNumber">Card Number</Label>
-                            <Input 
-                              id="cardNumber" 
-                              placeholder="1234 5678 9012 3456" 
-                              value={newCard.cardNumber}
-                              onChange={e => setNewCard({...newCard, cardNumber: e.target.value})}
-                            />
-                          </div>
-                          <div className="grid gap-2">
-                            <Label htmlFor="cardholderName">Cardholder Name</Label>
-                            <Input 
-                              id="cardholderName" 
-                              placeholder="John Smith" 
-                              value={newCard.cardholderName}
-                              onChange={e => setNewCard({...newCard, cardholderName: e.target.value})}
-                            />
-                          </div>
-                          <div className="grid grid-cols-2 gap-4">
-                            <div className="grid gap-2">
-                              <Label htmlFor="expiryDate">Expiry Date</Label>
-                              <Input 
-                                id="expiryDate" 
-                                placeholder="MM/YY" 
-                                value={newCard.expiryDate}
-                                onChange={e => setNewCard({...newCard, expiryDate: e.target.value})}
-                              />
-                            </div>
-                            <div className="grid gap-2">
-                              <Label htmlFor="cvc">CVC</Label>
-                              <Input 
-                                id="cvc" 
-                                placeholder="123" 
-                                value={newCard.cvc}
-                                onChange={e => setNewCard({...newCard, cvc: e.target.value})}
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                      <CardFooter className="flex justify-between">
-                        <Button variant="ghost" onClick={() => setShowAddPaymentMethod(false)}>Cancel</Button>
-                        <Button>Add Card</Button>
-                      </CardFooter>
-                    </Card>
-                  )}
-                  
-                  {/* Existing Payment Methods */}
-                  {paymentMethods.map((method) => (
-                    <Card key={method.id} className="mb-4">
-                      <CardContent className="p-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="text-2xl">{getCardBrandIcon(method.type)}</div>
-                            <div>
-                              <div className="font-medium">
-                                {method.type.charAt(0).toUpperCase() + method.type.slice(1)} ending in {method.last4}
-                              </div>
-                              <div className="text-sm text-muted-foreground">
-                                Expires {formatCardExpiry(method.expMonth, method.expYear)}
-                              </div>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {method.isDefault ? (
-                              <Badge>Default</Badge>
-                            ) : (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setDefaultPaymentMethod(method.id)}
-                              >
-                                Set Default
-                              </Button>
-                            )}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => removePaymentMethod(method.id)}
-                            >
-                              Remove
-                            </Button>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-
-                {/* Transaction History */}
-                <div>
-                  <h2 className="text-xl font-semibold mb-4">Billing History</h2>
-                  <Card>
-                    <CardContent className="p-0">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Description</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {transactions.map((transaction) => (
-                            <TableRow key={transaction.id}>
-                              <TableCell>{formatDate(transaction.date)}</TableCell>
-                              <TableCell>{transaction.description}</TableCell>
-                              <TableCell>{getStatusBadge(transaction.status)}</TableCell>
-                              <TableCell className="text-right">{formatCurrency(transaction.amount)}</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </CardContent>
-                    <CardFooter className="border-t px-6 py-3">
-                      <Button variant="outline" className="ml-auto flex items-center gap-1.5">
-                        <Download className="h-4 w-4" /> Download Invoices
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                </div>
-              </div>
+                  <Button 
+                    onClick={handleCustomerPortal}
+                    className="flex items-center gap-2"
+                  >
+                    <CreditCard className="h-4 w-4" />
+                    Open Billing Portal
+                  </Button>
+                </CardContent>
+              </Card>
             </>
           )}
         </div>
