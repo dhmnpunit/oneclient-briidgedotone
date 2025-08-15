@@ -1,9 +1,31 @@
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { ConvexHttpClient } from 'convex/browser';
-import { api } from '../../../../../convex/_generated/api';
 
-const convex = new ConvexHttpClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
+// Helper function to call Convex mutations via HTTP
+async function callConvexMutation(functionName: string, args: any) {
+  const url = `https://necessary-bat-506.convex.cloud/api/mutation`;
+  
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      path: functionName,
+      args: args,
+      format: 'json',
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error(`Convex mutation failed: ${response.status} ${errorText}`);
+    throw new Error(`Convex mutation failed: ${response.status} ${errorText}`);
+  }
+
+  const result = await response.json();
+  return result;
+}
 
 export async function POST(req: Request) {
   try {
@@ -49,9 +71,9 @@ export async function POST(req: Request) {
       timestamp: new Date().toISOString()
     });
 
-    // Process the event using Convex
+    // Process the event using Convex via HTTP
     try {
-      const result = await convex.mutation(api.polarWebhooks.processWebhookEvent, {
+      const result = await callConvexMutation('polarWebhooks:processWebhookEvent', {
         eventType: event.type || event.eventType || 'unknown',
         eventId: event.id || event.eventId || `webhook_${Date.now()}`,
         eventData: event.data || event,
