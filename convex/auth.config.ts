@@ -1,7 +1,7 @@
 export default {
   providers: [
     {
-      domain: "https://neat-hamster-66.clerk.accounts.dev",
+      domain: "https://clerk.oneclient.live",
       applicationID: "convex",
     },
   ]
