@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { X, Send } from "lucide-react";
 import Image from 'next/image';
 import { useInvitations } from '@/hooks/useInvitations';
+import { BillingPreview } from '@/components/BillingPreview';
 // import { InvitationFormData } from '@/hooks/useInvitations'; // Commented out as unused
 
 interface InvitationFormProps {
@@ -84,6 +85,9 @@ export function InvitationForm({ isOpen, onClose, onSuccess }: InvitationFormPro
             </div>
             <p className="text-xs text-gray-500">Team member will be invited via email</p>
           </div>
+
+          {/* Billing Preview */}
+          <BillingPreview type="add" memberName={invitationForm.name || 'this member'} />
 
           {/* Invitation Information */}
           <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">

@@ -11,6 +11,8 @@ import { api } from "../../../../convex/_generated/api";
 import { InvitationForm, PendingInvitations } from '@/components/invitations';
 import { useUser } from "@clerk/nextjs";
 import { AgencyBillingInfo } from '@/components/AgencyBillingInfo';
+import { BillingPreview } from '@/components/BillingPreview';
+import { RemoveMemberModal } from '@/components/RemoveMemberModal';
 
 // Define the team member type to match Convex data structure
 interface TeamMember {
@@ -56,6 +58,8 @@ export default function TeamPage() {
   const [showInvitationForm, setShowInvitationForm] = useState(false);
   const [showProfileDetailSlider, setShowProfileDetailSlider] = useState(false);
   const [selectedTeamMember, setSelectedTeamMember] = useState<TeamMember | null>(null);
+  const [showRemoveModal, setShowRemoveModal] = useState(false);
+  const [memberToRemove, setMemberToRemove] = useState<TeamMember | null>(null);
 
   // Generate Dicebear avatar URL - Commented out as unused
   // const getAvatarUrl = (seed: string) => {
@@ -83,6 +87,27 @@ export default function TeamPage() {
   // Add a function to close the profile details slider
   const handleCloseProfileSlider = () => {
     setShowProfileDetailSlider(false);
+  };
+
+  // Handle remove member
+  const handleRemoveMember = (member: TeamMember) => {
+    setMemberToRemove(member);
+    setShowRemoveModal(true);
+    setShowActionMenu(null);
+  };
+
+  const confirmRemoveMember = () => {
+    if (memberToRemove) {
+      // TODO: Implement actual member removal via Convex mutation
+      alert(`Member ${memberToRemove.name} removal functionality will be implemented soon`);
+      setShowRemoveModal(false);
+      setMemberToRemove(null);
+    }
+  };
+
+  const cancelRemoveMember = () => {
+    setShowRemoveModal(false);
+    setMemberToRemove(null);
   };
 
   // Show loading state while data is being fetched
@@ -205,13 +230,7 @@ export default function TeamPage() {
                           </button>
                           <button 
                             className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                            onClick={() => {
-                              if (confirm(`Are you sure you want to remove ${member.name || 'this member'}?`)) {
-                                // TODO: Implement actual member removal via Convex mutation
-                                alert("Member removal functionality will be implemented soon");
-                              }
-                              setShowActionMenu(null);
-                            }}
+                            onClick={() => handleRemoveMember(member)}
                           >
                             Delete
                           </button>
@@ -278,6 +297,14 @@ export default function TeamPage() {
       <InvitationForm 
         isOpen={showInvitationForm}
         onClose={() => setShowInvitationForm(false)}
+      />
+
+      {/* Remove Member Modal */}
+      <RemoveMemberModal
+        isOpen={showRemoveModal}
+        memberName={memberToRemove?.name || 'this member'}
+        onConfirm={confirmRemoveMember}
+        onCancel={cancelRemoveMember}
       />
       
       {/* Team Member Profile Details Slider */}
