@@ -8,6 +8,7 @@ import { X, Send } from "lucide-react";
 import Image from 'next/image';
 import { useInvitations } from '@/hooks/useInvitations';
 import { BillingPreview } from '@/components/BillingPreview';
+import { useUsageLimits } from '@/hooks/useUsageLimits';
 // import { InvitationFormData } from '@/hooks/useInvitations'; // Commented out as unused
 
 interface InvitationFormProps {
@@ -25,6 +26,7 @@ export function InvitationForm({ isOpen, onClose, onSuccess }: InvitationFormPro
     sendInvitation,
     resetInvitationForm,
   } = useInvitations();
+  const { usage, canAddTeamMembers } = useUsageLimits();
 
   // Generate Dicebear avatar URL
   const getAvatarUrl = (seed: string) => {
@@ -33,6 +35,12 @@ export function InvitationForm({ isOpen, onClose, onSuccess }: InvitationFormPro
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Check team member limit
+    if (!canAddTeamMembers) {
+      alert(`You've reached your team member limit (${usage?.teamMemberLimit || 0} members). Please upgrade your plan to invite more team members.`);
+      return;
+    }
     
     const result = await sendInvitation();
     
@@ -57,11 +65,21 @@ export function InvitationForm({ isOpen, onClose, onSuccess }: InvitationFormPro
       }`}
     >
       <div className="p-6 h-full flex flex-col">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-bold">Invite Team Member</h2>
-          <button onClick={handleClose} className="text-gray-500 hover:text-gray-700">
-            <X className="h-6 w-6" />
-          </button>
+        <div className="mb-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-bold">Invite Team Member</h2>
+            <button onClick={handleClose} className="text-gray-500 hover:text-gray-700">
+              <X className="h-6 w-6" />
+            </button>
+          </div>
+          {usage && (
+            <div className="mt-2 text-sm text-gray-600">
+              {usage.teamMemberCount} of {usage.teamMemberLimit} team members
+              {!canAddTeamMembers && (
+                <span className="ml-2 text-red-600 font-medium">• Limit reached</span>
+              )}
+            </div>
+          )}
         </div>
         
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
@@ -155,10 +173,15 @@ export function InvitationForm({ isOpen, onClose, onSuccess }: InvitationFormPro
           <div className="mt-6 space-y-3">
             <Button 
               type="submit" 
-              disabled={isInviting}
+              disabled={isInviting || !canAddTeamMembers}
               className="w-full bg-black hover:bg-gray-800 text-white h-10 disabled:opacity-50"
             >
-              {isInviting ? (
+              {!canAddTeamMembers ? (
+                <>
+                  <X className="h-4 w-4 mr-2" />
+                  Team Member Limit Reached
+                </>
+              ) : isInviting ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
                   Sending Invitation...
