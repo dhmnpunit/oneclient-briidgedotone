@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { X, CheckIcon } from "lucide-react";
+import { useUsageLimits } from "@/hooks/useUsageLimits";
 
 interface ClientInvitationFormProps {
   isOpen: boolean;
@@ -32,6 +33,7 @@ export default function ClientInvitationForm({
   });
   const [isInviting, setIsInviting] = useState(false);
   const [errors, setErrors] = useState<Partial<InviteForm>>({});
+  const { usage, canAddClients, loading } = useUsageLimits();
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -68,6 +70,12 @@ export default function ClientInvitationForm({
 
   const handleSendInvitation = async () => {
     if (!validateForm()) {
+      return;
+    }
+
+    // Check client limit
+    if (!canAddClients) {
+      alert(`You've reached your client limit (${usage?.clientLimit || 0} clients). Please upgrade your plan to invite more clients.`);
       return;
     }
 
@@ -135,11 +143,21 @@ export default function ClientInvitationForm({
         }`}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50 flex justify-between items-center">
-          <h3 className="text-lg font-semibold text-gray-900">Invite Client</h3>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleClose} disabled={isInviting} title="Close Panel">
-            <X className="h-5 w-5 text-gray-500" />
-          </Button>
+        <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold text-gray-900">Invite Client</h3>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleClose} disabled={isInviting} title="Close Panel">
+              <X className="h-5 w-5 text-gray-500" />
+            </Button>
+          </div>
+          {usage && (
+            <div className="mt-2 text-sm text-gray-600">
+              {usage.clientCount} of {usage.clientLimit} clients used
+              {!canAddClients && (
+                <span className="ml-2 text-red-600 font-medium">• Limit reached</span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Body (Form) */}
@@ -227,10 +245,10 @@ export default function ClientInvitationForm({
           </Button>
           <Button
             onClick={handleSendInvitation}
-            disabled={!inviteForm.name.trim() || !inviteForm.email.trim() || isInviting}
+            disabled={!inviteForm.name.trim() || !inviteForm.email.trim() || isInviting || !canAddClients}
           >
             <CheckIcon className="h-4 w-4 mr-2"/>
-            {isInviting ? 'Sending...' : 'Send Invitation'}
+            {!canAddClients ? 'Client Limit Reached' : isInviting ? 'Sending...' : 'Send Invitation'}
           </Button>
         </div>
       </div>
