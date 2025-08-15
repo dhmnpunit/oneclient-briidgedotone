@@ -73,6 +73,8 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
     const userRole = planType === 'freelancer' ? 'freelancer' : 'agency_owner';
 
     // Create subscription record in our database
+    console.log('Polar status:', data.status);
+    
     const subscriptionId = await ctx.db.insert("polarSubscriptions", {
       polarSubscriptionId: data.id,
       polarCustomerId: data.customer_id,

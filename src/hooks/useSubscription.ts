@@ -54,9 +54,13 @@ export function useSubscription(): SubscriptionStatus {
   const userBusinessRole = convexUser?.businessRole;
   const requiresSubscription = userBusinessRole === 'freelancer' || userBusinessRole === 'agency_owner';
   
-  // Check subscription status
+  // Check subscription status - be flexible with Polar status values
   const hasSubscription = !!subscription;
-  const isActive = subscription?.status === 'active';
+  const isActive = subscription ? (
+    subscription.status === 'active' || 
+    subscription.status === 'trialing' || 
+    subscription.status === 'completed'
+  ) : false;
   const planType = subscription?.planType || null;
 
   return {
