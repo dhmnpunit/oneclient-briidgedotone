@@ -27,6 +27,7 @@ import { useSettings } from '@/hooks/useSettings';
 import { useUser, useSessionList, useClerk } from '@clerk/nextjs';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
+import { POLAR_PLANS } from '@/lib/polar-config';
 import { 
   Table, 
   TableBody, 
@@ -137,6 +138,12 @@ export default function SettingsPage() {
   // Get agency data
   const agency = useQuery(api.agencies.getCurrentUserAgency);
   const updateAgencyMutation = useMutation(api.agencies.updateAgencyName);
+  
+  // Get real subscription data
+  const subscription = useQuery(
+    api.subscriptions.getSubscriptionDetails,
+    user?.id ? { ownerId: user.id } : "skip"
+  );
   
   // Local state for form editing
   const [profile, setProfile] = useState({
@@ -805,27 +812,59 @@ export default function SettingsPage() {
           {activeTab === 'billing' && (
             <>
               {/* Current Subscription */}
-              <Card className="bg-gradient-to-r from-blue-500 to-blue-600 text-white">
-                <CardHeader>
-                  <CardTitle>Business Plan</CardTitle>
-                  <CardDescription className="text-blue-100">
-                    Your subscription will renew on Nov 1, 2023
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div className="text-3xl font-bold">$49.99<span className="text-base font-normal">/month</span></div>
-                    <div className="flex gap-2">
-                      <Button variant="secondary" size="sm" className="text-blue-600">
-                        Change Plan
-                      </Button>
-                      <Button variant="outline" size="sm" className="bg-transparent border-white text-white hover:bg-white hover:text-blue-600">
-                        Cancel
-                      </Button>
+              {subscription ? (
+                <Card className="bg-gradient-to-r from-blue-500 to-blue-600 text-white">
+                  <CardHeader>
+                    <CardTitle>
+                      {subscription.planType === 'team_small' ? POLAR_PLANS.team_small.name :
+                       subscription.planType === 'team_large' ? POLAR_PLANS.team_large.name :
+                       POLAR_PLANS.freelancer.name}
+                    </CardTitle>
+                    <CardDescription className="text-blue-100">
+                      {subscription.daysUntilRenewal 
+                        ? `Your subscription will renew in ${subscription.daysUntilRenewal} days`
+                        : 'Subscription active'}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                      <div className="text-3xl font-bold">
+                        ${subscription.planType === 'team_small' ? POLAR_PLANS.team_small.monthlyPrice :
+                          subscription.planType === 'team_large' ? POLAR_PLANS.team_large.monthlyPrice :
+                          POLAR_PLANS.freelancer.monthlyPrice}
+                        <span className="text-base font-normal">/month</span>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button variant="secondary" size="sm" className="text-blue-600">
+                          Change Plan
+                        </Button>
+                        <Button variant="outline" size="sm" className="bg-transparent border-white text-white hover:bg-white hover:text-blue-600">
+                          Cancel
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card className="bg-gradient-to-r from-gray-400 to-gray-500 text-white">
+                  <CardHeader>
+                    <CardTitle>No Active Subscription</CardTitle>
+                    <CardDescription className="text-gray-100">
+                      You don't have an active subscription
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                      <div className="text-xl">Choose a plan to get started</div>
+                      <a href="/subscribe">
+                        <Button variant="secondary" size="sm" className="text-gray-600">
+                          View Plans
+                        </Button>
+                      </a>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
 
               {/* Payment Methods and Transaction History */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
