@@ -13,9 +13,11 @@ import { Project } from "@/types/project";
 import { useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { useUser } from '@clerk/nextjs';
+import { useUsageLimits } from '@/hooks/useUsageLimits';
 
 export default function FreelancerDashboard() {
   const { user } = useUser();
+  const { usage } = useUsageLimits();
   
   // Get real data from Convex
   const projects = useQuery(
@@ -202,19 +204,32 @@ export default function FreelancerDashboard() {
 
       {/* Stats cards - Replaced with 8 new cards for Freelancer */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        {/* Card 1: Total Clients */}
+        {/* Card 1: Client Usage */}
         <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-[#707070]">Total Clients</p>
-              <p className="text-3xl font-medium text-[#333333]">{totalClients}</p>
+              <p className="text-sm text-[#707070]">Client Usage</p>
+              <p className="text-3xl font-medium text-[#333333]">
+                {usage ? `${usage.clientCount}/${usage.clientLimit}` : `${totalClients}/10`}
+              </p>
             </div>
             <div className="bg-[#F5F5F5] p-3 rounded-full">
               <UserGroupIcon className="w-6 h-6 text-[#333333]" />
             </div>
           </div>
-          {/* Optional: Add subtext if needed */}
-          {/* <div className="mt-2 flex items-center text-xs text-[#707070]">...</div> */}
+          {usage && (
+            <div className="mt-2 flex items-center text-xs">
+              {usage.canAddClients ? (
+                <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">
+                  {usage.clientLimit - usage.clientCount} slots available
+                </span>
+              ) : (
+                <span className="bg-red-50 text-red-700 px-2 py-1 rounded-full border border-red-100">
+                  Limit reached
+                </span>
+              )}
+            </div>
+          )}
         </div>
         
         {/* Card 2: Active Projects */}

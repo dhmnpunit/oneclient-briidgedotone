@@ -13,10 +13,12 @@ import { Project } from "@/types/project";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { useUser } from "@clerk/nextjs";
+import { useUsageLimits } from "@/hooks/useUsageLimits";
 
 export default function AgencyOwnerDashboard() {
   const { user, isLoaded } = useUser();
   const currentUser = useQuery(api.users.getCurrentUser);
+  const { usage } = useUsageLimits();
   
   // Only query agency members if we have an agencyId
   const agencyMembers = useQuery(
@@ -202,15 +204,27 @@ export default function AgencyOwnerDashboard() {
         <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)] rounded-md">
           <CardContent>
             <div className="flex flex-col gap-3">
-              <p className="text-xs font-bold text-[#565656] uppercase">Team Members</p>
+              <p className="text-xs font-bold text-[#565656] uppercase">Plan Usage</p>
               <div>
-                <p className="text-3xl font-bold text-[#1b1a1a]">{teamCount}</p>
-                <div className="flex items-center gap-1 text-xs mt-2">
-                  <div className="flex items-center text-blue-500">
-                    <span>Active members</span>
-                  </div>
-                  <span className="text-muted-foreground">from last month</span>
-                </div>
+                {usage ? (
+                  <>
+                    <p className="text-2xl font-bold text-[#1b1a1a]">
+                      {usage.teamMemberCount}/{usage.teamMemberLimit} Team
+                    </p>
+                    <p className="text-2xl font-bold text-[#1b1a1a]">
+                      {usage.clientCount}/{usage.clientLimit} Clients
+                    </p>
+                    <div className="flex items-center gap-1 text-xs mt-2">
+                      {usage.canAddTeamMembers && usage.canAddClients ? (
+                        <span className="text-green-600">Slots available</span>
+                      ) : (
+                        <span className="text-red-600">Limits reached</span>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-3xl font-bold text-[#1b1a1a]">{teamCount}</p>
+                )}
               </div>
             </div>
           </CardContent>
