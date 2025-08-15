@@ -24,19 +24,6 @@ export default function TestEnvPage() {
           </p>
         </div>
         
-        <div>
-          <h2 className="font-semibold">Agency Monthly Price ID:</h2>
-          <p className="text-sm font-mono bg-gray-100 p-2 rounded">
-            {POLAR_PLANS.agency.monthlyPriceId || 'undefined'}
-          </p>
-        </div>
-        
-        <div>
-          <h2 className="font-semibold">Agency Yearly Price ID:</h2>
-          <p className="text-sm font-mono bg-gray-100 p-2 rounded">
-            {POLAR_PLANS.agency.yearlyPriceId || 'undefined'}
-          </p>
-        </div>
         
         <button
           onClick={() => {

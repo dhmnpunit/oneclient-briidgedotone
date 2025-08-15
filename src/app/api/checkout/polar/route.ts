@@ -16,18 +16,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Missing priceId or planType' }, { status: 400 });
     }
 
-    // Determine user role based on plan type
-    let userRole: string;
-    switch (planType) {
-      case 'freelancer':
-        userRole = 'freelancer';
-        break;
-      case 'agency':
-        userRole = 'agency_owner';
-        break;
-      default:
-        return NextResponse.json({ error: 'Invalid plan type' }, { status: 400 });
+    // Only support freelancer plan
+    if (planType !== 'freelancer') {
+      return NextResponse.json({ error: 'Only freelancer plan is supported' }, { status: 400 });
     }
+
+    const userRole = 'freelancer';
 
     // Create checkout session with Polar
     const checkoutSession = await polar.checkouts.create({

@@ -38,14 +38,21 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
   try {
     const ownerId = data.metadata?.owner_id || 'unknown';
     const planType = data.metadata?.plan_type || 'freelancer';
-    const userRole = data.metadata?.user_role || (planType === 'agency' ? 'agency_owner' : 'freelancer');
+    
+    // Only support freelancer subscriptions
+    if (planType !== 'freelancer') {
+      console.log(`Ignoring non-freelancer subscription: ${planType}`);
+      return { status: 'ignored', reason: 'Only freelancer subscriptions supported' };
+    }
+    
+    const userRole = 'freelancer';
 
     // Create subscription record in our database
     const subscriptionId = await ctx.db.insert("polarSubscriptions", {
       polarSubscriptionId: data.id,
       polarCustomerId: data.customer_id,
       ownerId: ownerId,
-      organizationId: data.metadata?.organization_id, // Will be null for agencies initially
+      organizationId: undefined,
       planType: planType,
       status: data.status,
       currentPeriodStart: new Date(data.current_period_start).getTime(),
@@ -55,8 +62,6 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
       createdAt: Date.now(),
       updatedAt: Date.now(),
     });
-
-    // Note: Direct organization linking will be handled when agency is created
 
     // Assign role to user in Convex
     if (ownerId !== 'unknown') {
@@ -168,5 +173,6 @@ async function handleCustomerCreated(ctx: MutationCtx, data: any) {
   // For now, just acknowledge - we might sync customer data later
   return { status: 'processed', action: 'customer_created' };
 }
+
 
 

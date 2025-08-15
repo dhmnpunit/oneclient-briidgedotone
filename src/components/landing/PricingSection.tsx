@@ -277,22 +277,15 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
   const ref = useRef(null)
   const isInView = useInView(ref, { once: false, amount: 0.3 })
 
-  const handleCheckout = async (planType: 'freelancer' | 'agency', billing: 'monthly' | 'yearly') => {
+  const handleCheckout = async (planType: 'freelancer', billing: 'monthly' | 'yearly') => {
     if (!user) {
       alert('Please sign in to continue')
       return
     }
 
-    let priceId: string
-    if (planType === 'freelancer') {
-      priceId = billing === 'yearly' 
-        ? POLAR_PLANS.freelancer.yearlyPriceId 
-        : POLAR_PLANS.freelancer.monthlyPriceId
-    } else {
-      priceId = billing === 'yearly' 
-        ? POLAR_PLANS.agency.yearlyPriceId 
-        : POLAR_PLANS.agency.monthlyPriceId
-    }
+    const priceId = billing === 'yearly' 
+      ? POLAR_PLANS.freelancer.yearlyPriceId 
+      : POLAR_PLANS.freelancer.monthlyPriceId
 
     setLoading(priceId)
     
@@ -506,18 +499,19 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
                   <button className="w-full py-3 px-4 bg-black text-white rounded-full font-semibold hover:bg-gray-800 transition-colors">
                     Contact Sales
                   </button>
+                ) : tier.name === "Agency" ? (
+                  <button className="w-full py-3 px-4 bg-gray-300 text-gray-600 rounded-full font-semibold cursor-not-allowed">
+                    Coming Soon
+                  </button>
                 ) : (
                   <button
-                    onClick={() => handleCheckout(
-                      tier.name.toLowerCase() as 'freelancer' | 'agency', 
-                      isYearly ? 'yearly' : 'monthly'
-                    )}
+                    onClick={() => handleCheckout('freelancer', isYearly ? 'yearly' : 'monthly')}
                     disabled={loading !== null}
                     className="w-full py-3 px-4 bg-black text-white rounded-full font-semibold hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {loading === (isYearly 
-                      ? tier.name === 'Freelancer' ? POLAR_PLANS.freelancer.yearlyPriceId : POLAR_PLANS.agency.yearlyPriceId
-                      : tier.name === 'Freelancer' ? POLAR_PLANS.freelancer.monthlyPriceId : POLAR_PLANS.agency.monthlyPriceId
+                      ? POLAR_PLANS.freelancer.yearlyPriceId 
+                      : POLAR_PLANS.freelancer.monthlyPriceId
                     ) ? 'Loading...' : `Get Started`}
                   </button>
                 )}

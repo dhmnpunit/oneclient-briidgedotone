@@ -30,12 +30,6 @@ function DashboardRedirectContent() {
     // Check if user exists in Convex and has a role
     if (convexUser) {
       if (convexUser.businessRole) {
-        // Special handling for post-checkout agency owners
-        if (isPostCheckout && isSetupComplete && convexUser.businessRole === 'agency_owner') {
-          // Agency owner just completed checkout - redirect to agency creation
-          router.push('/create-agency');
-          return;
-        }
         
         // User has a role - redirect to appropriate dashboard
         switch (convexUser.businessRole) {

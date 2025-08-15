@@ -69,7 +69,7 @@ export default function SubscriptionPage() {
     );
   }
 
-  const plan = subscription.planType === 'agency' ? POLAR_PLANS.agency : POLAR_PLANS.freelancer;
+  const plan = POLAR_PLANS.freelancer;
 
   return (
     <div className="min-h-screen bg-gray-50 py-12">
@@ -137,14 +137,6 @@ export default function SubscriptionPage() {
               Manage Billing
             </button>
             
-            {subscription.planType === 'freelancer' && (
-              <button
-                onClick={handleUpgrade}
-                className="bg-blue-600 text-white py-2 px-6 rounded hover:bg-blue-700"
-              >
-                Upgrade to Agency
-              </button>
-            )}
             
             {!subscription.cancelAtPeriodEnd && (
               <button
