@@ -8,7 +8,7 @@ export const createSubscription = mutation({
     polarCustomerId: v.string(),
     ownerId: v.string(),
     organizationId: v.optional(v.string()),
-    planType: v.union(v.literal("freelancer"), v.literal("agency")),
+    planType: v.union(v.literal("freelancer"), v.literal("agency"), v.literal("team_small"), v.literal("team_large")),
     status: v.string(),
     currentPeriodStart: v.number(),
     currentPeriodEnd: v.number(),
