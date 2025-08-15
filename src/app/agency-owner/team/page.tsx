@@ -10,6 +10,7 @@ import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { InvitationForm, PendingInvitations } from '@/components/invitations';
 import { useUser } from "@clerk/nextjs";
+import { AgencyBillingInfo } from '@/components/AgencyBillingInfo';
 
 // Define the team member type to match Convex data structure
 interface TeamMember {
@@ -138,6 +139,9 @@ export default function TeamPage() {
           </div>
         </div>
       </div>
+
+      {/* Agency Billing Info */}
+      <AgencyBillingInfo />
 
       {/* Pending Invitations */}
       <PendingInvitations />
