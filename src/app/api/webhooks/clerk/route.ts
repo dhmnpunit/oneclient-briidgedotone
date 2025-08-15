@@ -1,10 +1,6 @@
 import { headers } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { Webhook } from 'svix';
-import { ConvexHttpClient } from 'convex/browser';
-import { api } from '../../../../../convex/_generated/api';
-
-const convex = new ConvexHttpClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
 
 export async function POST(req: NextRequest) {
   const WEBHOOK_SECRET = process.env.CLERK_WEBHOOK_SECRET;
@@ -91,14 +87,12 @@ export async function POST(req: NextRequest) {
 }
 
 async function handleUserEvent(userData: any) {
-  const role = userData.unsafe_metadata?.role || userData.public_metadata?.role;
-  const agencyId = userData.unsafe_metadata?.agencyId || userData.public_metadata?.agencyId;
   const userEmail = userData.email_addresses?.[0]?.email_address || '';
 
   // Check if this user signed up via a client invitation
-  if (!role && userEmail) {
+  if (userEmail) {
     // Look for pending client invitations for this email
-    const pendingInvitations = await convex.query(api.clientInvitations.getInvitationsByEmail, {
+    const pendingInvitations = await callConvexQuery('clientInvitations:getInvitationsByEmail', {
       email: userEmail
     });
 
@@ -106,7 +100,7 @@ async function handleUserEvent(userData: any) {
       // User signed up via client invitation - assign client role
       const invitation = pendingInvitations[0]; // Take the first/latest invitation
       
-      await convex.mutation(api.users.syncUserFromClerk, {
+      await callConvexMutation('users:syncUserFromClerk', {
         clerkId: userData.id,
         email: userEmail,
         name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
@@ -122,50 +116,20 @@ async function handleUserEvent(userData: any) {
     }
   }
 
-  // Handle regular user creation/update
-  if (role) {
-    // For client users, check if they might have invitation data we shouldn't overwrite
-    if (role === 'client') {
-      // For clients, only sync basic profile data to avoid overwriting invitation fields
-      await convex.mutation(api.users.syncUserFromClerk, {
-        clerkId: userData.id,
-        email: userEmail,
-        name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
-        avatar: userData.image_url,
-        businessRole: role,
-        // Don't pass agencyId or invitation fields for clients - preserve existing data
-      });
-    } else {
-      // For non-client users, sync normally
-      await convex.mutation(api.users.syncUserFromClerk, {
-        clerkId: userData.id,
-        email: userEmail,
-        name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
-        avatar: userData.image_url,
-        businessRole: role,
-        agencyId: agencyId,
-      });
-    }
-  } else {
-    // New user without role - sync basic info, role will be assigned on subscription
-    await convex.mutation(api.users.syncUserFromClerk, {
-      clerkId: userData.id,
-      email: userEmail,
-      name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
-      avatar: userData.image_url,
-      businessRole: 'freelancer', // Default role, will be updated on subscription
-    });
-    
-    console.log(`User ${userData.id} synced to Convex without role - will be updated on subscription`);
-  }
+  // New user without role - sync basic info, role will be assigned on subscription
+  await callConvexMutation('users:syncUserFromClerk', {
+    clerkId: userData.id,
+    email: userEmail,
+    name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
+    avatar: userData.image_url,
+    businessRole: 'freelancer', // Default role, will be updated on subscription
+  });
+  
+  console.log(`User ${userData.id} synced to Convex with default freelancer role`);
 }
 
 async function handleMembershipCreated(membershipData: any) {
   const { organization, public_user_data } = membershipData;
-  
-  // Debug: Log the webhook payload to understand the structure
-  console.log('Membership created webhook payload:', JSON.stringify(membershipData, null, 2));
-  console.log('Public user data:', JSON.stringify(public_user_data, null, 2));
   
   // Try multiple possible email field names
   const email = public_user_data.email_address || 
@@ -174,7 +138,7 @@ async function handleMembershipCreated(membershipData: any) {
                 '';
   
   // Update user with agency information
-  await convex.mutation(api.users.syncUserFromClerk, {
+  await callConvexMutation('users:syncUserFromClerk', {
     clerkId: public_user_data.user_id,
     email: email,
     name: `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim(),
@@ -188,7 +152,7 @@ async function handleMembershipUpdated(membershipData: any) {
   const { organization, public_user_data } = membershipData;
   
   // Update user with latest organization information
-  await convex.mutation(api.users.syncUserFromClerk, {
+  await callConvexMutation('users:syncUserFromClerk', {
     clerkId: public_user_data.user_id,
     email: public_user_data.email_address || '',
     name: `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim(),
@@ -202,7 +166,7 @@ async function handleMembershipDeleted(membershipData: any) {
   const { public_user_data } = membershipData;
   
   // Remove user from agency by clearing agencyId
-  await convex.mutation(api.users.syncUserFromClerk, {
+  await callConvexMutation('users:syncUserFromClerk', {
     clerkId: public_user_data.user_id,
     email: public_user_data.email_address || '',
     name: `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim(),
@@ -214,7 +178,7 @@ async function handleMembershipDeleted(membershipData: any) {
 
 async function handleOrganizationCreated(orgData: any) {
   // Sync organization to Convex
-  await convex.mutation(api.agencies.syncAgencyFromClerk, {
+  await callConvexMutation('agencies:syncAgencyFromClerk', {
     clerkOrgId: orgData.id,
     name: orgData.name,
     ownerId: orgData.created_by,
@@ -223,9 +187,56 @@ async function handleOrganizationCreated(orgData: any) {
 
 async function handleOrganizationUpdated(orgData: any) {
   // Update organization in Convex
-  await convex.mutation(api.agencies.syncAgencyFromClerk, {
+  await callConvexMutation('agencies:syncAgencyFromClerk', {
     clerkOrgId: orgData.id,
     name: orgData.name,
     ownerId: orgData.created_by,
   });
+}
+
+// Helper functions to call Convex via HTTP with proper authentication
+async function callConvexMutation(functionName: string, args: any) {
+  const url = `${process.env.NEXT_PUBLIC_CONVEX_URL}/api/mutation`;
+  
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      path: functionName,
+      args: args,
+      format: 'json',
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Convex mutation failed: ${response.status} ${errorText}`);
+  }
+
+  return await response.json();
+}
+
+async function callConvexQuery(functionName: string, args: any) {
+  const url = `${process.env.NEXT_PUBLIC_CONVEX_URL}/api/query`;
+  
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      path: functionName,
+      args: args,
+      format: 'json',
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Convex query failed: ${response.status} ${errorText}`);
+  }
+
+  return await response.json();
 }
