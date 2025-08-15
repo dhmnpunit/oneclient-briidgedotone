@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { internalMutation, internalQuery } from "./_generated/server";
+import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 
 export const syncUserFromClerk = internalMutation({
   args: {
@@ -67,7 +67,7 @@ export const syncUserFromClerk = internalMutation({
   },
 });
 
-export const getCurrentUser = internalQuery({
+export const getCurrentUserInternal = internalQuery({
   args: {},
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -117,5 +117,19 @@ export const updateUserRole = internalMutation({
       // User doesn't exist yet - will be synced on next login
       return { success: false, reason: 'User not found in database' };
     }
+  },
+});
+
+// Public version for client use
+export const getCurrentUser = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return null;
+
+    return await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
+      .first();
   },
 });

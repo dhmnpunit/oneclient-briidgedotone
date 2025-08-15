@@ -82,6 +82,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message: 'Webhook processed successfully' });
   } catch (error) {
     console.error('Error processing webhook:', error);
+    console.error('Event type:', type);
+    console.error('Event data:', JSON.stringify(eventData, null, 2));
     return new Response('Error processing webhook', { status: 500 });
   }
 }
@@ -208,10 +210,12 @@ async function callConvexMutation(functionName: string, args: any) {
 
   if (!response.ok) {
     const errorText = await response.text();
+    console.error(`Convex mutation failed: ${response.status} ${errorText}`);
     throw new Error(`Convex mutation failed: ${response.status} ${errorText}`);
   }
 
-  return await response.json();
+  const result = await response.json();
+  return result;
 }
 
 async function callConvexQuery(functionName: string, args: any) {
@@ -227,8 +231,10 @@ async function callConvexQuery(functionName: string, args: any) {
 
   if (!response.ok) {
     const errorText = await response.text();
+    console.error(`Convex query failed: ${response.status} ${errorText}`);
     throw new Error(`Convex query failed: ${response.status} ${errorText}`);
   }
 
-  return await response.json();
+  const result = await response.json();
+  return result;
 }
