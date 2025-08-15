@@ -69,7 +69,9 @@ export default function SubscriptionPage() {
     );
   }
 
-  const plan = POLAR_PLANS.freelancer;
+  const plan = subscription.planType === 'team_small' ? POLAR_PLANS.team_small :
+               subscription.planType === 'team_large' ? POLAR_PLANS.team_large :
+               POLAR_PLANS.freelancer;
 
   return (
     <div className="min-h-screen bg-gray-50 py-12">

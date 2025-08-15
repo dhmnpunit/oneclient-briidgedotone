@@ -39,20 +39,22 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
     const ownerId = data.metadata?.owner_id || 'unknown';
     const planType = data.metadata?.plan_type || 'freelancer';
     
-    // Only support freelancer subscriptions
-    if (planType !== 'freelancer') {
-      console.log(`Ignoring non-freelancer subscription: ${planType}`);
-      return { status: 'ignored', reason: 'Only freelancer subscriptions supported' };
+    // Support all plan types
+    const validPlanTypes = ['freelancer', 'team_small', 'team_large'];
+    if (!validPlanTypes.includes(planType)) {
+      console.log(`Ignoring unsupported subscription: ${planType}`);
+      return { status: 'ignored', reason: 'Unsupported plan type' };
     }
     
-    const userRole = 'freelancer';
+    // Determine user role based on plan type
+    const userRole = planType === 'freelancer' ? 'freelancer' : 'agency_owner';
 
     // Create subscription record in our database
     const subscriptionId = await ctx.db.insert("polarSubscriptions", {
       polarSubscriptionId: data.id,
       polarCustomerId: data.customer_id,
       ownerId: ownerId,
-      organizationId: undefined,
+      organizationId: planType !== 'freelancer' ? data.metadata?.organization_id : undefined,
       planType: planType,
       status: data.status,
       currentPeriodStart: new Date(data.current_period_start).getTime(),
