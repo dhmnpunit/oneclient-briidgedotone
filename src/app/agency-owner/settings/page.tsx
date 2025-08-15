@@ -28,6 +28,7 @@ import { useUser, useSessionList, useClerk } from '@clerk/nextjs';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { POLAR_PLANS } from '@/lib/polar-config';
+import { useUsageLimits } from '@/hooks/useUsageLimits';
 import { 
   Table, 
   TableBody, 
@@ -144,6 +145,9 @@ export default function SettingsPage() {
     api.subscriptions.getSubscriptionDetails,
     user?.id ? { ownerId: user.id } : "skip"
   );
+  
+  // Get usage limits
+  const { usage } = useUsageLimits();
   
   // Local state for form editing
   const [profile, setProfile] = useState({
@@ -861,6 +865,63 @@ export default function SettingsPage() {
                           View Plans
                         </Button>
                       </a>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Usage Limits Card */}
+              {subscription && usage && (
+                <Card className="mt-6">
+                  <CardHeader>
+                    <CardTitle>Plan Usage</CardTitle>
+                    <CardDescription>
+                      Current usage for your {usage.planType === 'team_small' ? 'Team Small' : 
+                                              usage.planType === 'team_large' ? 'Team Large' : 
+                                              'Freelancer'} plan
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="text-sm font-medium">Team Members</span>
+                          <span className="text-sm text-muted-foreground">
+                            {usage.teamMemberCount} of {usage.teamMemberLimit}
+                          </span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div 
+                            className={`h-2 rounded-full ${usage.canAddTeamMembers ? 'bg-green-500' : 'bg-red-500'}`}
+                            style={{ width: `${Math.min((usage.teamMemberCount / usage.teamMemberLimit) * 100, 100)}%` }}
+                          ></div>
+                        </div>
+                        <div className="mt-1 text-xs text-muted-foreground">
+                          {usage.canAddTeamMembers 
+                            ? `${usage.teamMemberLimit - usage.teamMemberCount} slots available`
+                            : 'Limit reached'}
+                        </div>
+                      </div>
+                      
+                      <div>
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="text-sm font-medium">Clients</span>
+                          <span className="text-sm text-muted-foreground">
+                            {usage.clientCount} of {usage.clientLimit}
+                          </span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div 
+                            className={`h-2 rounded-full ${usage.canAddClients ? 'bg-green-500' : 'bg-red-500'}`}
+                            style={{ width: `${Math.min((usage.clientCount / usage.clientLimit) * 100, 100)}%` }}
+                          ></div>
+                        </div>
+                        <div className="mt-1 text-xs text-muted-foreground">
+                          {usage.canAddClients 
+                            ? `${usage.clientLimit - usage.clientCount} slots available`
+                            : 'Limit reached'}
+                        </div>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
