@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useId } from "react"
 import { motion, useAnimation, useInView, AnimatePresence } from "framer-motion"
-import { Check, Sparkles, Zap } from "lucide-react"
+import { Check, Sparkles, Zap, ChevronDown } from "lucide-react"
 import { useUser } from '@clerk/nextjs'
 import { cn } from "@/lib/utils"
 import { POLAR_PLANS } from "../../lib/polar-config"
@@ -165,10 +165,10 @@ const defaultTiers: PricingTier[] = [
     {
       name: "Agency",
       price: {
-        monthly: 29,
-        yearly: 300,
+        monthly: 79, // Default to team_small
+        yearly: 790,
       },
-      description: "Each team member gets their own 10-client space",
+      description: "Perfect for growing teams",
       highlight: true,
       color: "blue",
       icon: <Sparkles className="w-7 h-7" />,
@@ -272,20 +272,31 @@ const defaultTiers: PricingTier[] = [
 const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps) => {
   const [isYearly, setIsYearly] = useState(false)
   const [loading, setLoading] = useState<string | null>(null)
+  const [selectedTeamSize, setSelectedTeamSize] = useState<'team_small' | 'team_large'>('team_small')
   const { user } = useUser()
   const controls = useAnimation()
   const ref = useRef(null)
   const isInView = useInView(ref, { once: false, amount: 0.3 })
 
-  const handleCheckout = async (planType: 'freelancer', billing: 'monthly' | 'yearly') => {
+  // Get current agency pricing based on selection
+  const getAgencyPricing = () => {
+    return selectedTeamSize === 'team_small' ? POLAR_PLANS.team_small : POLAR_PLANS.team_large
+  }
+
+  const handleCheckout = async (planType: 'freelancer' | 'team_small' | 'team_large', billing: 'monthly' | 'yearly') => {
     if (!user) {
       alert('Please sign in to continue')
       return
     }
 
-    const priceId = billing === 'yearly' 
-      ? POLAR_PLANS.freelancer.yearlyPriceId 
-      : POLAR_PLANS.freelancer.monthlyPriceId
+    let priceId: string;
+    if (planType === 'freelancer') {
+      priceId = billing === 'yearly' ? POLAR_PLANS.freelancer.yearlyPriceId : POLAR_PLANS.freelancer.monthlyPriceId;
+    } else if (planType === 'team_small') {
+      priceId = billing === 'yearly' ? POLAR_PLANS.team_small.yearlyPriceId : POLAR_PLANS.team_small.monthlyPriceId;
+    } else {
+      priceId = billing === 'yearly' ? POLAR_PLANS.team_large.yearlyPriceId : POLAR_PLANS.team_large.monthlyPriceId;
+    }
 
     setLoading(priceId)
     
@@ -431,9 +442,25 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
                   {tier.icon}
                 </div>
 
-                <h3 className="text-lg sm:text-xl font-bold mb-1 sm:mb-2 text-gray-900">
-                  {tier.name}
-                </h3>
+                <div className="mb-3 sm:mb-4">
+                  <h3 className="text-lg sm:text-xl font-bold mb-2 text-gray-900">
+                    {tier.name}
+                  </h3>
+                  
+                  {tier.name === "Agency" && (
+                    <div className="relative">
+                      <select
+                        value={selectedTeamSize}
+                        onChange={(e) => setSelectedTeamSize(e.target.value as 'team_small' | 'team_large')}
+                        className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none cursor-pointer"
+                      >
+                        <option value="team_small">Up to 5 team members</option>
+                        <option value="team_large">Up to 10 team members</option>
+                      </select>
+                      <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                    </div>
+                  )}
+                </div>
 
                 <div className="mb-4 sm:mb-6">
                   <div className="flex items-baseline gap-1 sm:gap-2">
@@ -445,14 +472,17 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
                       <>
                         <AnimatePresence mode="wait">
                           <motion.span 
-                            key={`${tier.name}-${isYearly ? 'yearly' : 'monthly'}`}
+                            key={`${tier.name}-${isYearly ? 'yearly' : 'monthly'}-${tier.name === 'Agency' ? selectedTeamSize : ''}`}
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -10 }}
                             transition={{ duration: 0.3 }}
                             className="text-2xl sm:text-4xl font-bold text-gray-900"
                           >
-                            ${isYearly ? Math.round(tier.price.yearly / 12) : tier.price.monthly}
+                            ${tier.name === "Agency" 
+                              ? (isYearly ? Math.round(getAgencyPricing().yearlyPrice / 12) : getAgencyPricing().monthlyPrice)
+                              : (isYearly ? Math.round(tier.price.yearly / 12) : tier.price.monthly)
+                            }
                           </motion.span>
                         </AnimatePresence>
                         <AnimatePresence mode="wait">
@@ -472,12 +502,12 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
                     )}
                   </div>
                   <p className="mt-1 sm:mt-2 text-xs sm:text-sm text-gray-600">
-                    {tier.description}
+                    {tier.name === "Agency" ? getAgencyPricing().name : tier.description}
                   </p>
                 </div>
 
                 <div className="space-y-3 sm:space-y-4 mb-6 sm:mb-8">
-                  {tier.features.map((feature) => (
+                  {(tier.name === "Agency" ? getAgencyPricing().features.map(f => ({ name: f, description: "", included: true })) : tier.features).map((feature) => (
                     <div key={feature.name} className="flex gap-2 sm:gap-4">
                       <div className="mt-0.5 sm:mt-1 p-0.5 rounded-full text-black">
                         <Check className="w-3 h-3 sm:w-4 sm:h-4" />
@@ -500,8 +530,15 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
                     Contact Sales
                   </button>
                 ) : tier.name === "Agency" ? (
-                  <button className="w-full py-3 px-4 bg-gray-300 text-gray-600 rounded-full font-semibold cursor-not-allowed">
-                    Coming Soon
+                  <button
+                    onClick={() => handleCheckout(selectedTeamSize, isYearly ? 'yearly' : 'monthly')}
+                    disabled={loading !== null}
+                    className="w-full py-3 px-4 bg-black text-white rounded-full font-semibold hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {loading === (isYearly 
+                      ? getAgencyPricing().yearlyPriceId 
+                      : getAgencyPricing().monthlyPriceId
+                    ) ? 'Loading...' : 'Get Started'}
                   </button>
                 ) : (
                   <button
