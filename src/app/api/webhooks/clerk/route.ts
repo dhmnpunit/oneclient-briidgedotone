@@ -196,18 +196,14 @@ async function handleOrganizationUpdated(orgData: any) {
 
 // Helper functions to call Convex via HTTP with proper authentication
 async function callConvexMutation(functionName: string, args: any) {
-  const url = `${process.env.NEXT_PUBLIC_CONVEX_URL}/api/mutation`;
+  const url = `https://necessary-bat-506.convex.site/${functionName}`;
   
   const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      path: functionName,
-      args: args,
-      format: 'json',
-    }),
+    body: JSON.stringify(args),
   });
 
   if (!response.ok) {
@@ -219,18 +215,14 @@ async function callConvexMutation(functionName: string, args: any) {
 }
 
 async function callConvexQuery(functionName: string, args: any) {
-  const url = `${process.env.NEXT_PUBLIC_CONVEX_URL}/api/query`;
+  const url = `https://necessary-bat-506.convex.site/${functionName}`;
   
   const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      path: functionName,
-      args: args,
-      format: 'json',
-    }),
+    body: JSON.stringify(args),
   });
 
   if (!response.ok) {
