@@ -1,7 +1,7 @@
 import { v } from "convex/values";
-import { internalMutation, internalQuery } from "./_generated/server";
+import { internalMutation, internalQuery, mutation } from "./_generated/server";
 
-export const syncAgencyFromClerk = internalMutation({
+export const syncAgencyFromClerkInternal = internalMutation({
   args: {
     clerkOrgId: v.string(),
     name: v.string(),
@@ -103,5 +103,35 @@ export const updateAgencyName = internalMutation({
     });
 
     return agency._id;
+  },
+});
+
+// Public version for webhooks
+export const syncAgencyFromClerk = mutation({
+  args: {
+    clerkOrgId: v.string(),
+    name: v.string(),
+    ownerId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const existingAgency = await ctx.db
+      .query("agencies")
+      .withIndex("by_clerk_org_id", (q) => q.eq("clerkOrgId", args.clerkOrgId))
+      .first();
+
+    if (existingAgency) {
+      await ctx.db.patch(existingAgency._id, {
+        name: args.name,
+        ownerId: args.ownerId,
+      });
+      return existingAgency._id;
+    } else {
+      return await ctx.db.insert("agencies", {
+        clerkOrgId: args.clerkOrgId,
+        name: args.name,
+        ownerId: args.ownerId,
+        createdAt: Date.now(),
+      });
+    }
   },
 });

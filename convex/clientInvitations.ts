@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { internalMutation, internalQuery } from "./_generated/server";
+import { internalMutation, internalQuery, query } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
 
 // Generate a secure random token
@@ -259,8 +259,20 @@ export const cancelInvitation = internalMutation({
   },
 });
 
-// Get invitations by email (for webhook processing)
-export const getInvitationsByEmail = internalQuery({
+// Get invitations by email (for webhook processing) - internal version
+export const getInvitationsByEmailInternal = internalQuery({
+  args: { email: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("clientInvitations")
+      .withIndex("by_email", (q) => q.eq("email", args.email))
+      .filter((q) => q.eq(q.field("status"), "pending"))
+      .collect();
+  },
+});
+
+// Public version for webhooks
+export const getInvitationsByEmail = query({
   args: { email: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db

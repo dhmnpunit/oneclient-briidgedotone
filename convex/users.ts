@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 
-export const syncUserFromClerk = internalMutation({
+export const syncUserFromClerkInternal = internalMutation({
   args: {
     clerkId: v.string(),
     email: v.string(),
@@ -131,5 +131,73 @@ export const getCurrentUser = query({
       .query("users")
       .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
       .first();
+  },
+});
+
+// Public version for webhooks
+export const syncUserFromClerk = mutation({
+  args: {
+    clerkId: v.string(),
+    email: v.string(),
+    name: v.optional(v.string()),
+    avatar: v.optional(v.string()),
+    businessRole: v.union(
+      v.literal("agency_owner"),
+      v.literal("agency_member"),
+      v.literal("freelancer"), 
+      v.literal("client")
+    ),
+    agencyId: v.optional(v.string()),
+    invitedByUserId: v.optional(v.string()),
+    invitedByAgencyId: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const existingUser = await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", args.clerkId))
+      .first();
+
+    if (existingUser) {
+      // Update existing user - preserve invitation fields if not provided
+      const updateData: any = {
+        email: args.email,
+        name: args.name,
+        avatar: args.avatar,
+        businessRole: args.businessRole,
+        updatedAt: Date.now(),
+      };
+      
+      // Only update agencyId if provided AND not null/undefined, otherwise preserve existing
+      if (args.agencyId !== undefined && args.agencyId !== null) {
+        updateData.agencyId = args.agencyId;
+      }
+      
+      // Only update invitation fields if provided AND not null/undefined, otherwise preserve existing
+      if (args.invitedByUserId !== undefined && args.invitedByUserId !== null) {
+        updateData.invitedByUserId = args.invitedByUserId;
+      }
+      
+      if (args.invitedByAgencyId !== undefined && args.invitedByAgencyId !== null) {
+        updateData.invitedByAgencyId = args.invitedByAgencyId;
+      }
+      
+      await ctx.db.patch(existingUser._id, updateData);
+      return existingUser._id;
+    } else {
+      // Create new user
+      const newUserId = await ctx.db.insert("users", {
+        clerkId: args.clerkId,
+        email: args.email,
+        name: args.name,
+        avatar: args.avatar,
+        businessRole: args.businessRole,
+        agencyId: args.agencyId,
+        invitedByUserId: args.invitedByUserId,
+        invitedByAgencyId: args.invitedByAgencyId,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+      return newUserId;
+    }
   },
 });

@@ -94,7 +94,7 @@ async function handleUserEvent(userData: any) {
   // Check if this user signed up via a client invitation
   if (userEmail) {
     // Look for pending client invitations for this email
-    const pendingInvitations = await callConvexQuery('getInvitationsByEmail', {
+    const pendingInvitations = await callConvexQuery('clientInvitations:getInvitationsByEmail', {
       email: userEmail
     });
 
@@ -102,7 +102,7 @@ async function handleUserEvent(userData: any) {
       // User signed up via client invitation - assign client role
       const invitation = pendingInvitations[0]; // Take the first/latest invitation
       
-      await callConvexMutation('syncUserFromClerk', {
+      await callConvexMutation('users:syncUserFromClerk', {
         clerkId: userData.id,
         email: userEmail,
         name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
@@ -119,7 +119,7 @@ async function handleUserEvent(userData: any) {
   }
 
   // New user without role - sync basic info, role will be assigned on subscription
-  await callConvexMutation('syncUserFromClerk', {
+  await callConvexMutation('users:syncUserFromClerk', {
     clerkId: userData.id,
     email: userEmail,
     name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
@@ -140,7 +140,7 @@ async function handleMembershipCreated(membershipData: any) {
                 '';
   
   // Update user with agency information
-  await callConvexMutation('syncUserFromClerk', {
+  await callConvexMutation('users:syncUserFromClerk', {
     clerkId: public_user_data.user_id,
     email: email,
     name: `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim(),
@@ -154,7 +154,7 @@ async function handleMembershipUpdated(membershipData: any) {
   const { organization, public_user_data } = membershipData;
   
   // Update user with latest organization information
-  await callConvexMutation('syncUserFromClerk', {
+  await callConvexMutation('users:syncUserFromClerk', {
     clerkId: public_user_data.user_id,
     email: public_user_data.email_address || '',
     name: `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim(),
@@ -168,7 +168,7 @@ async function handleMembershipDeleted(membershipData: any) {
   const { public_user_data } = membershipData;
   
   // Remove user from agency by clearing agencyId
-  await callConvexMutation('syncUserFromClerk', {
+  await callConvexMutation('users:syncUserFromClerk', {
     clerkId: public_user_data.user_id,
     email: public_user_data.email_address || '',
     name: `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim(),
@@ -180,7 +180,7 @@ async function handleMembershipDeleted(membershipData: any) {
 
 async function handleOrganizationCreated(orgData: any) {
   // Sync organization to Convex
-  await callConvexMutation('syncAgencyFromClerk', {
+  await callConvexMutation('agencies:syncAgencyFromClerk', {
     clerkOrgId: orgData.id,
     name: orgData.name,
     ownerId: orgData.created_by,
@@ -189,7 +189,7 @@ async function handleOrganizationCreated(orgData: any) {
 
 async function handleOrganizationUpdated(orgData: any) {
   // Update organization in Convex
-  await callConvexMutation('syncAgencyFromClerk', {
+  await callConvexMutation('agencies:syncAgencyFromClerk', {
     clerkOrgId: orgData.id,
     name: orgData.name,
     ownerId: orgData.created_by,
@@ -198,14 +198,18 @@ async function handleOrganizationUpdated(orgData: any) {
 
 // Helper functions to call Convex via HTTP with proper authentication
 async function callConvexMutation(functionName: string, args: any) {
-  const url = `https://necessary-bat-506.convex.site/${functionName}`;
+  const url = `https://necessary-bat-506.convex.cloud/api/mutation`;
   
   const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(args),
+    body: JSON.stringify({
+      path: functionName,
+      args: args,
+      format: 'json',
+    }),
   });
 
   if (!response.ok) {
@@ -219,14 +223,18 @@ async function callConvexMutation(functionName: string, args: any) {
 }
 
 async function callConvexQuery(functionName: string, args: any) {
-  const url = `https://necessary-bat-506.convex.site/${functionName}`;
+  const url = `https://necessary-bat-506.convex.cloud/api/query`;
   
   const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(args),
+    body: JSON.stringify({
+      path: functionName,
+      args: args,
+      format: 'json',
+    }),
   });
 
   if (!response.ok) {
