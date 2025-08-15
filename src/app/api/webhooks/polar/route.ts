@@ -8,7 +8,7 @@ const convex = new ConvexHttpClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
 export async function POST(req: Request) {
   try {
     const body = await req.text();
-    const headerPayload = headers();
+    const headerPayload = await headers();
     
     // Get webhook signature from headers (Polar uses different header names)
     const signature = headerPayload.get('polar-webhook-signature') || 

@@ -122,7 +122,7 @@ async function handleUserEvent(userData: any) {
     }
   }
 
-  // Handle regular user creation/update with explicit role
+  // Handle regular user creation/update
   if (role) {
     // For client users, check if they might have invitation data we shouldn't overwrite
     if (role === 'client') {
@@ -146,6 +146,17 @@ async function handleUserEvent(userData: any) {
         agencyId: agencyId,
       });
     }
+  } else {
+    // New user without role - sync basic info, role will be assigned on subscription
+    await convex.mutation(api.users.syncUserFromClerk, {
+      clerkId: userData.id,
+      email: userEmail,
+      name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
+      avatar: userData.image_url,
+      businessRole: 'freelancer', // Default role, will be updated on subscription
+    });
+    
+    console.log(`User ${userData.id} synced to Convex without role - will be updated on subscription`);
   }
 }
 
