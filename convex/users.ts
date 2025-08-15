@@ -1,7 +1,7 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, internalQuery } from "./_generated/server";
 
-export const syncUserFromClerk = mutation({
+export const syncUserFromClerk = internalMutation({
   args: {
     clerkId: v.string(),
     email: v.string(),
@@ -67,7 +67,7 @@ export const syncUserFromClerk = mutation({
   },
 });
 
-export const getCurrentUser = query({
+export const getCurrentUser = internalQuery({
   args: {},
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -80,7 +80,7 @@ export const getCurrentUser = query({
   },
 });
 
-export const getUserByClerkId = query({
+export const getUserByClerkId = internalQuery({
   args: { clerkId: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db
@@ -91,7 +91,7 @@ export const getUserByClerkId = query({
 });
 
 // Update user role (called after successful payment)
-export const updateUserRole = mutation({
+export const updateUserRole = internalMutation({
   args: {
     clerkId: v.string(),
     businessRole: v.union(

@@ -18,6 +18,7 @@ import type * as agencyBilling from "../agencyBilling.js";
 import type * as clerkSync from "../clerkSync.js";
 import type * as clientInvitations from "../clientInvitations.js";
 import type * as clients from "../clients.js";
+import type * as httpActions from "../httpActions.js";
 import type * as invoices from "../invoices.js";
 import type * as messages from "../messages.js";
 import type * as polarSubscriptions from "../polarSubscriptions.js";
@@ -46,6 +47,7 @@ declare const fullApi: ApiFromModules<{
   clerkSync: typeof clerkSync;
   clientInvitations: typeof clientInvitations;
   clients: typeof clients;
+  httpActions: typeof httpActions;
   invoices: typeof invoices;
   messages: typeof messages;
   polarSubscriptions: typeof polarSubscriptions;

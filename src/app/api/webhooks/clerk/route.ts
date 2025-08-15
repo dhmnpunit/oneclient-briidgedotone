@@ -92,7 +92,7 @@ async function handleUserEvent(userData: any) {
   // Check if this user signed up via a client invitation
   if (userEmail) {
     // Look for pending client invitations for this email
-    const pendingInvitations = await callConvexQuery('clientInvitations:getInvitationsByEmail', {
+    const pendingInvitations = await callConvexQuery('getInvitationsByEmail', {
       email: userEmail
     });
 
@@ -100,7 +100,7 @@ async function handleUserEvent(userData: any) {
       // User signed up via client invitation - assign client role
       const invitation = pendingInvitations[0]; // Take the first/latest invitation
       
-      await callConvexMutation('users:syncUserFromClerk', {
+      await callConvexMutation('syncUserFromClerk', {
         clerkId: userData.id,
         email: userEmail,
         name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
@@ -117,7 +117,7 @@ async function handleUserEvent(userData: any) {
   }
 
   // New user without role - sync basic info, role will be assigned on subscription
-  await callConvexMutation('users:syncUserFromClerk', {
+  await callConvexMutation('syncUserFromClerk', {
     clerkId: userData.id,
     email: userEmail,
     name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
@@ -138,7 +138,7 @@ async function handleMembershipCreated(membershipData: any) {
                 '';
   
   // Update user with agency information
-  await callConvexMutation('users:syncUserFromClerk', {
+  await callConvexMutation('syncUserFromClerk', {
     clerkId: public_user_data.user_id,
     email: email,
     name: `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim(),
@@ -152,7 +152,7 @@ async function handleMembershipUpdated(membershipData: any) {
   const { organization, public_user_data } = membershipData;
   
   // Update user with latest organization information
-  await callConvexMutation('users:syncUserFromClerk', {
+  await callConvexMutation('syncUserFromClerk', {
     clerkId: public_user_data.user_id,
     email: public_user_data.email_address || '',
     name: `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim(),
@@ -166,7 +166,7 @@ async function handleMembershipDeleted(membershipData: any) {
   const { public_user_data } = membershipData;
   
   // Remove user from agency by clearing agencyId
-  await callConvexMutation('users:syncUserFromClerk', {
+  await callConvexMutation('syncUserFromClerk', {
     clerkId: public_user_data.user_id,
     email: public_user_data.email_address || '',
     name: `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim(),
@@ -178,7 +178,7 @@ async function handleMembershipDeleted(membershipData: any) {
 
 async function handleOrganizationCreated(orgData: any) {
   // Sync organization to Convex
-  await callConvexMutation('agencies:syncAgencyFromClerk', {
+  await callConvexMutation('syncAgencyFromClerk', {
     clerkOrgId: orgData.id,
     name: orgData.name,
     ownerId: orgData.created_by,
@@ -187,7 +187,7 @@ async function handleOrganizationCreated(orgData: any) {
 
 async function handleOrganizationUpdated(orgData: any) {
   // Update organization in Convex
-  await callConvexMutation('agencies:syncAgencyFromClerk', {
+  await callConvexMutation('syncAgencyFromClerk', {
     clerkOrgId: orgData.id,
     name: orgData.name,
     ownerId: orgData.created_by,

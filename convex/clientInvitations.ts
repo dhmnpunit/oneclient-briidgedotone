@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, internalQuery } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
 
 // Generate a secure random token
@@ -8,7 +8,7 @@ function generateInvitationToken(): string {
 }
 
 // Send client invitation
-export const sendClientInvitation = mutation({
+export const sendClientInvitation = internalMutation({
   args: {
     name: v.optional(v.string()),
     email: v.string(),
@@ -67,7 +67,7 @@ export const sendClientInvitation = mutation({
 });
 
 // Validate invitation token
-export const validateInvitationToken = query({
+export const validateInvitationToken = internalQuery({
   args: { token: v.string() },
   handler: async (ctx, args) => {
     const invitation = await ctx.db
@@ -118,7 +118,7 @@ export const validateInvitationToken = query({
 });
 
 // Accept invitation
-export const acceptInvitation = mutation({
+export const acceptInvitation = internalMutation({
   args: {
     token: v.string(),
     clerkUserId: v.string(),
@@ -218,7 +218,7 @@ export const acceptInvitation = mutation({
 });
 
 // Get pending invitations for an inviter
-export const getPendingInvitations = query({
+export const getPendingInvitations = internalQuery({
   args: { inviterUserId: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db
@@ -230,7 +230,7 @@ export const getPendingInvitations = query({
 });
 
 // Cancel invitation
-export const cancelInvitation = mutation({
+export const cancelInvitation = internalMutation({
   args: { invitationId: v.id("clientInvitations") },
   handler: async (ctx, args) => {
     // Get invitation to find the token
@@ -260,7 +260,7 @@ export const cancelInvitation = mutation({
 });
 
 // Get invitations by email (for webhook processing)
-export const getInvitationsByEmail = query({
+export const getInvitationsByEmail = internalQuery({
   args: { email: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db
