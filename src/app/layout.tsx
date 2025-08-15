@@ -3,6 +3,7 @@ import { Rethink_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ConvexClientProvider } from "@/components/providers/convex-provider";
 import { ClerkProvider } from "@clerk/nextjs";
+import { UserRoleSync } from "@/components/UserRoleSync";
 
 const rethinkSans = Rethink_Sans({
   variable: "--font-rethink-sans",
@@ -33,7 +34,10 @@ export default function RootLayout({
           suppressHydrationWarning
           className={`${rethinkSans.variable} ${geistMono.variable} antialiased font-sans`}
         >
-          <ConvexClientProvider>{children}</ConvexClientProvider>
+          <ConvexClientProvider>
+            <UserRoleSync />
+            {children}
+          </ConvexClientProvider>
         </body>
       </html>
     </ClerkProvider>
