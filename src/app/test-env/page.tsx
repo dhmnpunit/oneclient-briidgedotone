@@ -24,6 +24,34 @@ export default function TestEnvPage() {
           </p>
         </div>
         
+        <div>
+          <h2 className="font-semibold">Team Small Monthly Price ID:</h2>
+          <p className="text-sm font-mono bg-gray-100 p-2 rounded">
+            {POLAR_PLANS.team_small.monthlyPriceId || 'undefined'}
+          </p>
+        </div>
+        
+        <div>
+          <h2 className="font-semibold">Team Small Yearly Price ID:</h2>
+          <p className="text-sm font-mono bg-gray-100 p-2 rounded">
+            {POLAR_PLANS.team_small.yearlyPriceId || 'undefined'}
+          </p>
+        </div>
+        
+        <div>
+          <h2 className="font-semibold">Team Large Monthly Price ID:</h2>
+          <p className="text-sm font-mono bg-gray-100 p-2 rounded">
+            {POLAR_PLANS.team_large.monthlyPriceId || 'undefined'}
+          </p>
+        </div>
+        
+        <div>
+          <h2 className="font-semibold">Team Large Yearly Price ID:</h2>
+          <p className="text-sm font-mono bg-gray-100 p-2 rounded">
+            {POLAR_PLANS.team_large.yearlyPriceId || 'undefined'}
+          </p>
+        </div>
+        
         
         <button
           onClick={() => {

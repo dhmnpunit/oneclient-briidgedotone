@@ -7,7 +7,7 @@ import { api } from "../../convex/_generated/api";
 export interface SubscriptionStatus {
   hasSubscription: boolean;
   isActive: boolean;
-  planType: 'freelancer' | null;
+  planType: 'freelancer' | 'team_small' | 'team_large' | null;
   subscription: any;
   requiresSubscription: boolean;
   loading: boolean;
@@ -39,7 +39,7 @@ export function useSubscription(): SubscriptionStatus {
 
   // Determine if this user type requires a subscription
   const userBusinessRole = convexUser?.businessRole;
-  const requiresSubscription = userBusinessRole === 'freelancer';
+  const requiresSubscription = userBusinessRole === 'freelancer' || userBusinessRole === 'agency_owner';
   
   // Check subscription status
   const hasSubscription = !!subscription;
