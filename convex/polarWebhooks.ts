@@ -36,13 +36,17 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
   console.log('Handling subscription created:', data);
   
   try {
+    const ownerId = data.metadata?.owner_id || 'unknown';
+    const planType = data.metadata?.plan_type || 'freelancer';
+    const userRole = data.metadata?.user_role || (planType === 'agency' ? 'agency_owner' : 'freelancer');
+
     // Create subscription record in our database
     const subscriptionId = await ctx.db.insert("polarSubscriptions", {
       polarSubscriptionId: data.id,
       polarCustomerId: data.customer_id,
-      ownerId: data.metadata?.owner_id || 'unknown',
+      ownerId: ownerId,
       organizationId: data.metadata?.organization_id,
-      planType: data.metadata?.plan_type || 'freelancer',
+      planType: planType,
       status: data.status,
       currentPeriodStart: new Date(data.current_period_start).getTime(),
       currentPeriodEnd: new Date(data.current_period_end).getTime(),
@@ -52,10 +56,45 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
       updatedAt: Date.now(),
     });
 
-    return { status: 'processed', subscriptionId, action: 'created' };
+    // Assign role to user in Convex
+    if (ownerId !== 'unknown') {
+      await assignUserRole(ctx, ownerId, userRole, planType);
+    }
+
+    return { status: 'processed', subscriptionId, action: 'created', userRole };
   } catch (error) {
     console.error('Error handling subscription created:', error);
     return { status: 'error', error: String(error) };
+  }
+}
+
+// Helper function to assign role to user
+async function assignUserRole(ctx: MutationCtx, userId: string, role: string, planType: string) {
+  console.log(`Assigning role ${role} to user ${userId}`);
+  
+  try {
+    // Find user in Convex
+    const existingUser = await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", userId))
+      .first();
+
+    if (existingUser) {
+      // Update existing user with role
+      await ctx.db.patch(existingUser._id, {
+        businessRole: role as any,
+        updatedAt: Date.now(),
+      });
+      console.log(`Updated existing user ${userId} with role ${role}`);
+      return { success: true, userId: existingUser._id };
+    } else {
+      console.log(`User ${userId} not found in Convex database - will be synced on next login`);
+      // User will be synced with role when they next sign in
+      return { success: false, reason: 'User not found in database' };
+    }
+  } catch (error) {
+    console.error('Error assigning user role:', error);
+    throw error;
   }
 }
 

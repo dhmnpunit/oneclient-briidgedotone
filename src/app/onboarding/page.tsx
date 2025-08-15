@@ -1,3 +1,13 @@
+/**
+ * DEPRECATED: This onboarding page is no longer used in the streamlined flow.
+ * Users now go directly to /subscribe after sign-up, where plan selection determines their role.
+ * 
+ * New flow: Sign up → Subscribe (plan = role) → Dashboard
+ * Old flow: Sign up → Onboarding (choose role) → Subscribe → Dashboard
+ * 
+ * This page is kept for backwards compatibility but should not be used in new implementations.
+ */
+
 "use client";
 import { useUser, useOrganizationList } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";

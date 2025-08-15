@@ -23,7 +23,7 @@ function getUserDashboardUrl(userRole: string): string {
     case ROLES.CLIENT:
       return "/client/dashboard";
     default:
-      return "/onboarding"; // If no role set, go to onboarding
+      return "/subscribe"; // If no role set, go to subscribe
   }
 }
 

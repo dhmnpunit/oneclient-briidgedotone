@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { polar } from '../../../../lib/polar';
-import { auth } from '@clerk/nextjs/server';
+import { auth, clerkClient } from '@clerk/nextjs/server';
 
 export async function POST(req: Request) {
   try {
@@ -16,14 +16,28 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Missing priceId or planType' }, { status: 400 });
     }
 
+    // Determine user role based on plan type
+    let userRole: string;
+    switch (planType) {
+      case 'freelancer':
+        userRole = 'freelancer';
+        break;
+      case 'agency':
+        userRole = 'agency_owner';
+        break;
+      default:
+        return NextResponse.json({ error: 'Invalid plan type' }, { status: 400 });
+    }
+
     // Create checkout session with Polar
     const checkoutSession = await polar.checkouts.create({
       products: [priceId],
-      successUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/dashboard?checkout=success`,
+      successUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/dashboard?checkout=success&setup=complete`,
       cancelUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/subscribe?checkout=cancelled`,
       metadata: {
         owner_id: userId,
         plan_type: planType,
+        user_role: userRole,
       },
     });
 

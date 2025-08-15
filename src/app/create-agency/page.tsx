@@ -47,8 +47,8 @@ export default function CreateAgencyPage() {
         agencyId: organization.id,
       });
 
-      // Agency owners need subscription - redirect to subscribe page
-      router.push("/subscribe");
+      // Agency setup complete - redirect to dashboard
+      router.push("/agency-owner/dashboard");
     } catch (error) {
       console.error("Failed to create agency:", error);
       setIsLoading(false);

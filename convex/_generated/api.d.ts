@@ -14,6 +14,7 @@ import type {
   FunctionReference,
 } from "convex/server";
 import type * as agencies from "../agencies.js";
+import type * as clerkSync from "../clerkSync.js";
 import type * as clientInvitations from "../clientInvitations.js";
 import type * as clients from "../clients.js";
 import type * as invoices from "../invoices.js";
@@ -39,6 +40,7 @@ import type * as users from "../users.js";
  */
 declare const fullApi: ApiFromModules<{
   agencies: typeof agencies;
+  clerkSync: typeof clerkSync;
   clientInvitations: typeof clientInvitations;
   clients: typeof clients;
   invoices: typeof invoices;

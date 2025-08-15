@@ -89,3 +89,33 @@ export const getUserByClerkId = query({
       .first();
   },
 });
+
+// Update user role (called after successful payment)
+export const updateUserRole = mutation({
+  args: {
+    clerkId: v.string(),
+    businessRole: v.union(
+      v.literal("agency_owner"),
+      v.literal("agency_member"),
+      v.literal("freelancer"), 
+      v.literal("client")
+    ),
+  },
+  handler: async (ctx, args) => {
+    const existingUser = await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", args.clerkId))
+      .first();
+
+    if (existingUser) {
+      await ctx.db.patch(existingUser._id, {
+        businessRole: args.businessRole,
+        updatedAt: Date.now(),
+      });
+      return { success: true, userId: existingUser._id };
+    } else {
+      // User doesn't exist yet - will be synced on next login
+      return { success: false, reason: 'User not found in database' };
+    }
+  },
+});
