@@ -133,11 +133,18 @@ async function handleUserEvent(userData: any) {
 async function handleMembershipCreated(membershipData: any) {
   const { organization, public_user_data } = membershipData;
   
+  console.log('=== MEMBERSHIP CREATED EVENT ===');
+  console.log('Organization ID:', organization?.id);
+  console.log('User ID:', public_user_data?.user_id);
+  console.log('Full membership data:', JSON.stringify(membershipData, null, 2));
+  
   // Try multiple possible email field names
   const email = public_user_data.email_address || 
                 public_user_data.email || 
                 public_user_data.primary_email_address || 
                 '';
+  
+  console.log('Extracted email:', email);
   
   // Update user with agency information
   await callConvexMutation('users:syncUserFromClerk', {
@@ -148,6 +155,8 @@ async function handleMembershipCreated(membershipData: any) {
     businessRole: 'agency_member', // New members are agency_member by default
     agencyId: organization.id,
   });
+  
+  console.log(`Updated user ${public_user_data.user_id} to agency_member role`);
 }
 
 async function handleMembershipUpdated(membershipData: any) {
