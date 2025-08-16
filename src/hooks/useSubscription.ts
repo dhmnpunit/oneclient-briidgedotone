@@ -52,7 +52,7 @@ export function useSubscription(): SubscriptionStatus {
 
   // Determine if this user type requires a subscription
   const userBusinessRole = convexUser?.businessRole;
-  const requiresSubscription = userBusinessRole === 'freelancer' || userBusinessRole === 'agency_owner';
+  const requiresSubscription = userBusinessRole === 'freelancer' || userBusinessRole === 'agency_owner' || userBusinessRole === 'pending';
   
   // Check subscription status - be flexible with Polar status values
   const hasSubscription = !!subscription;

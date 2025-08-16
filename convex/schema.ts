@@ -11,7 +11,8 @@ export default defineSchema({
       v.literal("agency_owner"),
       v.literal("agency_member"), 
       v.literal("freelancer"),
-      v.literal("client")
+      v.literal("client"),
+      v.literal("pending")
     ),
     agencyId: v.optional(v.string()), // Reference to Clerk organization ID
     invitedByUserId: v.optional(v.string()), // Who invited this client
@@ -403,7 +404,7 @@ export default defineSchema({
     polarCustomerId: v.string(),
     ownerId: v.string(), // OneClient user ID (freelancer or agency owner)
     organizationId: v.optional(v.string()), // OneClient agency ID
-    planType: v.union(v.literal("freelancer"), v.literal("agency"), v.literal("team_small"), v.literal("team_large")),
+    planType: v.union(v.literal("freelancer"), v.literal("team_small"), v.literal("team_large")),
     status: v.union(
       v.literal("active"),
       v.literal("canceled"), 

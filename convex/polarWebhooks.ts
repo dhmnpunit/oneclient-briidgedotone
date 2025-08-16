@@ -60,7 +60,27 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
       }
     }
     
-    const planType = data.metadata?.plan_type || 'freelancer';
+    // Since metadata was removed, determine plan type from the product/price
+    // We'll need to map the product/price ID to plan type
+    let planType = 'freelancer'; // default
+    
+    // Get the product price ID from the subscription data
+    const priceId = data.price_id || data.product?.id;
+    console.log('Price ID:', priceId);
+    
+    // Map price IDs to plan types based on your environment variables
+    if (priceId) {
+      // These should match your environment variable price IDs
+      if (priceId.includes('team_small') || priceId === process.env.NEXT_PUBLIC_POLAR_TEAM_SMALL_MONTHLY_PRICE_ID || priceId === process.env.NEXT_PUBLIC_POLAR_TEAM_SMALL_YEARLY_PRICE_ID) {
+        planType = 'team_small';
+      } else if (priceId.includes('team_large') || priceId === process.env.NEXT_PUBLIC_POLAR_TEAM_LARGE_MONTHLY_PRICE_ID || priceId === process.env.NEXT_PUBLIC_POLAR_TEAM_LARGE_YEARLY_PRICE_ID) {
+        planType = 'team_large';
+      } else {
+        planType = 'freelancer'; // default for freelancer plans
+      }
+    }
+    
+    console.log('Determined plan type:', planType);
     
     // Support all plan types
     const validPlanTypes = ['freelancer', 'team_small', 'team_large'];
@@ -80,7 +100,7 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
       polarCustomerId: data.customer_id,
       ownerId: ownerId,
       organizationId: planType !== 'freelancer' ? data.metadata?.organization_id : undefined,
-      planType: planType,
+      planType: planType as "freelancer" | "team_small" | "team_large",
       status: data.status,
       currentPeriodStart: new Date(data.current_period_start).getTime(),
       currentPeriodEnd: new Date(data.current_period_end).getTime(),
@@ -92,7 +112,7 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
 
     // Assign role to user in Convex
     if (ownerId !== 'unknown') {
-      await assignUserRole(ctx, ownerId, userRole, planType);
+      await assignUserRole(ctx, ownerId, userRole, planType, subscriptionId);
     }
 
     return { status: 'processed', subscriptionId, action: 'created', userRole };
@@ -103,8 +123,8 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
 }
 
 // Helper function to assign role to user
-async function assignUserRole(ctx: MutationCtx, userId: string, role: string, planType: string) {
-  console.log(`Assigning role ${role} to user ${userId}`);
+async function assignUserRole(ctx: MutationCtx, userId: string, role: string, planType: string, subscriptionId: any) {
+  console.log(`Assigning role ${role} and plan ${planType} to user ${userId}`);
   
   try {
     // Find user in Convex
@@ -114,9 +134,11 @@ async function assignUserRole(ctx: MutationCtx, userId: string, role: string, pl
       .first();
 
     if (existingUser) {
-      // Update existing user with role
+      // Update existing user with role and plan info
       await ctx.db.patch(existingUser._id, {
         businessRole: role as any,
+        planType: planType as any,
+        subscriptionId: subscriptionId,
         updatedAt: Date.now(),
       });
       console.log(`Updated existing user ${userId} with role ${role}`);
