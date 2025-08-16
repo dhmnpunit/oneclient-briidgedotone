@@ -202,14 +202,13 @@ async function handleMembershipCreated(membershipData: any) {
     agencyId: organization.id,
   };
   
-  // Email: Use webhook email if available, otherwise preserve existing
+  // Email: Only include email if we have valid data
   if (email && email.trim()) {
     updateArgs.email = email;
   } else if (existingUser?.email && existingUser.email.trim()) {
     updateArgs.email = existingUser.email;
-  } else {
-    updateArgs.email = ''; // Required field fallback
   }
+  // If no valid email data, don't include email field at all
   
   // Name: Use webhook name if available, otherwise preserve existing
   const fullName = `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim();
