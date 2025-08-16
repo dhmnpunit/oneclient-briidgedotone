@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { internalMutation, internalQuery, query } from "./_generated/server";
+import { internalMutation, internalQuery, query, mutation } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
 
 // Generate a secure random token
@@ -217,8 +217,20 @@ export const acceptInvitation = internalMutation({
   },
 });
 
-// Get pending invitations for an inviter
-export const getPendingInvitations = internalQuery({
+// Get pending invitations for an inviter (public version for client use)
+export const getPendingInvitations = query({
+  args: { inviterUserId: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("clientInvitations")
+      .withIndex("by_inviter", (q) => q.eq("inviterUserId", args.inviterUserId))
+      .filter((q) => q.eq(q.field("status"), "pending"))
+      .collect();
+  },
+});
+
+// Internal version for server use
+export const getPendingInvitationsInternal = internalQuery({
   args: { inviterUserId: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db
