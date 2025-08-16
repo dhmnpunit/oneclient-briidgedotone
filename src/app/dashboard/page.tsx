@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
 import { useUser } from '@clerk/nextjs';
-import { PostCheckoutSync } from '@/components/PostCheckoutSync';
 
 function DashboardRedirectContent() {
   const router = useRouter();
@@ -63,15 +62,12 @@ function DashboardRedirectContent() {
 
   // Loading state
   return (
-    <>
-      <PostCheckoutSync />
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Redirecting to your dashboard...</p>
-        </div>
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+        <p className="mt-4 text-gray-600">Redirecting to your dashboard...</p>
       </div>
-    </>
+    </div>
   );
 }
 

@@ -50,14 +50,8 @@ export default function OnboardingPage() {
         businessRole: 'agency_member',
         agencyId: firstOrg.organization.id,
       }).then(() => {
-        // Update Clerk metadata
-        user.update({
-          unsafeMetadata: {
-            role: 'agency_member',
-          },
-        }).then(() => {
-          router.push('/agency-member/dashboard');
-        });
+        // Redirect to dashboard
+        router.push('/agency-member/dashboard');
       });
       return;
     }
@@ -115,13 +109,6 @@ export default function OnboardingPage() {
 
     setIsLoading(true);
     try {
-      // Update Clerk metadata
-      await user.update({
-        unsafeMetadata: {
-          role: selectedRole,
-        },
-      });
-
       // Sync user to Convex
       await syncUser({
         clerkId: user.id,
