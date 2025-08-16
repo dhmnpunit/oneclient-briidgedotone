@@ -77,25 +77,23 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
       return { status: 'error', error: 'Missing customer email' };
     }
     
-    if (!priceId) {
-      console.error('No price ID found in webhook data');
-      return { status: 'error', error: 'Missing price ID' };
+
+    // Try to get user ID from metadata first, then fall back to email lookup
+    let ownerId = data.metadata?.owner_id || 'unknown';
+    
+    if (ownerId === 'unknown' && customerEmail) {
+      const user = await ctx.db
+        .query("users")
+        .withIndex("by_email", (q) => q.eq("email", customerEmail))
+        .first();
+      
+      if (user) {
+        ownerId = user.clerkId;
+        console.log('Found user by email:', ownerId);
+      }
     }
     
-    // Try to find user by email
-    let ownerId = 'unknown';
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_email", (q) => q.eq("email", customerEmail))
-      .first();
-    
-    if (user) {
-      ownerId = user.clerkId;
-      console.log('Found user by email:', ownerId);
-    } else {
-      console.error('User not found with email:', customerEmail);
-      return { status: 'error', error: 'User not found' };
-    }
+    console.log('Final ownerId:', ownerId);
     
 
     // Determine plan type from price ID instead of metadata
