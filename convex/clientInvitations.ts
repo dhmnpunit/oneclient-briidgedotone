@@ -118,7 +118,7 @@ export const validateInvitationToken = query({
 });
 
 // Accept invitation
-export const acceptInvitation = internalMutation({
+export const acceptInvitation = mutation({
   args: {
     token: v.string(),
     clerkUserId: v.string(),
