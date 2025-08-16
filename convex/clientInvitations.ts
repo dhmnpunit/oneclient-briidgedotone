@@ -67,7 +67,7 @@ export const sendClientInvitation = mutation({
 });
 
 // Validate invitation token
-export const validateInvitationToken = internalQuery({
+export const validateInvitationToken = query({
   args: { token: v.string() },
   handler: async (ctx, args) => {
     const invitation = await ctx.db
