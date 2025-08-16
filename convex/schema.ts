@@ -7,12 +7,12 @@ export default defineSchema({
     email: v.string(),
     name: v.optional(v.string()),
     avatar: v.optional(v.string()),
-    businessRole: v.union(
+    businessRole: v.optional(v.union(
       v.literal("agency_owner"),
       v.literal("agency_member"), 
       v.literal("freelancer"),
       v.literal("client")
-    ),
+    )),
     agencyId: v.optional(v.string()), // Reference to Clerk organization ID
     invitedByUserId: v.optional(v.string()), // Who invited this client
     invitedByAgencyId: v.optional(v.string()), // Which agency invited them
