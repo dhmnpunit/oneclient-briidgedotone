@@ -116,7 +116,7 @@ The OneClient Team
 
   try {
     const { data: emailData, error } = await resend.emails.send({
-      from: 'OneClient <onboarding@resend.dev>', // Use Resend's test domain for now
+      from: 'OneClient <noreply@oneclient.live>',
       to: [recipientEmail],
       subject,
       html,
