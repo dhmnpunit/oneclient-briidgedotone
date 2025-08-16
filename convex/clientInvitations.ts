@@ -8,7 +8,7 @@ function generateInvitationToken(): string {
 }
 
 // Send client invitation
-export const sendClientInvitation = internalMutation({
+export const sendClientInvitation = mutation({
   args: {
     name: v.optional(v.string()),
     email: v.string(),
