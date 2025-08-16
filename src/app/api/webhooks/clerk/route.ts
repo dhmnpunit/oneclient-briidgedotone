@@ -118,16 +118,16 @@ async function handleUserEvent(userData: any) {
     }
   }
 
-  // New user without role - sync basic info, role will be assigned on subscription
+  // New user without invitation - assign default freelancer role
   await callConvexMutation('users:syncUserFromClerk', {
     clerkId: userData.id,
     email: userEmail,
     name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
     avatar: userData.image_url,
-    businessRole: 'pending', // No role until subscription
+    businessRole: 'freelancer', // Default role for new users
   });
   
-  console.log(`User ${userData.id} synced to Convex with pending role`);
+  console.log(`User ${userData.id} synced to Convex with freelancer role`);
 }
 
 async function handleMembershipCreated(membershipData: any) {
