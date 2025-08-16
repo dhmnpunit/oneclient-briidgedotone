@@ -1,6 +1,11 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 
+// Helper function to generate custom agency ID
+function generateCustomAgencyId(): string {
+  return `agency_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+}
+
 export const syncAgencyFromClerkInternal = internalMutation({
   args: {
     clerkOrgId: v.string(),

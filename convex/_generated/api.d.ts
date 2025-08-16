@@ -15,8 +15,10 @@ import type {
 } from "convex/server";
 import type * as agencies from "../agencies.js";
 import type * as agencyBilling from "../agencyBilling.js";
+import type * as agencyInvitations from "../agencyInvitations.js";
 import type * as clientInvitations from "../clientInvitations.js";
 import type * as clients from "../clients.js";
+import type * as customAgencies from "../customAgencies.js";
 import type * as invoices from "../invoices.js";
 import type * as messages from "../messages.js";
 import type * as polarSubscriptions from "../polarSubscriptions.js";
@@ -42,8 +44,10 @@ import type * as users from "../users.js";
 declare const fullApi: ApiFromModules<{
   agencies: typeof agencies;
   agencyBilling: typeof agencyBilling;
+  agencyInvitations: typeof agencyInvitations;
   clientInvitations: typeof clientInvitations;
   clients: typeof clients;
+  customAgencies: typeof customAgencies;
   invoices: typeof invoices;
   messages: typeof messages;
   polarSubscriptions: typeof polarSubscriptions;
