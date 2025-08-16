@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { internalMutation, internalQuery, mutation } from "./_generated/server";
+import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 
 export const syncAgencyFromClerkInternal = internalMutation({
   args: {
@@ -30,7 +30,19 @@ export const syncAgencyFromClerkInternal = internalMutation({
   },
 });
 
-export const getAgencyMembers = internalQuery({
+// Public version for client use
+export const getAgencyMembers = query({
+  args: { agencyId: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("users")
+      .withIndex("by_agency", (q) => q.eq("agencyId", args.agencyId))
+      .collect();
+  },
+});
+
+// Internal version for server use
+export const getAgencyMembersInternal = internalQuery({
   args: { agencyId: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db
