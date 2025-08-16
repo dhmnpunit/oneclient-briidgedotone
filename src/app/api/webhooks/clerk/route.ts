@@ -119,10 +119,14 @@ async function handleUserEvent(userData: any) {
   }
 
   // Check if user already exists (might have been created by organization membership webhook)
-  // Add retry logic for race conditions
+  console.log(`=== CHECKING FOR EXISTING USER ===`);
+  console.log(`Looking for user with clerkId: ${userData.id}`);
+  
   let existingUser = await callConvexQuery('users:getUserByClerkId', {
     clerkId: userData.id
   });
+  
+  console.log(`First lookup result:`, existingUser ? { id: existingUser._id, email: existingUser.email, role: existingUser.businessRole } : 'null');
   
   // If user not found, wait a bit and try again (race condition handling)
   if (!existingUser) {
@@ -132,6 +136,9 @@ async function handleUserEvent(userData: any) {
       clerkId: userData.id
     });
     console.log(`After retry, user found: ${!!existingUser}`);
+    if (existingUser) {
+      console.log(`Retry found user:`, { id: existingUser._id, email: existingUser.email, role: existingUser.businessRole });
+    }
   }
 
   if (existingUser) {
@@ -242,7 +249,15 @@ async function handleMembershipCreated(membershipData: any) {
     updateArgs.avatar = existingUser.avatar;
   }
   
-  await callConvexMutation('users:syncUserFromClerk', updateArgs);
+  console.log(`Calling syncUserFromClerk with args:`, JSON.stringify(updateArgs, null, 2));
+  
+  try {
+    const result = await callConvexMutation('users:syncUserFromClerk', updateArgs);
+    console.log(`syncUserFromClerk result:`, result);
+  } catch (error) {
+    console.error(`syncUserFromClerk failed:`, error);
+    throw error;
+  }
   
   console.log(`Updated user ${public_user_data.user_id} to agency_member role, email: ${updateArgs.email}`);
 }
