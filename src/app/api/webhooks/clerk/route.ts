@@ -118,6 +118,25 @@ async function handleUserEvent(userData: any) {
     }
   }
 
+  // Check if user already exists (might have been created by organization membership webhook)
+  const existingUser = await callConvexQuery('users:getUserByClerkId', {
+    clerkId: userData.id
+  });
+
+  if (existingUser) {
+    // User already exists - don't overwrite their role, just update other fields
+    await callConvexMutation('users:syncUserFromClerk', {
+      clerkId: userData.id,
+      email: userEmail,
+      name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
+      avatar: userData.image_url,
+      businessRole: existingUser.businessRole, // Preserve existing role
+    });
+    
+    console.log(`User ${userData.id} updated in Convex, preserved existing role: ${existingUser.businessRole}`);
+    return;
+  }
+
   // New user without invitation - assign default freelancer role
   await callConvexMutation('users:syncUserFromClerk', {
     clerkId: userData.id,
