@@ -72,8 +72,16 @@ export const useInvitations = () => {
 
   // Send invitation
   const sendInvitation = async (): Promise<{ success: boolean; error?: string }> => {
+    console.log("Send invitation debug:");
+    console.log("Form validation result:", validateInvitationForm());
+    console.log("Organization exists:", !!organization);
+    console.log("Organization data:", organization);
+    
     if (!validateInvitationForm() || !organization) {
-      return { success: false, error: "Form validation failed or no organization found" };
+      const errorMessage = !validateInvitationForm() 
+        ? "Form validation failed" 
+        : "No organization found";
+      return { success: false, error: errorMessage };
     }
 
     setIsInviting(true);
