@@ -158,6 +158,50 @@ export const getCurrentUser = query({
   },
 });
 
+// Simple email update mutation for webhooks
+export const updateUserEmail = mutation({
+  args: {
+    clerkId: v.string(),
+    email: v.string(),
+  },
+  handler: async (ctx, args) => {
+    console.log(`updateUserEmail called with clerkId: ${args.clerkId}, email: ${args.email}`);
+    
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", args.clerkId))
+      .first();
+
+    console.log(`Found user:`, user ? { _id: user._id, currentEmail: user.email, businessRole: user.businessRole } : 'null');
+
+    if (user) {
+      console.log(`Attempting to patch user ${user._id} with email: ${args.email}`);
+      
+      try {
+        await ctx.db.patch(user._id, {
+          email: args.email,
+          updatedAt: Date.now(),
+        });
+        
+        // Verify the update worked
+        const updatedUser = await ctx.db.get(user._id);
+        console.log(`After patch - user email is now: ${updatedUser?.email}`);
+        
+        return { 
+          success: true, 
+          updatedEmail: args.email, 
+          actualEmailInDB: updatedUser?.email,
+          userIdPatched: user._id
+        };
+      } catch (error) {
+        console.error(`Error patching user:`, error);
+        return { success: false, reason: 'Patch failed', error: String(error) };
+      }
+    }
+    return { success: false, reason: 'User not found' };
+  },
+});
+
 // Public version for webhooks
 export const syncUserFromClerk = mutation({
   args: {
@@ -192,8 +236,10 @@ export const syncUserFromClerk = mutation({
       if (args.email !== undefined) {
         if (args.email && args.email.trim()) {
           updateData.email = args.email;
+        } else if (existingUser.email && existingUser.email.trim()) {
+          updateData.email = existingUser.email; // Preserve existing if it's valid
         } else {
-          updateData.email = existingUser.email || ''; // Preserve existing or fallback to empty
+          updateData.email = args.email || ''; // Use provided email even if empty
         }
       }
       // If email not provided at all, don't update it (preserve existing)
