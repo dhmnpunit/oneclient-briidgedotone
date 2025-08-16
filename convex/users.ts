@@ -162,7 +162,7 @@ export const getCurrentUser = query({
 export const syncUserFromClerk = mutation({
   args: {
     clerkId: v.string(),
-    email: v.optional(v.string()),
+    email: v.string(),
     name: v.optional(v.string()),
     avatar: v.optional(v.string()),
     businessRole: v.union(
