@@ -11,8 +11,7 @@ export default defineSchema({
       v.literal("agency_owner"),
       v.literal("agency_member"), 
       v.literal("freelancer"),
-      v.literal("client"),
-      v.literal("pending")
+      v.literal("client")
     ),
     agencyId: v.optional(v.string()), // Reference to Clerk organization ID
     invitedByUserId: v.optional(v.string()), // Who invited this client
