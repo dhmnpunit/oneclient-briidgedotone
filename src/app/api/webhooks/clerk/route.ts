@@ -182,27 +182,53 @@ async function handleMembershipCreated(membershipData: any) {
               public_user_data.primary_email_address || 
               '';
   
-  // If no email in webhook, get existing user's email from Convex
+  // Get existing user to preserve their data
+  const existingUser = await callConvexQuery('users:getUserByClerkId', {
+    clerkId: public_user_data.user_id
+  });
+  
+  // If no email in webhook, use existing user's email
   if (!email || !email.trim()) {
-    const existingUser = await callConvexQuery('users:getUserByClerkId', {
-      clerkId: public_user_data.user_id
-    });
     email = existingUser?.email || '';
   }
   
   console.log('Extracted email:', email);
+  console.log('Existing user email:', existingUser?.email);
   
-  // Update user with agency information
-  await callConvexMutation('users:syncUserFromClerk', {
+  // Update user with agency information - be defensive about existing data
+  const updateArgs: any = {
     clerkId: public_user_data.user_id,
-    email: email,
-    name: `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim(),
-    avatar: public_user_data.image_url,
-    businessRole: 'agency_member', // New members are agency_member by default
+    businessRole: 'agency_member', // Always update to agency_member
     agencyId: organization.id,
-  });
+  };
   
-  console.log(`Updated user ${public_user_data.user_id} to agency_member role`);
+  // Email: Use webhook email if available, otherwise preserve existing
+  if (email && email.trim()) {
+    updateArgs.email = email;
+  } else if (existingUser?.email && existingUser.email.trim()) {
+    updateArgs.email = existingUser.email;
+  } else {
+    updateArgs.email = ''; // Required field fallback
+  }
+  
+  // Name: Use webhook name if available, otherwise preserve existing
+  const fullName = `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim();
+  if (fullName) {
+    updateArgs.name = fullName;
+  } else if (existingUser?.name) {
+    updateArgs.name = existingUser.name;
+  }
+  
+  // Avatar: Use webhook avatar if available, otherwise preserve existing  
+  if (public_user_data.image_url) {
+    updateArgs.avatar = public_user_data.image_url;
+  } else if (existingUser?.avatar) {
+    updateArgs.avatar = existingUser.avatar;
+  }
+  
+  await callConvexMutation('users:syncUserFromClerk', updateArgs);
+  
+  console.log(`Updated user ${public_user_data.user_id} to agency_member role, email: ${updateArgs.email}`);
 }
 
 async function handleMembershipUpdated(membershipData: any) {
