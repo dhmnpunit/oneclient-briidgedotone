@@ -26,11 +26,23 @@ export const syncUserFromClerkInternal = internalMutation({
     if (existingUser) {
       // Update existing user - preserve invitation fields if not provided
       const updateData: any = {
-        email: args.email,
-        name: args.name,
-        avatar: args.avatar,
         businessRole: args.businessRole,
         updatedAt: Date.now(),
+      };
+      
+      // Only update email if provided AND not empty, otherwise preserve existing
+      if (args.email && args.email.trim()) {
+        updateData.email = args.email;
+      }
+      
+      // Only update name if provided AND not empty, otherwise preserve existing
+      if (args.name && args.name.trim()) {
+        updateData.name = args.name;
+      }
+      
+      // Only update avatar if provided AND not empty, otherwise preserve existing
+      if (args.avatar && args.avatar.trim()) {
+        updateData.avatar = args.avatar;
       };
       
       // Only update agencyId if provided AND not null/undefined, otherwise preserve existing
@@ -172,11 +184,23 @@ export const syncUserFromClerk = mutation({
     if (existingUser) {
       // Update existing user - preserve invitation fields if not provided
       const updateData: any = {
-        email: args.email,
-        name: args.name,
-        avatar: args.avatar,
         businessRole: args.businessRole,
         updatedAt: Date.now(),
+      };
+      
+      // Only update email if provided AND not empty, otherwise preserve existing
+      if (args.email && args.email.trim()) {
+        updateData.email = args.email;
+      }
+      
+      // Only update name if provided AND not empty, otherwise preserve existing
+      if (args.name && args.name.trim()) {
+        updateData.name = args.name;
+      }
+      
+      // Only update avatar if provided AND not empty, otherwise preserve existing
+      if (args.avatar && args.avatar.trim()) {
+        updateData.avatar = args.avatar;
       };
       
       // Only update agencyId if provided AND not null/undefined, otherwise preserve existing
