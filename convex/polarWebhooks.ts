@@ -68,9 +68,10 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
     console.log('Customer ID:', customerId);
     console.log('Customer Email:', customerEmail);
     
-    // Try to find user by email if we have it
-    let ownerId = 'unknown';
-    if (customerEmail) {
+    // Try to get user ID from metadata first, then fall back to email lookup
+    let ownerId = data.metadata?.owner_id || 'unknown';
+    
+    if (ownerId === 'unknown' && customerEmail) {
       const user = await ctx.db
         .query("users")
         .withIndex("by_email", (q) => q.eq("email", customerEmail))
@@ -81,6 +82,8 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
         console.log('Found user by email:', ownerId);
       }
     }
+    
+    console.log('Final ownerId:', ownerId);
     
     // Determine plan type from price ID instead of metadata
     const priceId = data.price_id || data.price?.id;
