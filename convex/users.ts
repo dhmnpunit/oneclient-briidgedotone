@@ -162,7 +162,7 @@ export const getCurrentUser = query({
 export const syncUserFromClerk = mutation({
   args: {
     clerkId: v.string(),
-    email: v.string(),
+    email: v.optional(v.string()),
     name: v.optional(v.string()),
     avatar: v.optional(v.string()),
     businessRole: v.union(
@@ -188,14 +188,15 @@ export const syncUserFromClerk = mutation({
         updatedAt: Date.now(),
       };
       
-      // Always update email - use provided email or preserve existing
-      if (args.email && args.email.trim()) {
-        updateData.email = args.email;
-      } else if (existingUser.email) {
-        updateData.email = existingUser.email;
-      } else {
-        updateData.email = args.email || ''; // Fallback to provided email even if empty
+      // Update email only if provided and valid, otherwise preserve existing
+      if (args.email !== undefined) {
+        if (args.email && args.email.trim()) {
+          updateData.email = args.email;
+        } else {
+          updateData.email = existingUser.email || ''; // Preserve existing or fallback to empty
+        }
       }
+      // If email not provided at all, don't update it (preserve existing)
       
       // Only update name if provided AND not empty, otherwise preserve existing
       if (args.name && args.name.trim()) {
@@ -227,7 +228,7 @@ export const syncUserFromClerk = mutation({
       // Create new user
       const newUserId = await ctx.db.insert("users", {
         clerkId: args.clerkId,
-        email: args.email,
+        email: args.email || '',
         name: args.name,
         avatar: args.avatar,
         businessRole: args.businessRole,
