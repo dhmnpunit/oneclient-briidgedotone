@@ -51,3 +51,11 @@ export const getSubscriptionByPolarId = query({
       .first();
   },
 });
+
+// Debug function to get all subscriptions
+export const getAllSubscriptions = query({
+  args: {},
+  handler: async (ctx) => {
+    return await ctx.db.query("polarSubscriptions").collect();
+  },
+});

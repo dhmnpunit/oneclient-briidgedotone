@@ -8,12 +8,12 @@ const PRICE_TO_PLAN_MAP = {
   '15a23a55-8249-4f48-8b24-821b56328a90': 'freelancer', // yearly
   
   // Team Small plans
-  '014f1b14-954a-4578-9c7d-7866f6e1d0f4': 'team_small', // monthly
-  '79bf3df6-4f90-48a7-9a1d-66851934b661': 'team_small', // yearly
+  'ee03e2ff-53a0-4d5c-954b-942f667cef56': 'team_small', // monthly (REAL PRICE ID)
+  '79bf3df6-4f90-48a7-9a1d-66851934b661': 'team_small', // yearly (UPDATE THIS TOO)
   
   // Team Large plans
-  '55e39ced-9899-4bbb-ae4b-133378b77935': 'team_large', // monthly
-  '8986b4bc-1b8a-4df7-9dbd-491603919b0b': 'team_large', // yearly
+  '55e39ced-9899-4bbb-ae4b-133378b77935': 'team_large', // monthly (UPDATE THIS TOO)
+  '8986b4bc-1b8a-4df7-9dbd-491603919b0b': 'team_large', // yearly (UPDATE THIS TOO)
 } as const;
 
 // Helper function to determine plan type from price ID
@@ -97,10 +97,17 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
       return { status: 'error', error: 'User not found' };
     }
     
-    const planType = getPlanTypeFromPriceId(priceId);
+
+    // Determine plan type from price ID instead of metadata
+    const priceId = data.price_id || data.price?.id;
+    console.log('RAW WEBHOOK DATA - price_id:', data.price_id, 'price.id:', data.price?.id, 'product_id:', data.product_id);
+    console.log('FINAL PRICE ID USED:', priceId);
+    console.log('AVAILABLE MAPPING KEYS:', Object.keys(PRICE_TO_PLAN_MAP));
     
-    console.log('Determined plan type:', planType, 'from price ID:', priceId);
-    console.log('Available prices:', data.prices);
+    const planType = priceId ? getPlanTypeFromPriceId(priceId) : 'freelancer';
+    
+    console.log('MAPPED PLAN TYPE:', planType, 'from price ID:', priceId);
+    console.log('MAPPING LOOKUP RESULT:', PRICE_TO_PLAN_MAP[priceId as keyof typeof PRICE_TO_PLAN_MAP]);
     
     // Support all plan types
     const validPlanTypes = ['freelancer', 'team_small', 'team_large'];
