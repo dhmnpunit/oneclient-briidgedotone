@@ -1,5 +1,5 @@
 "use client";
-import { useUser, useOrganizationList, useAuth } from "@clerk/nextjs";
+import { useUser, useOrganizationList } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useMutation } from "convex/react";
@@ -8,8 +8,7 @@ import { SubscriptionGuard } from "@/components/SubscriptionGuard";
 
 export default function CreateAgencyPage() {
   const { user } = useUser();
-  const { createOrganization } = useOrganizationList();
-  const { setActive } = useAuth();
+  const { createOrganization, setActive } = useOrganizationList();
   const router = useRouter();
   const [agencyName, setAgencyName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -25,7 +24,9 @@ export default function CreateAgencyPage() {
       const organization = await createOrganization({ name: agencyName });
       
       // Set the new organization as active for the user
-      await setActive({ organization: organization.id });
+      if (setActive) {
+        await setActive({ organization: organization.id });
+      }
       
       // Agency created successfully - no need to update metadata
 
