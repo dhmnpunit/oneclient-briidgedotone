@@ -119,9 +119,20 @@ async function handleUserEvent(userData: any) {
   }
 
   // Check if user already exists (might have been created by organization membership webhook)
-  const existingUser = await callConvexQuery('users:getUserByClerkId', {
+  // Add retry logic for race conditions
+  let existingUser = await callConvexQuery('users:getUserByClerkId', {
     clerkId: userData.id
   });
+  
+  // If user not found, wait a bit and try again (race condition handling)
+  if (!existingUser) {
+    console.log(`User ${userData.id} not found, waiting 1 second and retrying...`);
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    existingUser = await callConvexQuery('users:getUserByClerkId', {
+      clerkId: userData.id
+    });
+    console.log(`After retry, user found: ${!!existingUser}`);
+  }
 
   if (existingUser) {
     console.log(`=== USER EXISTS - UPDATING EMAIL ===`);
