@@ -22,9 +22,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Invalid plan type' }, { status: 400 });
     }
 
-    // Determine user role based on plan type
-    const userRole = planType === 'freelancer' ? 'freelancer' : 'agency_owner';
-
     // Create checkout session with Polar
     const checkoutSession = await polar.checkouts.create({
       products: [priceId],
@@ -33,7 +30,6 @@ export async function POST(req: Request) {
       metadata: {
         owner_id: userId,
         plan_type: planType,
-        user_role: userRole,
       },
     });
 

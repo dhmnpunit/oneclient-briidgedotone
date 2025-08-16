@@ -49,13 +49,8 @@ export default function ProtectedRoute({ children, requiredRole }: ProtectedRout
         return; // Still loading
       }
 
-      // Check if user has required role in Convex
-      let userRole = convexUser?.businessRole;
-      
-      // Fallback to Clerk metadata if no Convex role (for regular sign-ups)
-      if (!userRole) {
-        userRole = user.unsafeMetadata?.role as string;
-      }
+      // Check if user has required role in Convex (single source of truth)
+      const userRole = convexUser?.businessRole;
       
       if (userRole !== requiredRole) {
         setIsRedirecting(true);
@@ -114,10 +109,7 @@ export default function ProtectedRoute({ children, requiredRole }: ProtectedRout
   }
 
   // Check role (same logic as useEffect)
-  let userRole = convexUser?.businessRole;
-  if (!userRole) {
-    userRole = user.unsafeMetadata?.role as string;
-  }
+  const userRole = convexUser?.businessRole;
   
   if (userRole !== requiredRole) {
     return (
