@@ -140,12 +140,13 @@ async function assignUserRole(ctx: MutationCtx, userId: string, role: string, pl
       .first();
 
     if (existingUser) {
-      // Update existing user with role
+      // Update existing user with role and plan type
       await ctx.db.patch(existingUser._id, {
         businessRole: role as any,
+        planType: planType as "freelancer" | "agency" | "team_small" | "team_large",
         updatedAt: Date.now(),
       });
-      console.log(`Updated existing user ${userId} with role ${role}`);
+      console.log(`Updated existing user ${userId} with role ${role} and plan type ${planType}`);
       return { success: true, userId: existingUser._id };
     } else {
       console.log(`User ${userId} not found in Convex database - will be synced on next login`);
