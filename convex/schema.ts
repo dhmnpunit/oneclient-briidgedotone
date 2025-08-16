@@ -13,7 +13,8 @@ export default defineSchema({
       v.literal("freelancer"),
       v.literal("client")
     )),
-    agencyId: v.optional(v.string()), // Reference to Clerk organization ID
+    agencyId: v.optional(v.string()), // Reference to Clerk organization ID (keeping temporarily)
+    customAgencyId: v.optional(v.string()), // Reference to custom agency ID
     invitedByUserId: v.optional(v.string()), // Who invited this client
     invitedByAgencyId: v.optional(v.string()), // Which agency invited them
     
@@ -56,16 +57,56 @@ export default defineSchema({
     .index("by_clerk_id", ["clerkId"])
     .index("by_email", ["email"])
     .index("by_agency", ["agencyId"])
+    .index("by_custom_agency", ["customAgencyId"])
     .index("by_polar_customer", ["polarCustomerId"])
     .index("by_subscription", ["subscriptionId"]),
     
   agencies: defineTable({
-    clerkOrgId: v.string(), // Reference to Clerk organization ID
+    id: v.optional(v.string()), // Custom agency ID (will replace clerkOrgId)
+    clerkOrgId: v.optional(v.string()), // Reference to Clerk organization ID (keeping temporarily)
     name: v.string(),
     ownerId: v.string(), // Clerk user ID of owner
     settings: v.optional(v.object({})),
     createdAt: v.number(),
-  }).index("by_clerk_org_id", ["clerkOrgId"]),
+  })
+    .index("by_custom_id", ["id"])
+    .index("by_clerk_org_id", ["clerkOrgId"]),
+
+  agencyMemberships: defineTable({
+    agencyId: v.string(), // Custom agency ID
+    userId: v.string(), // Clerk user ID
+    role: v.union(v.literal("owner"), v.literal("member")),
+    invitedAt: v.optional(v.number()), // When invitation was sent
+    joinedAt: v.number(), // When user joined/accepted
+    invitedBy: v.optional(v.string()), // Who invited them (for members)
+  })
+    .index("by_agency", ["agencyId"])
+    .index("by_user", ["userId"])
+    .index("by_agency_user", ["agencyId", "userId"]),
+
+  agencyInvitations: defineTable({
+    agencyId: v.string(), // Custom agency ID
+    email: v.string(), // Invitee email
+    name: v.optional(v.string()), // Invitee name
+    inviterUserId: v.string(), // Who sent invitation (agency owner)
+    token: v.string(), // Secure invitation token
+    role: v.literal("member"), // Always member (owners created via subscription)
+    status: v.union(
+      v.literal("pending"),
+      v.literal("accepted"), 
+      v.literal("expired"),
+      v.literal("cancelled")
+    ),
+    personalMessage: v.optional(v.string()),
+    expiresAt: v.number(), // 7 days from creation
+    createdAt: v.number(),
+    acceptedAt: v.optional(v.number()),
+  })
+    .index("by_agency", ["agencyId"])
+    .index("by_email", ["email"])
+    .index("by_token", ["token"])
+    .index("by_inviter", ["inviterUserId"])
+    .index("by_status", ["status"]),
   
   clients: defineTable({
     clerkId: v.optional(v.string()), // Client's Clerk user ID (empty until invitation accepted)
