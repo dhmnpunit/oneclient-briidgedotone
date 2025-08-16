@@ -124,35 +124,41 @@ async function handleUserEvent(userData: any) {
   });
 
   if (existingUser) {
-    // User already exists - preserve their role but update other fields (especially email)
-    const updateData: any = {
-      clerkId: userData.id,
-      businessRole: existingUser.businessRole, // Preserve existing role
-    };
+    console.log(`=== USER EXISTS - UPDATING EMAIL ===`);
+    console.log(`Existing user email: "${existingUser.email}"`);
+    console.log(`New email from webhook: "${userEmail}"`);
     
-    // Always update email if we have it from user.created webhook
+    // User already exists - use dedicated email update if we have email
     if (userEmail && userEmail.trim()) {
-      updateData.email = userEmail;
-    } else if (existingUser.email) {
-      updateData.email = existingUser.email; // Keep existing email
+      console.log(`Calling updateUserEmail mutation...`);
+      try {
+        const emailResult = await callConvexMutation('users:updateUserEmail', {
+          clerkId: userData.id,
+          email: userEmail,
+        });
+        console.log(`Email update mutation result:`, JSON.stringify(emailResult, null, 2));
+      } catch (error) {
+        console.error(`Email update mutation failed:`, error);
+      }
     } else {
-      updateData.email = ''; // Fallback to empty string to satisfy required field
+      console.log(`No valid email to update - skipping email update`);
     }
     
-    // Update name if we have it
-    const fullName = `${userData.first_name || ''} ${userData.last_name || ''}`.trim();
-    if (fullName) {
-      updateData.name = fullName;
+    // Then update other fields while preserving role
+    console.log(`Updating other user fields...`);
+    try {
+      await callConvexMutation('users:syncUserFromClerk', {
+        clerkId: userData.id,
+        businessRole: existingUser.businessRole, // Preserve existing role
+        name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
+        avatar: userData.image_url,
+      });
+      console.log(`Other fields updated successfully`);
+    } catch (error) {
+      console.error(`Failed to update other fields:`, error);
     }
     
-    // Update avatar if we have it
-    if (userData.image_url) {
-      updateData.avatar = userData.image_url;
-    }
-    
-    await callConvexMutation('users:syncUserFromClerk', updateData);
-    
-    console.log(`User ${userData.id} updated in Convex, preserved existing role: ${existingUser.businessRole}, updated email: ${updateData.email}`);
+    console.log(`User ${userData.id} updated in Convex, preserved existing role: ${existingUser.businessRole}, attempted email update: ${userEmail}`);
     return;
   }
 
