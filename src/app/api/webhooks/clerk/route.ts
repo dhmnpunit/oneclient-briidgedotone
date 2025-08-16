@@ -124,7 +124,7 @@ async function handleUserEvent(userData: any) {
     email: userEmail,
     name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
     avatar: userData.image_url,
-    businessRole: 'freelancer', // Default role, will be updated on subscription
+    businessRole: 'freelancer', // Default role until subscription, required by schema
   });
   
   console.log(`User ${userData.id} synced to Convex with default freelancer role`);
