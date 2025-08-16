@@ -188,9 +188,13 @@ export const syncUserFromClerk = mutation({
         updatedAt: Date.now(),
       };
       
-      // Only update email if provided AND not empty, otherwise preserve existing
+      // Always update email - use provided email or preserve existing
       if (args.email && args.email.trim()) {
         updateData.email = args.email;
+      } else if (existingUser.email) {
+        updateData.email = existingUser.email;
+      } else {
+        updateData.email = args.email || ''; // Fallback to provided email even if empty
       }
       
       // Only update name if provided AND not empty, otherwise preserve existing
