@@ -48,7 +48,7 @@ export default defineSchema({
     // Polar subscription references
     polarCustomerId: v.optional(v.string()),
     subscriptionId: v.optional(v.id("polarSubscriptions")),
-    planType: v.optional(v.union(v.literal("freelancer"), v.literal("agency"), v.literal("team_small"), v.literal("team_large"))),
+    planType: v.optional(v.union(v.literal("freelancer"), v.literal("team_small"), v.literal("team_large"))),
     subscriptionStatus: v.optional(v.string()),
     
     createdAt: v.number(),

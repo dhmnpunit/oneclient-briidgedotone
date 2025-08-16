@@ -1,6 +1,26 @@
 import { v } from "convex/values";
 import { mutation, QueryCtx, MutationCtx } from "./_generated/server";
 
+// Price ID to Plan Type mapping
+const PRICE_TO_PLAN_MAP = {
+  // Freelancer plans
+  '9f810ea5-30e6-4f96-9737-f1b2bcea59cd': 'freelancer', // monthly
+  '15a23a55-8249-4f48-8b24-821b56328a90': 'freelancer', // yearly
+  
+  // Team Small plans
+  '014f1b14-954a-4578-9c7d-7866f6e1d0f4': 'team_small', // monthly
+  '79bf3df6-4f90-48a7-9a1d-66851934b661': 'team_small', // yearly
+  
+  // Team Large plans
+  '55e39ced-9899-4bbb-ae4b-133378b77935': 'team_large', // monthly
+  '8986b4bc-1b8a-4df7-9dbd-491603919b0b': 'team_large', // yearly
+} as const;
+
+// Helper function to determine plan type from price ID
+function getPlanTypeFromPriceId(priceId: string): string {
+  return PRICE_TO_PLAN_MAP[priceId as keyof typeof PRICE_TO_PLAN_MAP] || 'freelancer';
+}
+
 // Process Polar webhook events
 export const processWebhookEvent = mutation({
   args: {
@@ -33,9 +53,11 @@ export const processWebhookEvent = mutation({
 
 // Handle subscription created
 async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
-  console.log('Handling subscription created:', data);
+  console.log('Handling subscription created:', JSON.stringify(data, null, 2));
   console.log('Metadata:', data.metadata);
   console.log('Owner ID:', data.metadata?.owner_id);
+  console.log('Price ID:', data.price_id || data.price?.id);
+  console.log('Product ID:', data.product_id || data.product?.id);
   
   try {
     // Since metadata was removed, we need to get the user ID from the customer data
@@ -60,27 +82,11 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
       }
     }
     
-    // Since metadata was removed, determine plan type from the product/price
-    // We'll need to map the product/price ID to plan type
-    let planType = 'freelancer'; // default
+    // Determine plan type from price ID instead of metadata
+    const priceId = data.price_id || data.price?.id;
+    const planType = priceId ? getPlanTypeFromPriceId(priceId) : 'freelancer';
     
-    // Get the product price ID from the subscription data
-    const priceId = data.price_id || data.product?.id;
-    console.log('Price ID:', priceId);
-    
-    // Map price IDs to plan types based on your environment variables
-    if (priceId) {
-      // These should match your environment variable price IDs
-      if (priceId.includes('team_small') || priceId === process.env.NEXT_PUBLIC_POLAR_TEAM_SMALL_MONTHLY_PRICE_ID || priceId === process.env.NEXT_PUBLIC_POLAR_TEAM_SMALL_YEARLY_PRICE_ID) {
-        planType = 'team_small';
-      } else if (priceId.includes('team_large') || priceId === process.env.NEXT_PUBLIC_POLAR_TEAM_LARGE_MONTHLY_PRICE_ID || priceId === process.env.NEXT_PUBLIC_POLAR_TEAM_LARGE_YEARLY_PRICE_ID) {
-        planType = 'team_large';
-      } else {
-        planType = 'freelancer'; // default for freelancer plans
-      }
-    }
-    
-    console.log('Determined plan type:', planType);
+    console.log('Determined plan type:', planType, 'from price ID:', priceId);
     
     // Support all plan types
     const validPlanTypes = ['freelancer', 'team_small', 'team_large'];
@@ -137,11 +143,11 @@ async function assignUserRole(ctx: MutationCtx, userId: string, role: string, pl
       // Update existing user with role and plan info
       await ctx.db.patch(existingUser._id, {
         businessRole: role as any,
-        planType: planType as any,
+        planType: planType as "freelancer" | "team_small" | "team_large",
         subscriptionId: subscriptionId,
         updatedAt: Date.now(),
       });
-      console.log(`Updated existing user ${userId} with role ${role}`);
+      console.log(`Updated existing user ${userId} with role ${role} and plan type ${planType}`);
       return { success: true, userId: existingUser._id };
     } else {
       console.log(`User ${userId} not found in Convex database - will be synced on next login`);
