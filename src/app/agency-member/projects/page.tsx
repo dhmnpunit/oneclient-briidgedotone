@@ -5,18 +5,17 @@ import { Button } from "@/components/ui/button";
 import { 
   Download, 
   Filter, 
-  Plus, 
   MoreHorizontal as MoreHorizontalIcon,
   X,
   Calendar,
   Users as UsersIcon,
   CheckCircle,
-  Clock, 
   Info,
   ListTodo,
   Building,
   FileText,
-  Briefcase
+  Briefcase,
+  Mail
 } from "lucide-react";
 import { PencilSquareIcon, ShareIcon, EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -26,10 +25,27 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { mockAgencyMembers, mockClients, mockProjects, Project as MockProject } from "@/lib/mock-data";
+import { useQuery } from "convex/react";
+import { api } from "../../../../convex/_generated/api";
+import { useUser } from "@clerk/nextjs";
 
-// Use Project type from mock data
-type Project = MockProject;
+// Define Project interface to match Convex schema
+interface Project {
+  _id: string;
+  title: string;
+  description?: string;
+  clientId: string;
+  ownerId: string;
+  agencyId?: string;
+  status: "planned" | "in_progress" | "on_hold" | "completed" | "cancelled";
+  priority?: "low" | "medium" | "high" | "urgent";
+  startDate?: number;
+  dueDate?: number;
+  budget?: number;
+  progress: number;
+  createdAt: number;
+  updatedAt: number;
+}
 
 // Status Badge Component
 interface StatusBadgeProps {
@@ -39,12 +55,16 @@ interface StatusBadgeProps {
 const StatusBadge = ({ status }: StatusBadgeProps) => {
   const getStatusStyles = () => {
     switch (status) {
-      case "in-progress":
+      case "in_progress":
         return "bg-blue-100 text-blue-800";
       case "completed":
         return "bg-green-100 text-green-800";
-      case "not-started":
+      case "planned":
         return "bg-purple-100 text-purple-800";
+      case "on_hold":
+        return "bg-yellow-100 text-yellow-800";
+      case "cancelled":
+        return "bg-red-100 text-red-800";
       default:
         return "bg-gray-100 text-gray-800";
     }
@@ -57,54 +77,140 @@ const StatusBadge = ({ status }: StatusBadgeProps) => {
   );
 };
 
-// Team Avatars Component
-interface TeamAvatarsProps {
-  members: string[];
-}
+// Team Avatars Component - Commented out unused interface
+// interface TeamAvatarsProps {
+//   members: string[];
+// }
 
-const TeamAvatars = ({ members }: TeamAvatarsProps) => {
-  const getAvatarUrl = (member: string) => {
-    // Use micah style from DiceBear for all team members
-    return `https://api.dicebear.com/7.x/micah/svg?seed=${member.toLowerCase().replace(/\s+/g, '-')}`;
-  };
+// const TeamAvatars = ({ members }: TeamAvatarsProps) => {
+//   const getAvatarUrl = (member: string) => {
+//     // Use micah style from DiceBear for all team members
+//     return `https://api.dicebear.com/7.x/micah/svg?seed=${member.toLowerCase().replace(/\s+/g, '-')}`;
+//   };
 
-  return (
-    <div className="flex -space-x-3">
-      {members.slice(0, 3).map((member) => (
-        <Avatar key={member} className="h-10 w-10">
-          <AvatarImage src={getAvatarUrl(member)} alt={member} />
-          <AvatarFallback>{member.charAt(0)}</AvatarFallback>
-        </Avatar>
-      ))}
-      {members.length > 3 && (
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-xs font-medium">
-          +{members.length - 3}
-        </div>
-      )}
-    </div>
-  );
-};
+//   return (
+//     <div className="flex -space-x-3">
+//       {members.slice(0, 3).map((member) => (
+//         <Avatar key={member} className="h-10 w-10">
+//           <AvatarImage src={getAvatarUrl(member)} alt={member} />
+//           <AvatarFallback>{member.charAt(0)}</AvatarFallback>
+//         </Avatar>
+//       ))}
+//       {members.length > 3 && (
+//         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-xs font-medium">
+//           +{members.length - 3}
+//         </div>
+//       )}
+//     </div>
+//   );
+// };
 
-// Progress Bar Component
-interface ProgressBarProps {
-  percentage: number;
-}
+// Progress Bar Component - Commented out unused interface
+// interface ProgressBarProps {
+//   percentage: number;
+// }
 
-const ProgressBar = ({ percentage }: ProgressBarProps) => {
-  return (
-    <div className="w-full">
-      <div className="flex justify-between text-xs text-gray-500 mb-1">
-        <span>{percentage}%</span>
-      </div>
-      <Progress value={percentage} className="h-2" />
-    </div>
-  );
-};
+// const ProgressBar = ({ percentage }: ProgressBarProps) => {
+//   return (
+//     <div className="w-full">
+//       <div className="flex justify-between text-xs text-gray-500 mb-1">
+//         <span>{percentage}%</span>
+//       </div>
+//       <Progress value={percentage} className="h-2" />
+//     </div>
+//   );
+// };
 
 // Generate a consistent avatar URL for clients
 const getClientAvatar = (clientName: string) => {
   const seed = clientName.replace(/\s+/g, '-').toLowerCase();
   return `https://api.dicebear.com/7.x/lorelei/svg?seed=${seed}`;
+};
+
+// Client name component to fetch and display client info
+const ClientName = ({ clientId }: { clientId: string }) => {
+  const clientUser = useQuery(
+    api.users.getUserByClerkId,
+    { clerkId: clientId }
+  );
+  
+  return (
+    <span className="text-sm font-medium text-gray-700">
+      {clientUser?.name || clientUser?.email || clientId}
+    </span>
+  );
+};
+
+// Project row component to handle individual client data fetching
+interface User {
+  _id: string;
+  clerkId: string;
+  email: string;
+  name?: string;
+}
+
+const ProjectRow = ({ 
+  project, 
+  currentUser, 
+  onOpenProjectDetail 
+}: { 
+  project: Project; 
+  currentUser: User;
+  onOpenProjectDetail: (project: Project) => void;
+}) => {
+  // Get client info from users table
+  const clientUser = useQuery(
+    api.users.getUserByClerkId,
+    { clerkId: project.clientId }
+  );
+
+  return (
+    <tr 
+      className="hover:bg-gray-50 cursor-pointer"
+      onClick={() => onOpenProjectDetail(project)}
+    >
+      <td className="px-6 py-4 whitespace-nowrap">
+        <div className="text-sm font-medium text-gray-900">{project.title}</div>
+      </td>
+      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+        {clientUser?.name || clientUser?.email || project.clientId}
+      </td>
+      <td className="px-6 py-4 whitespace-nowrap">
+        <StatusBadge status={project.status} />
+      </td>
+      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+        {project.dueDate ? new Date(project.dueDate).toLocaleDateString('en-US', { 
+          month: 'short', 
+          day: 'numeric', 
+          year: 'numeric' 
+        }) : 'No deadline'}
+      </td>
+      <td className="px-6 py-4 whitespace-nowrap">
+        <div className="flex items-center">
+          <div className="h-8 w-8 rounded-full overflow-hidden mr-2 bg-blue-100 flex items-center justify-center">
+            <span className="text-xs font-semibold text-blue-600">
+              {currentUser?.name?.charAt(0) || currentUser?.email?.charAt(0) || 'U'}
+            </span>
+          </div>
+          <span className="text-sm">{currentUser?.name || currentUser?.email || 'You'}</span>
+        </div>
+      </td>
+      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+        ${project.budget?.toLocaleString() || 'N/A'}
+      </td>
+      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+        <button 
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenProjectDetail(project);
+          }}
+          className="text-gray-400 hover:text-gray-500"
+        >
+          <MoreHorizontalIcon className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </td>
+    </tr>
+  );
 };
 
 export default function ProjectsPage() {
@@ -122,30 +228,26 @@ export default function ProjectsPage() {
     category: "web",
   });
   
-  // --- Get assigned client IDs --- 
-  const currentMember = mockAgencyMembers[0];
-  const assignedClientIds = currentMember?.clientIds || [];
-  // ----------------------------------------------------
+  // Get current user and their assigned projects from Convex
+  const { isLoaded } = useUser();
+  const currentUser = useQuery(api.users.getCurrentUser);
+  const assignedProjects = useQuery(
+    api.projects.getProjectsByOwner,
+    currentUser?.clerkId ? { ownerId: currentUser.clerkId } : "skip"
+  );
 
-  // --- Filter SHARED mockProjects based on assigned client IDs and status --- 
-  const assignedProjects = mockProjects.filter(project => {
-    const isAssigned = assignedClientIds.includes(project.clientId);
-    return isAssigned;
-  });
-
-  const filteredProjects = assignedProjects.filter(project => {
-    const projectStatus = project.status || "not-started";
+  // Filter projects by status
+  const filteredProjects = (assignedProjects || []).filter(project => {
+    const projectStatus = project.status || "planned";
     const matchesStatus = statusFilter === "all" || projectStatus.toLowerCase().replace('-', '') === statusFilter.toLowerCase().replace('-', '');
     return matchesStatus;
   });
-  // --------------------------------------------------------------
   
-  // --- Calculate stats based on ASSIGNED projects --- 
-  const totalAssignedProjects = assignedProjects.length;
-  const inProgressAssigned = assignedProjects.filter(p => p.status === 'in-progress').length;
-  const completedAssigned = assignedProjects.filter(p => p.status === 'completed').length;
-  const avgCompletionAssigned = 0;
-  // --------------------------------------------------
+  // Calculate stats based on assigned projects from Convex
+  const totalAssignedProjects = assignedProjects?.length || 0;
+  const inProgressAssigned = assignedProjects?.filter(p => p.status === 'in_progress').length || 0;
+  const completedAssigned = assignedProjects?.filter(p => p.status === 'completed').length || 0;
+  const avgCompletionAssigned = assignedProjects?.reduce((sum, p) => sum + p.progress, 0) / (assignedProjects?.length || 1) || 0;
   
   const handleOpenProjectDetail = (project: Project) => {
     setSelectedProject(project);
@@ -196,12 +298,26 @@ export default function ProjectsPage() {
     setSlidePanelOpen(false);
   };
 
+  // Show loading state while data is being fetched
+  if (!isLoaded || !currentUser) {
+    return (
+      <div className="p-6 space-y-6">
+        <div className="flex items-center justify-center min-h-96">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+            <p className="mt-2 text-gray-600">Loading your assigned projects...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-6 space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Projects</h1>
-          <p className="text-muted-foreground">Manage and track all your agency projects</p>
+          <h1 className="text-2xl font-bold">My Projects</h1>
+          <p className="text-muted-foreground">Track progress on your assigned projects</p>
         </div>
         <div className="flex gap-2 items-center">
           <Select
@@ -218,16 +334,13 @@ export default function ProjectsPage() {
               <SelectItem value="all">All Projects</SelectItem>
               <SelectItem value="in-progress">In Progress</SelectItem>
               <SelectItem value="completed">Completed</SelectItem>
-              <SelectItem value="not-started">Not Started</SelectItem>
+              <SelectItem value="planned">Planned</SelectItem>
+              <SelectItem value="on-hold">On Hold</SelectItem>
             </SelectContent>
           </Select>
           <Button variant="outline">
             <Download className="h-4 w-4 mr-2" />
             Export
-          </Button>
-          <Button onClick={handleAddNewProject}>
-            <Plus className="h-4 w-4 mr-2" />
-            New Project
           </Button>
         </div>
       </div>
@@ -252,7 +365,7 @@ export default function ProjectsPage() {
         <div className="bg-white p-4 rounded-lg border border-gray-200">
           <p className="text-sm text-gray-500 mb-1">Avg. Completion (Assigned)</p>
           <p className="text-2xl font-semibold text-[#444]">
-             N/A
+             {Math.round(avgCompletionAssigned)}%
           </p>
         </div>
       </div>
@@ -285,57 +398,23 @@ export default function ProjectsPage() {
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-          {filteredProjects.map((project) => {
-            const clientName = mockClients.find(c => c.id === project.clientId)?.name || project.clientId;
-            const memberName = mockAgencyMembers.find(m => m.id === project.assignedToId)?.name || project.assignedToId;
-
-            return (
-              <tr 
-                key={project.id}
-                className="hover:bg-gray-50 cursor-pointer"
-                onClick={() => handleOpenProjectDetail(project)}
-              >
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm font-medium text-gray-900">{project.name}</div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {clientName}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <StatusBadge status={project.status} />
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {new Date(project.dueDate).toLocaleDateString('en-US', { 
-                    month: 'short', 
-                    day: 'numeric', 
-                    year: 'numeric' 
-                  })}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  {memberName}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  ${project.budget?.toLocaleString() || 'N/A'}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <button 
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleOpenProjectDetail(project);
-                    }}
-                    className="text-gray-400 hover:text-gray-500"
-                  >
-                    <MoreHorizontalIcon className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </td>
-              </tr>
-            )}
-          )}
+          {filteredProjects.map((project) => (
+            <ProjectRow 
+              key={project._id}
+              project={project}
+              currentUser={currentUser}
+              onOpenProjectDetail={handleOpenProjectDetail}
+            />
+          ))}
           </tbody>
         </table>
         {filteredProjects.length === 0 && (
           <div className="text-center py-12">
-            <p className="text-gray-500">No assigned projects found matching criteria.</p>
+            <p className="text-gray-500">
+              {assignedProjects === undefined 
+                ? "Loading projects..." 
+                : "No projects assigned to you yet. Contact your agency owner to get project assignments."}
+            </p>
           </div>
         )}
       </div>
@@ -520,14 +599,6 @@ export default function ProjectsPage() {
               <X className="h-4 w-4" />
               <span>Cancel</span>
             </Button>
-            <Button 
-              type="submit"
-              form="newProjectForm"
-              className="flex-1 bg-primary hover:bg-primary/90 text-white h-10 space-x-2"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Create Project</span>
-            </Button>
           </div>
         </div>
       </div>
@@ -549,7 +620,7 @@ export default function ProjectsPage() {
               
               <div className="flex flex-col gap-4">
                 <div className="flex justify-between items-start">
-                  <h3 className="text-xl font-bold text-gray-900">{selectedProject.name}</h3>
+                  <h3 className="text-xl font-bold text-gray-900">{selectedProject.title}</h3>
                   <div className="flex items-center space-x-2">
                     <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100">
                       <PencilSquareIcon className="h-5 w-5" />
@@ -571,7 +642,7 @@ export default function ProjectsPage() {
                         <Building className="h-4 w-4" />
                       </AvatarFallback>
                     </Avatar>
-                    <span className="text-sm font-medium text-gray-700">{selectedProject.clientId}</span>
+                    <ClientName clientId={selectedProject.clientId} />
                   </div>
                 </div>
                 
@@ -580,7 +651,10 @@ export default function ProjectsPage() {
                 </div>
                 
                 <div className="w-full mt-1">
-                  <Progress value={0} className="h-2" />
+                  <Progress value={selectedProject.progress} className="h-2" />
+                  <div className="flex justify-between text-xs text-gray-500 mt-1">
+                    <span>{selectedProject.progress}% complete</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -600,7 +674,7 @@ export default function ProjectsPage() {
                     <ListTodo className="h-4 w-4 mr-2" />
                     Tasks
                   </TabsTrigger>
-                  <TabsTrigger value="documents" className="flex items-center flex-1">
+                  <TabsTrigger value="documents" className="flex items-center flex-1 hidden">
                     <FileText className="h-4 w-4 mr-2" />
                     Documents
                   </TabsTrigger>
@@ -612,6 +686,26 @@ export default function ProjectsPage() {
                     <p className="text-sm text-gray-600">
                       {selectedProject.description || "No description provided."}
                     </p>
+                  </div>
+
+                  <div className="bg-white rounded-lg p-4 mb-4 border border-gray-200">
+                    <h4 className="text-sm font-medium text-gray-700 mb-3">Client Communication</h4>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-gray-600">Stay in touch with your client</p>
+                        <p className="text-xs text-gray-500">Client: <ClientName clientId={selectedProject.clientId} /></p>
+                      </div>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => {
+                          window.location.href = `/agency-member/messages?user=${selectedProject.clientId}`;
+                        }}
+                      >
+                        <Mail className="h-4 w-4 mr-2" />
+                        Message Client
+                      </Button>
+                    </div>
                   </div>
 
                   <div className="bg-white rounded-lg p-4 mb-2 border border-gray-200">
@@ -628,11 +722,11 @@ export default function ProjectsPage() {
                             month: 'short', 
                             day: 'numeric', 
                             year: 'numeric' 
-                          }) : "Not set"} - {new Date(selectedProject.dueDate).toLocaleDateString('en-US', { 
+                          }) : "Not set"} - {selectedProject.dueDate ? new Date(selectedProject.dueDate).toLocaleDateString('en-US', { 
                             month: 'short', 
                             day: 'numeric', 
                             year: 'numeric' 
-                          })}
+                          }) : "No deadline"}
                         </div>
                       </div>
                     </div>
@@ -662,10 +756,6 @@ export default function ProjectsPage() {
                     )}
                   </div>
                   
-                  <Button className="w-full bg-primary hover:bg-primary/90 text-white h-10">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Team Member
-                  </Button>
                 </TabsContent>
                 
                 <TabsContent value="tasks" className="space-y-4">
@@ -698,10 +788,6 @@ export default function ProjectsPage() {
                     )}
                   </div>
 
-                  <Button className="w-full bg-primary hover:bg-primary/90 text-white h-10">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add New Task
-                  </Button>
                 </TabsContent>
                 
                 <TabsContent value="documents" className="space-y-4">
@@ -714,10 +800,6 @@ export default function ProjectsPage() {
                     </div>
                   </div>
 
-                  <Button className="w-full bg-primary hover:bg-primary/90 text-white h-10">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Upload Document
-                  </Button>
                 </TabsContent>
               </Tabs>
             </div>
@@ -727,9 +809,15 @@ export default function ProjectsPage() {
                 <FileText className="h-4 w-4" />
                 <span>Generate Report</span>
               </Button>
-              <Button className="flex-1 bg-primary hover:bg-primary/90 text-white h-10 space-x-2">
-                <PencilSquareIcon className="h-4 w-4" />
-                <span>Edit Project</span>
+              
+              <Button 
+                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white h-10 space-x-2"
+                onClick={() => {
+                  window.location.href = `/agency-member/messages?project=${selectedProject._id}`;
+                }}
+              >
+                <Mail className="h-4 w-4" />
+                <span>Message Team</span>
               </Button>
             </div>
           </div>

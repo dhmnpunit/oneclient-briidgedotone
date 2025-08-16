@@ -7,10 +7,39 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "../ui/sheet";
-import { heroEmailInputRef } from "./HeroSection";
+// import { heroEmailInputRef } from "./HeroSection"; // Commented out as unused
+import { useUser } from "@clerk/nextjs";
+import { useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import Link from "next/link";
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
+  const { user, isSignedIn } = useUser();
+  
+  // Get user data from database to determine role
+  const userData = useQuery(
+    api.users.getUserByClerkId,
+    user?.id ? { clerkId: user.id } : "skip"
+  );
+  
+  // Determine dashboard URL based on role
+  const getDashboardUrl = () => {
+    if (!userData?.businessRole) return '/dashboard';
+    
+    switch (userData.businessRole) {
+      case 'agency_owner':
+        return '/agency-owner/dashboard';
+      case 'freelancer':
+        return '/freelancer/dashboard';
+      case 'client':
+        return '/client/dashboard';
+      case 'agency_member':
+        return '/agency-member/dashboard';
+      default:
+        return '/dashboard';
+    }
+  };
   
   useEffect(() => {
     const handleScroll = () => {
@@ -27,9 +56,10 @@ const Navbar = () => {
     { label: "FAQs", href: "#faq", hasDropdown: false },
   ];
 
-  const handleWaitlistClick = () => {
-    heroEmailInputRef.focus();
-  };
+  // Commented out unused function
+  // const handleWaitlistClick = () => {
+  //   heroEmailInputRef.focus();
+  // };
 
   return (
     <header className={`fixed ${isScrolled ? 'top-3' : 'top-6'} left-0 right-0 z-50 flex justify-center p-3 transition-all duration-300`}>
@@ -55,12 +85,21 @@ const Navbar = () => {
         </nav>
         
         <div className="hidden md:flex items-center">
-          <button 
-            className="flex items-center space-x-2 bg-white text-black hover:bg-gray-100 px-4 py-2 rounded-xl text-sm font-medium transition-colors"
-            onClick={handleWaitlistClick}
-          >
-            <span>Login</span>
-          </button>
+          {isSignedIn ? (
+            <Link
+              href={getDashboardUrl()}
+              className="flex items-center space-x-2 bg-white text-black hover:bg-gray-100 px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+            >
+              <span>Go to Dashboard</span>
+            </Link>
+          ) : (
+            <Link
+              href="/sign-in"
+              className="flex items-center space-x-2 bg-white text-black hover:bg-gray-100 px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+            >
+              <span>Login</span>
+            </Link>
+          )}
         </div>
         
         {/* Mobile Navigation */}
@@ -88,12 +127,21 @@ const Navbar = () => {
                 </a>
               ))}
               <div className="flex flex-col mt-4">
-                <button 
-                  className="flex items-center justify-center space-x-2 bg-black text-white hover:bg-gray-800 px-4 py-2 rounded-xl text-sm font-medium w-full"
-                  onClick={handleWaitlistClick}
-                >
-                  <span>Login</span>
-                </button>
+                {isSignedIn ? (
+                  <Link
+                    href={getDashboardUrl()}
+                    className="flex items-center justify-center space-x-2 bg-black text-white hover:bg-gray-800 px-4 py-2 rounded-xl text-sm font-medium w-full"
+                  >
+                    <span>Go to Dashboard</span>
+                  </Link>
+                ) : (
+                  <Link
+                    href="/sign-in"
+                    className="flex items-center justify-center space-x-2 bg-black text-white hover:bg-gray-800 px-4 py-2 rounded-xl text-sm font-medium w-full"
+                  >
+                    <span>Login</span>
+                  </Link>
+                )}
               </div>
             </nav>
           </SheetContent>

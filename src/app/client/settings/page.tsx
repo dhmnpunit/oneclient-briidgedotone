@@ -1,439 +1,492 @@
 "use client";
 
-import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { 
-  UserCircle,
-  Lock,
-  Bell,
-  Languages,
-  LogOut,
+  User, 
   Save,
-  Building
+  Mail,
+  Loader2
 } from "lucide-react";
-import { mockClients } from '@/lib/mock-data';
 import { cn } from '@/lib/utils';
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
-import {
-  Switch
-} from "@/components/ui/switch";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from '@/components/ui/badge';
+import { useSettings } from '@/hooks/useSettings';
+import { useUser, useSessionList, useClerk } from '@clerk/nextjs';
 
-// Get the first client for demonstration
-const clientData = mockClients[0];
+interface SettingsTab {
+  id: string;
+  label: string;
+  icon: React.ReactNode;
+}
 
 export default function ClientSettingsPage() {
-  // Profile state
-  const [name, setName] = useState(clientData.name);
-  const [email, setEmail] = useState(clientData.email);
-  const [company, setCompany] = useState(clientData.company);
-  const [bio, setBio] = useState('We are a growing tech company with a focus on innovative solutions for business automation.');
-  const [phone, setPhone] = useState('+90 555 987 6543');
-  const [position, setPosition] = useState('CTO');
-  const [avatar, setAvatar] = useState(clientData.avatar);
+  const [activeTab, setActiveTab] = useState('profile');
+  const { user } = useUser();
+  const { sessions, isLoaded: sessionsLoaded } = useSessionList();
+  const { openUserProfile } = useClerk();
+  const { 
+    profile: userProfile, 
+    notificationSettings,
+    updateProfile,
+    updateNotifications,
+    isLoading 
+  } = useSettings();
   
-  // Password state
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  // Local state for form editing
+  const [profile, setProfile] = useState({
+    name: '',
+    email: '',
+    role: 'Client',
+    avatarSrc: ''
+  });
   
-  // Notification settings
-  const [emailNotifications, setEmailNotifications] = useState(true);
-  const [projectUpdates, setProjectUpdates] = useState(true);
-  const [invoiceNotifications, setInvoiceNotifications] = useState(true);
-  const [messageNotifications, setMessageNotifications] = useState(true);
-  const [taskUpdates, setTaskUpdates] = useState(false);
+  const [notifications, setNotifications] = useState({
+    emailNotifications: true,
+    projectUpdates: true,
+    invoiceNotifications: true,
+    messageNotifications: true,
+    taskUpdates: false,
+    marketingEmails: false
+  });
   
-  const handleProfileSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Handle profile update
-    console.log('Profile updated');
+  const [isSaving, setIsSaving] = useState(false);
+  
+  // Initialize profile from user data
+  useEffect(() => {
+    if (user) {
+      setProfile({
+        name: user.fullName || '',
+        email: user.primaryEmailAddress?.emailAddress || '',
+        role: 'Client',
+        avatarSrc: user.imageUrl || ''
+      });
+    }
+  }, [user, userProfile]);
+  
+  // Initialize notification settings
+  useEffect(() => {
+    if (notificationSettings) {
+      setNotifications({
+        emailNotifications: notificationSettings.emailNotifications ?? true,
+        projectUpdates: notificationSettings.projectUpdates ?? true,
+        invoiceNotifications: notificationSettings.invoiceNotifications ?? true,
+        messageNotifications: notificationSettings.clientMessages ?? true,
+        taskUpdates: notificationSettings.taskUpdates ?? false,
+        marketingEmails: notificationSettings.marketingEmails ?? false
+      });
+    }
+  }, [notificationSettings]);
+  
+  const tabs: SettingsTab[] = [
+    { id: 'profile', label: 'Profile', icon: <User className="h-5 w-5" /> },
+    // { id: 'notifications', label: 'Notifications', icon: <Bell className="h-5 w-5" /> },
+    // { id: 'security', label: 'Security', icon: <Shield className="h-5 w-5" /> }
+  ];
+  
+  const handleProfileChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setProfile({ ...profile, [name]: value });
   };
   
-  const handlePasswordSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Handle password update
-    console.log('Password updated');
+  const handleNotificationChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, checked } = e.target;
+    setNotifications({ ...notifications, [name]: checked });
   };
   
+  // Security handlers
+  const handlePasswordChange = () => {
+    // Redirect to Clerk's user profile for password change
+    window.location.href = '/user-profile';
+  };
+  
+  const handle2FASetup = () => {
+    // Redirect to Clerk's user profile for 2FA setup
+    window.location.href = '/user-profile';
+  };
+  
+  const handleRevokeSession = async (sessionId: string) => {
+    try {
+      const session = sessions?.find(s => s.id === sessionId);
+      if (session) {
+        await session.revoke();
+      }
+    } catch (error) {
+      console.error('Failed to revoke session:', error);
+    }
+  };
+  
+  const handleSignOutAllDevices = async () => {
+    try {
+      const currentSessionId = sessions?.find(s => s.status === 'active')?.id;
+      
+      for (const session of sessions || []) {
+        if (session.id !== currentSessionId && session.status === 'active') {
+          await session.revoke();
+        }
+      }
+    } catch (error) {
+      console.error('Failed to sign out all devices:', error);
+    }
+  };
+  
+  // No profile fields to save for clients
+  const handleSaveProfile = async () => {
+    // No editable fields to save
+  };
+  
+  // Save notification settings
+  const handleSaveNotifications = async () => {
+    setIsSaving(true);
+    try {
+      await updateNotifications({
+        emailNotifications: notifications.emailNotifications,
+        projectUpdates: notifications.projectUpdates,
+        clientMessages: notifications.messageNotifications,
+        invoiceNotifications: notifications.invoiceNotifications,
+        taskUpdates: notifications.taskUpdates,
+        marketingEmails: notifications.marketingEmails,
+      });
+    } catch (error) {
+      console.error('Failed to save notifications:', error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Show loading state while data loads
+  if (isLoading) {
+    return (
+      <div className="p-6 flex items-center justify-center min-h-[400px]">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
   return (
     <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Account Settings</h1>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <h1 className="text-2xl font-bold">Settings</h1>
       </div>
-      
-      <Tabs defaultValue="profile" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4 lg:w-[400px]">
-          <TabsTrigger value="profile" className="flex items-center gap-2">
-            <UserCircle className="h-4 w-4" /> Profile
-          </TabsTrigger>
-          <TabsTrigger value="password" className="flex items-center gap-2">
-            <Lock className="h-4 w-4" /> Password
-          </TabsTrigger>
-          <TabsTrigger value="notifications" className="flex items-center gap-2">
-            <Bell className="h-4 w-4" /> Notifications
-          </TabsTrigger>
-          <TabsTrigger value="preferences" className="flex items-center gap-2">
-            <Languages className="h-4 w-4" /> Preferences
-          </TabsTrigger>
-        </TabsList>
-        
-        {/* Profile Tab */}
-        <TabsContent value="profile">
-          <form onSubmit={handleProfileSubmit}>
+
+      {/* Hidden Sidebar - only one tab remaining */}
+      <div className="hidden grid-cols-1 md:grid-cols-[250px_1fr] gap-6">
+        {/* Sidebar */}
+        <Card>
+          <CardContent className="p-4">
+            <div className="space-y-1">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    "w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm",
+                    activeTab === tab.id
+                      ? "bg-primary text-primary-foreground"
+                      : "hover:bg-muted"
+                  )}
+                >
+                  {tab.icon}
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Content - Full Width */}
+      <div>
+        {activeTab === 'profile' && (
             <Card>
               <CardHeader>
-                <CardTitle>Profile Information</CardTitle>
+                <div className="flex justify-between items-start">
+                  <div>
+                    <CardTitle>Profile Settings</CardTitle>
+                    <CardDescription>
+                      View your account information
+                    </CardDescription>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => openUserProfile()}
+                  >
+                    Manage Account
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Avatar Section */}
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-20 w-20">
+                    <img 
+                      src={profile.avatarSrc || `https://ui-avatars.com/api/?name=${profile.name}&background=0D9488&color=fff`} 
+                      alt={profile.name}
+                      className="h-full w-full object-cover"
+                    />
+                  </Avatar>
+                  <div>
+                    <h3 className="font-medium">{profile.name}</h3>
+                    <p className="text-sm text-muted-foreground">{profile.email}</p>
+                    <Badge variant="secondary" className="mt-1">Client</Badge>
+                  </div>
+                </div>
+
+                {/* Profile Form */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Full Name</Label>
+                    <Input
+                      id="name"
+                      name="name"
+                      value={profile.name}
+                      onChange={handleProfileChange}
+                      disabled
+                      className="bg-muted"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email Address</Label>
+                    <div className="flex items-center gap-2">
+                      <Mail className="h-4 w-4 text-muted-foreground" />
+                      <Input
+                        id="email"
+                        name="email"
+                        type="email"
+                        value={profile.email}
+                        onChange={handleProfileChange}
+                        disabled
+                        className="bg-muted"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+              <CardFooter>
+              </CardFooter>
+            </Card>
+        )}
+
+        {activeTab === 'notifications' && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Notification Preferences</CardTitle>
                 <CardDescription>
-                  Update your personal and company information
+                  Choose what notifications you want to receive
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                <div className="flex items-center gap-4">
-                  <Avatar className="h-16 w-16">
-                    <AvatarImage src={avatar} alt={name} />
-                    <AvatarFallback>{name.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <Button variant="outline" size="sm" type="button">
-                    Change Avatar
-                  </Button>
-                </div>
-                
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Name</Label>
-                    <Input
-                      id="name"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">Email Notifications</p>
+                      <p className="text-sm text-muted-foreground">
+                        Receive notifications via email
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      name="emailNotifications"
+                      checked={notifications.emailNotifications}
+                      onChange={handleNotificationChange}
+                      className="h-4 w-4"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                  
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">Project Updates</p>
+                      <p className="text-sm text-muted-foreground">
+                        Get notified about project progress and milestones
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      name="projectUpdates"
+                      checked={notifications.projectUpdates}
+                      onChange={handleNotificationChange}
+                      className="h-4 w-4"
                     />
                   </div>
-                </div>
-                
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">Phone Number</Label>
-                    <Input
-                      id="phone"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                  
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">Messages</p>
+                      <p className="text-sm text-muted-foreground">
+                        Receive notifications for new messages from your team
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      name="messageNotifications"
+                      checked={notifications.messageNotifications}
+                      onChange={handleNotificationChange}
+                      className="h-4 w-4"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="position">Position</Label>
-                    <Input
-                      id="position"
-                      value={position}
-                      onChange={(e) => setPosition(e.target.value)}
+                  
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">Invoice Notifications</p>
+                      <p className="text-sm text-muted-foreground">
+                        Get notified about new invoices and payment reminders
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      name="invoiceNotifications"
+                      checked={notifications.invoiceNotifications}
+                      onChange={handleNotificationChange}
+                      className="h-4 w-4"
                     />
                   </div>
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="company">Company</Label>
-                  <Input
-                    id="company"
-                    value={company}
-                    onChange={(e) => setCompany(e.target.value)}
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="bio">Company Description</Label>
-                  <Textarea
-                    id="bio"
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    rows={4}
-                  />
-                  <p className="text-sm text-muted-foreground">
-                    Brief description about your company that will be visible to the agency team.
-                  </p>
+                  
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">Task Updates</p>
+                      <p className="text-sm text-muted-foreground">
+                        Receive updates when tasks are assigned or completed
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      name="taskUpdates"
+                      checked={notifications.taskUpdates}
+                      onChange={handleNotificationChange}
+                      className="h-4 w-4"
+                    />
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">Marketing Emails</p>
+                      <p className="text-sm text-muted-foreground">
+                        Receive updates about new features and tips
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      name="marketingEmails"
+                      checked={notifications.marketingEmails}
+                      onChange={handleNotificationChange}
+                      className="h-4 w-4"
+                    />
+                  </div>
                 </div>
               </CardContent>
-              <CardFooter className="flex justify-end">
-                <Button type="submit">
-                  <Save className="h-4 w-4 mr-2" /> Save Changes
+              <CardFooter>
+                <Button 
+                  onClick={handleSaveNotifications}
+                  disabled={isSaving}
+                  className="ml-auto"
+                >
+                  {isSaving ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4 mr-2" />
+                  )}
+                  Save Preferences
                 </Button>
               </CardFooter>
             </Card>
-          </form>
-        </TabsContent>
-        
-        {/* Password Tab */}
-        <TabsContent value="password">
-          <form onSubmit={handlePasswordSubmit}>
-            <Card>
-              <CardHeader>
-                <CardTitle>Change Password</CardTitle>
-                <CardDescription>
-                  Update your password to keep your account secure
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="currentPassword">Current Password</Label>
-                  <Input
-                    id="currentPassword"
-                    type="password"
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="newPassword">New Password</Label>
-                  <Input
-                    id="newPassword"
-                    type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                  />
-                  <p className="text-sm text-muted-foreground">
-                    Password must be at least 8 characters long with a mix of letters, numbers, and symbols.
-                  </p>
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                  <Input
-                    id="confirmPassword"
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                  />
-                </div>
-              </CardContent>
-              <CardFooter className="flex justify-end">
-                <Button type="submit">Update Password</Button>
-              </CardFooter>
-            </Card>
-          </form>
-        </TabsContent>
-        
-        {/* Notifications Tab */}
-        <TabsContent value="notifications">
-          <Card>
-            <CardHeader>
-              <CardTitle>Notification Preferences</CardTitle>
-              <CardDescription>
-                Choose which notifications you want to receive
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4">
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="projectUpdates"
-                    checked={projectUpdates}
-                    onCheckedChange={setProjectUpdates}
-                  />
-                  <Label htmlFor="projectUpdates" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Project Updates
-                  </Label>
-                  <p className="text-xs text-muted-foreground ml-auto">Receive email notifications about major project milestones and status changes.</p>
-                </div>
-                
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="messageNotifications"
-                    checked={messageNotifications}
-                    onCheckedChange={setMessageNotifications}
-                  />
-                  <Label htmlFor="messageNotifications" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    New Message Alerts
-                  </Label>
-                  <p className="text-xs text-muted-foreground ml-auto">Get notified when you receive new messages from the agency.</p>
-                </div>
-                
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="invoiceNotifications"
-                    checked={invoiceNotifications}
-                    onCheckedChange={setInvoiceNotifications}
-                  />
-                  <Label htmlFor="invoiceNotifications" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Billing & Invoices
-                  </Label>
-                  <p className="text-xs text-muted-foreground ml-auto">Receive notifications for new invoices and payment reminders.</p>
-                </div>
-              </div>
-            </CardContent>
-            <CardFooter className="flex justify-end">
-              <Button type="button">
-                <Save className="h-4 w-4 mr-2" /> Save Preferences
-              </Button>
-            </CardFooter>
-          </Card>
-        </TabsContent>
-        
-        {/* Preferences Tab */}
-        <TabsContent value="preferences">
-          <Card>
-            <CardHeader>
-              <CardTitle>Language & Preferences</CardTitle>
-              <CardDescription>
-                Customize your application experience
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="language">Language</Label>
-                  <select
-                    id="language"
-                    className="w-full h-10 px-3 py-2 border rounded-md"
-                    defaultValue="en"
-                  >
-                    <option value="en">English</option>
-                    <option value="tr">Turkish</option>
-                    <option value="fr">French</option>
-                    <option value="de">German</option>
-                    <option value="es">Spanish</option>
-                  </select>
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="timezone">Timezone</Label>
-                  <select
-                    id="timezone"
-                    className="w-full h-10 px-3 py-2 border rounded-md"
-                    defaultValue="europe-istanbul"
-                  >
-                    <option value="europe-istanbul">Europe/Istanbul (GMT+3)</option>
-                    <option value="europe-london">Europe/London (GMT+0)</option>
-                    <option value="america-newyork">America/New York (GMT-5)</option>
-                    <option value="asia-tokyo">Asia/Tokyo (GMT+9)</option>
-                    <option value="australia-sydney">Australia/Sydney (GMT+10)</option>
-                  </select>
-                </div>
-                
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-medium">Dark Mode</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Enable dark mode for the application
-                    </p>
+        )}
+
+        {activeTab === 'security' && (
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Security Settings</CardTitle>
+                  <CardDescription>
+                    Manage your account security and access
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">Password</p>
+                        <p className="text-sm text-muted-foreground">
+                          Last changed 3 months ago
+                        </p>
+                      </div>
+                      <Button 
+                        variant="outline"
+                        onClick={handlePasswordChange}
+                      >
+                        Change Password
+                      </Button>
+                    </div>
+                    
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">Two-Factor Authentication</p>
+                        <p className="text-sm text-muted-foreground">
+                          Add an extra layer of security to your account
+                        </p>
+                      </div>
+                      <Button 
+                        variant="outline"
+                        onClick={handle2FASetup}
+                      >
+                        {user?.twoFactorEnabled ? 'Manage 2FA' : 'Enable 2FA'}
+                      </Button>
+                    </div>
                   </div>
-                  <Switch defaultChecked={false} />
-                </div>
-                
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-medium">Compact View</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Use a more compact layout for tables and lists
-                    </p>
-                  </div>
-                  <Switch defaultChecked={true} />
-                </div>
-              </div>
-            </CardContent>
-            <CardFooter className="flex justify-end">
-              <Button type="button">
-                <Save className="h-4 w-4 mr-2" /> Save Preferences
-              </Button>
-            </CardFooter>
-          </Card>
-        </TabsContent>
-      </Tabs>
-      
-      {/* Billing Information */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Billing Information</CardTitle>
-          <CardDescription>
-            Manage your company's billing information
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="billingName">Billing Name</Label>
-              <Input
-                id="billingName"
-                value={company}
-                onChange={(e) => setCompany(e.target.value)}
-              />
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Active Sessions</CardTitle>
+                  <CardDescription>
+                    Manage devices where you're currently signed in
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {sessionsLoaded && sessions?.map((session) => (
+                    <div key={session.id} className="flex items-center justify-between py-2">
+                      <div>
+                        <p className="font-medium">
+                          {session.latestActivity?.browserName || 'Unknown Browser'} on {session.latestActivity?.deviceType || 'Unknown Device'}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {session.latestActivity?.ipAddress || 'Unknown IP'} · 
+                          {session.status === 'active' ? ' Current session' : ` Last active ${new Date(session.lastActiveAt).toLocaleDateString()}`}
+                        </p>
+                      </div>
+                      {session.status === 'active' && sessions.length > 1 && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleRevokeSession(session.id)}
+                        >
+                          Sign Out
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                  
+                  {sessions && sessions.length > 1 && (
+                    <div className="pt-4 border-t">
+                      <Button
+                        variant="outline"
+                        onClick={handleSignOutAllDevices}
+                        className="w-full"
+                      >
+                        Sign Out All Other Devices
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="taxId">Tax ID / VAT Number</Label>
-              <Input
-                id="taxId"
-                defaultValue="TR1234567890"
-              />
-            </div>
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="billingAddress">Billing Address</Label>
-            <Textarea
-              id="billingAddress"
-              defaultValue="123 Business Street, Floor 4, Levent, Istanbul, 34330, Turkey"
-              rows={3}
-            />
-          </div>
-        </CardContent>
-        <CardFooter className="flex justify-end">
-          <Button type="button">
-            <Save className="h-4 w-4 mr-2" /> Save Billing Information
-          </Button>
-        </CardFooter>
-      </Card>
-      
-      {/* Danger Zone */}
-      <Card className="border-red-200">
-        <CardHeader>
-          <CardTitle className="text-red-500">Danger Zone</CardTitle>
-          <CardDescription>
-            Irreversible actions that affect your account
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div>
-              <h3 className="font-medium">Log out from all devices</h3>
-              <p className="text-sm text-muted-foreground">
-                This will log you out from all devices except the current one
-              </p>
-            </div>
-            <Button variant="outline" type="button">
-              <LogOut className="h-4 w-4 mr-2" /> Log out from all devices
-            </Button>
-          </div>
-          
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div>
-              <h3 className="font-medium">Delete Account</h3>
-              <p className="text-sm text-muted-foreground">
-                Permanently delete your account and all related data
-              </p>
-            </div>
-            <Button variant="destructive" type="button">
-              Delete Account
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        )}
+      </div>
     </div>
   );
-} 
+}

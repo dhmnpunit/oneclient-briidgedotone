@@ -13,30 +13,45 @@ import {
   Edit,
   PlusCircle,
   Trash2,
-  ClipboardCheckIcon
+  ClipboardCheckIcon,
+  Mail
 } from "lucide-react";
 import { 
   UserIcon,
   ShieldCheckIcon,
-  UserGroupIcon,
   BriefcaseIcon
 } from "@heroicons/react/24/outline";
 import Avatar from "boring-avatars";
-import { mockAgencyMembers, mockClients, Client as MockClient } from "@/lib/mock-data";
+import { useQuery } from "convex/react";
+import { api } from "../../../../convex/_generated/api";
+import { useUser } from "@clerk/nextjs";
 
-// Use Client type from mock data
-type Client = MockClient;
+// Define Client interface to match Convex schema
+interface Client {
+  _id: string;
+  clerkId: string;
+  name?: string;
+  email: string;
+  status: "active" | "inactive";
+  assignedAt: number;
+  totalProjects?: number;
+  activeProjects?: number;
+}
 
 export default function ClientsPage() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [slidePanelOpen, setSlidePanelOpen] = useState(false);
   const [clientDetailPanelOpen, setClientDetailPanelOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-  // Use mockClients from import as the source
-  const [clientsData, setClientsData] = useState<Client[]>(mockClients); 
+  // Get current user and their assigned clients from Convex
+  const { isLoaded } = useUser();
+  const currentUser = useQuery(api.users.getCurrentUser);
+  const assignedClients = useQuery(
+    api.clients.getAssignedClients,
+    currentUser?.clerkId ? { memberId: currentUser.clerkId } : "skip"
+  ); 
   const [newClient, setNewClient] = useState<Partial<Omit<Client, 'id' | 'joinedDate' | 'lastActivity' | 'avatar'>>>({
     name: "",
-    company: "",
     email: "",
     status: "active",
     totalProjects: 0,
@@ -59,32 +74,18 @@ export default function ClientsPage() {
 
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
-  // --- Get assigned client IDs --- 
-  const currentMember = mockAgencyMembers[0]; 
-  const assignedClientIds = currentMember?.clientIds || []; 
-  // -----------------------------
-
-  // --- Filter SHARED clients based on assignment --- 
-  const assignedClients = clientsData.filter(client => assignedClientIds.includes(client.id));
-  // --------------------------------------------------
-
-  // --- Now filter the assigned clients by status --- 
-  const filteredClients = assignedClients.filter(client => {
-    // Adjust status check based on the imported Client type's status values
-    const statusString = client.status as string; // Cast if needed
-    const matchesStatus = statusFilter === "All" || statusString.toLowerCase() === statusFilter.toLowerCase();
+  // Filter clients by status (assignedClients already filtered by Convex query)
+  const filteredClients = (assignedClients || []).filter(client => {
+    const matchesStatus = statusFilter === "All" || client.status.toLowerCase() === statusFilter.toLowerCase();
     return matchesStatus;
   });
-  // -------------------------------------------------
 
-  // --- Calculate stats based on assigned clients --- 
-  const totalAssignedClients = assignedClients.length;
-  const activeAssignedClientsCount = assignedClients.filter(c => c.status === 'active').length;
-  const totalAssignedProjects = assignedClients.reduce((sum, client) => sum + (client.totalProjects || 0), 0); 
-  const activeAssignedProjects = assignedClients
-    .filter(c => c.status === 'active')
-    .reduce((sum, client) => sum + (client.activeProjects || 0), 0); 
-  // ----------------------------------------------------
+  // Calculate stats based on assigned clients from Convex
+  const totalAssignedClients = assignedClients?.length || 0;
+  const activeAssignedClientsCount = assignedClients?.filter(c => c.status === 'active').length || 0;
+  const totalAssignedProjects = assignedClients?.reduce((sum, client) => sum + (client.totalProjects || 0), 0) || 0; 
+  const activeAssignedProjects = assignedClients?.filter(c => c.status === 'active')
+    .reduce((sum, client) => sum + (client.activeProjects || 0), 0) || 0;
 
   // Handler functions for client interactions
   const handleViewClientDetail = (client: Client) => {
@@ -136,7 +137,7 @@ export default function ClientsPage() {
     setClientsData(prev => [...prev, newClientComplete]);
     */
     console.log("Add client submit needs adapting to new Client type", newClient);
-    setNewClient({ name: "", company: "", email: "", status: "active", totalProjects: 0, activeProjects: 0 });
+    setNewClient({ name: "", email: "", status: "active", totalProjects: 0, activeProjects: 0 });
     setSlidePanelOpen(false);
     // setAvatarPalette(...); // Keep if needed
   };
@@ -165,13 +166,27 @@ export default function ClientsPage() {
     };
   }, [activeDropdown]);
 
+  // Show loading state while data is being fetched
+  if (!isLoaded || !currentUser) {
+    return (
+      <div className="p-6 bg-[#EFEFEF] min-h-screen">
+        <div className="flex items-center justify-center min-h-96">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+            <p className="mt-2 text-gray-600">Loading your assigned clients...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-6 bg-[#EFEFEF] min-h-screen">
       {/* Header section */}
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Clients</h1>
-          <p className="text-gray-500 mt-1">Manage your clients and their projects</p>
+          <h1 className="text-2xl font-bold text-gray-900">My Clients</h1>
+          <p className="text-gray-500 mt-1">View and collaborate with your assigned clients</p>
         </div>
         <div className="flex space-x-2 items-center">
           <div className="relative">
@@ -208,12 +223,6 @@ export default function ClientsPage() {
           </div>
           <Button variant="outline" className="border border-gray-300 bg-white text-gray-700 h-10 px-4">
             <Download className="h-4 w-4 mr-2" /> Export
-          </Button>
-          <Button 
-            className="bg-black hover:bg-gray-800 text-white h-10 px-4"
-            onClick={handleAddClientClick}
-          >
-            <Plus className="h-4 w-4 mr-2" /> Add Client
           </Button>
         </div>
       </div>
@@ -286,7 +295,6 @@ export default function ClientsPage() {
             <thead className="bg-[#F9F9F9]">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Client</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Company</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Projects</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Joined</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Status</th>
@@ -315,10 +323,9 @@ export default function ClientsPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">{client.company}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">{client.activeProjects} / {client.totalProjects}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">{client.activeProjects || 0} / {client.totalProjects || 0}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">
-                      {client.joinedDate ? new Date(client.joinedDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'N/A'}
+                      {new Date(client.assignedAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`px-2 py-1 text-xs rounded-full ${
@@ -359,45 +366,17 @@ export default function ClientsPage() {
                             </button>
                             
                             <button
-                              className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left flex items-center"
+                              className="px-4 py-2 text-sm text-blue-600 hover:bg-gray-50 w-full text-left flex items-center"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleEditClient(client);
+                                window.location.href = `/agency-member/messages?user=${client.clerkId}`;
                                 setActiveDropdown(null);
                               }}
                             >
-                              <Edit className="h-4 w-4 mr-2 text-gray-500" />
-                              <span>Edit Client</span>
+                              <Mail className="h-4 w-4 mr-2 text-blue-500" />
+                              <span>Send Message</span>
                             </button>
                             
-                            <div className="border-t border-gray-100 my-1"></div>
-                            
-                            <button
-                              className="px-4 py-2 text-sm text-green-600 hover:bg-gray-50 w-full text-left flex items-center"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                // Add project functionality would go here
-                                console.log('Add project for', client.id);
-                                setActiveDropdown(null);
-                              }}
-                            >
-                              <PlusCircle className="h-4 w-4 mr-2 text-green-500" />
-                              <span>Add Project</span>
-                            </button>
-                            
-                            <div className="border-t border-gray-100 my-1"></div>
-                            
-                            <button
-                              className="px-4 py-2 text-sm text-red-600 hover:bg-gray-50 w-full text-left flex items-center"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteClient(client);
-                                setActiveDropdown(null);
-                              }}
-                            >
-                              <Trash2 className="h-4 w-4 mr-2 text-red-500" />
-                              <span>Delete Client</span>
-                            </button>
                           </div>
                         )}
                       </div>
@@ -412,242 +391,112 @@ export default function ClientsPage() {
         {/* Empty state */}
         {filteredClients.length === 0 && (
           <div className="text-center py-12">
-            <p className="text-gray-500">No clients found matching your search criteria.</p>
+            <p className="text-gray-500">
+              {assignedClients === undefined 
+                ? "Loading clients..." 
+                : "No clients assigned to you yet. Contact your agency owner to get client assignments."
+              }
+            </p>
           </div>
         )}
       </div>
 
-      {/* Add Client Slide Panel */}
-      <div 
-        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
-          slidePanelOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
-        <div className="p-6 h-full flex flex-col">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-bold">Add New Client</h2>
-            <button onClick={handleClosePanel} className="text-gray-500 hover:text-gray-700">
-              <X className="h-6 w-6" />
-            </button>
-          </div>
-          
-          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
-            {/* Avatar Preview */}
-            <div className="flex flex-col items-center mb-6">
-              <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
-                <Avatar 
-                  name={newClient.name || ""}
-                  variant="beam"
-                  colors={avatarPalette}
-                  size={96}
-                />
-              </div>
-              <div className="flex items-center space-x-2">
-                <p className="text-xs text-gray-500">Random avatar</p>
-                <button 
-                  type="button" 
-                  onClick={() => setAvatarPalette(avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)])}
-                  className="text-xs text-blue-600 hover:text-blue-800"
-                >
-                  Generate new
-                </button>
-              </div>
-            </div>
-
-            {/* Basic Information */}
-            <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-              <h4 className="text-sm font-medium text-gray-700 mb-3">Basic Information</h4>
-              
-              <div className="divide-y divide-gray-100">
-                <div className="py-2 flex items-center">
-                  <label htmlFor="name" className="w-1/3 text-sm text-gray-500">
-                    Client Name
-                  </label>
-                  <div className="w-2/3">
-                    <input
-                      type="text"
-                      id="name"
-                      name="name"
-                      value={newClient.name}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      required
-                    />
-                  </div>
-                </div>
-                
-                <div className="py-2 flex items-center">
-                  <label htmlFor="company" className="w-1/3 text-sm text-gray-500">
-                    Company
-                  </label>
-                  <div className="w-2/3">
-                    <input
-                      type="text"
-                      id="company"
-                      name="company"
-                      value={newClient.company}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      required
-                    />
-                  </div>
-                </div>
-                
-                <div className="py-2 flex items-center">
-                  <label htmlFor="status" className="w-1/3 text-sm text-gray-500">
-                    Status
-                  </label>
-                  <div className="w-2/3">
-                    <select
-                      id="status"
-                      name="status"
-                      value={newClient.status}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                    >
-                      <option value="active">Active</option>
-                      <option value="inactive">Inactive</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-            </div>
-            
-            {/* Contact Information */}
-            <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-              <h4 className="text-sm font-medium text-gray-700 mb-3">Contact Information</h4>
-              
-              <div className="divide-y divide-gray-100">
-                <div className="py-2 flex items-center">
-                  <label htmlFor="email" className="w-1/3 text-sm text-gray-500">
-                    Email
-                  </label>
-                  <div className="w-2/3">
-                    <input
-                      type="email"
-                      id="email"
-                      name="email"
-                      value={newClient.email}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      required
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-            
-            <div className="mt-6">
-              <Button type="submit" className="w-full bg-black hover:bg-gray-800 text-white h-10">
-                Add Client
-              </Button>
-            </div>
-          </form>
-        </div>
-      </div>
-      
       {/* Client Details Slide Panel */}
       <div 
-        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
+        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-white shadow-lg transform transition-transform duration-300 ease-in-out z-50 flex flex-col ${
           clientDetailPanelOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         {selectedClient && (
-          <div className="p-6 h-full flex flex-col">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold">Client Details</h2>
-              <button onClick={() => setClientDetailPanelOpen(false)} className="text-gray-500 hover:text-gray-700">
-                <X className="h-6 w-6" />
-              </button>
+          <>
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50 flex justify-between items-center">
+              <h3 className="text-lg font-semibold text-gray-900">Client Details</h3>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setClientDetailPanelOpen(false)} title="Close Panel">
+                <X className="h-5 w-5 text-gray-500" />
+              </Button>
             </div>
-            
-            <div className="flex-1 overflow-y-auto">
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {/* Client profile header */}
-              <div className="flex flex-col items-center mb-6">
-                <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
+              <div className="text-center">
+                <div className="inline-flex h-20 w-20 rounded-full overflow-hidden mb-4 bg-gray-50 border-2 border-gray-200 shadow-sm">
                   <Avatar 
                     name={selectedClient.name}
                     variant="beam"
                     colors={avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]}
-                    size={96}
+                    size={80}
                   />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900">{selectedClient.name}</h3>
-                <p className="text-sm text-gray-500">{selectedClient.company}</p>
-                
-                <div className="mt-2">
-                  <span className={`px-3 py-1 text-sm rounded-full ${
-                    selectedClient.status === 'active' 
-                      ? 'bg-green-100 text-green-800' 
-                      : 'bg-gray-100 text-gray-800'
-                  }`}>
-                    {selectedClient.status}
-                  </span>
-                </div>
+                <h4 className="text-lg font-semibold text-gray-900 mb-2">{selectedClient.name || selectedClient.email}</h4>
+                <span className={`inline-flex px-3 py-1 text-xs font-medium rounded-full ${
+                  selectedClient.status === 'active' 
+                    ? 'bg-green-100 text-green-700' 
+                    : 'bg-gray-100 text-gray-700'
+                }`}>
+                  {selectedClient.status}
+                </span>
               </div>
-              
-              {/* Client details */}
-              <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-                <h4 className="text-sm font-medium text-gray-700 mb-3">Contact Information</h4>
-                
-                <div className="divide-y divide-gray-100">
-                  <div className="py-2 flex">
-                    <span className="w-1/3 text-sm text-gray-500">Email</span>
-                    <span className="w-2/3 text-sm font-medium">{selectedClient.email}</span>
+
+              {/* Contact Information */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Contact Information</h5>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Email</span>
+                    <span className="text-sm font-medium text-gray-900">{selectedClient.email}</span>
                   </div>
                 </div>
               </div>
               
-              <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-                <h4 className="text-sm font-medium text-gray-700 mb-3">Client Information</h4>
-                
-                <div className="divide-y divide-gray-100">
-                  <div className="py-2 flex">
-                    <span className="w-1/3 text-sm text-gray-500">Client ID</span>
-                    <span className="w-2/3 text-sm font-medium">{selectedClient.id}</span>
+              {/* Client Information */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Client Information</h5>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Full Name</span>
+                    <span className="text-sm font-medium text-gray-900">{selectedClient.name || selectedClient.email}</span>
                   </div>
-                  <div className="py-2 flex">
-                    <span className="w-1/3 text-sm text-gray-500">Date Joined</span>
-                    <span className="w-2/3 text-sm font-medium">
-                      {selectedClient.joinedDate ? new Date(selectedClient.joinedDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'N/A'}
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Assigned Date</span>
+                    <span className="text-sm font-medium text-gray-900">
+                      {new Date(selectedClient.assignedAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
                     </span>
                   </div>
-                  <div className="py-2 flex">
-                    <span className="w-1/3 text-sm text-gray-500">Projects</span>
-                    <span className="w-2/3 text-sm font-medium">{selectedClient.activeProjects} active projects</span>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Active Projects</span>
+                    <span className="text-sm font-medium text-gray-900">{selectedClient.activeProjects || 0}</span>
                   </div>
                 </div>
               </div>
-              
-              {/* Action buttons */}
-              <div className="mt-6 space-y-3">
-                <Button className="w-full bg-white border border-gray-300 text-gray-700 h-10 hover:bg-gray-50">
-                  View Projects
-                </Button>
-                
-                <Button 
-                  className="w-full bg-black hover:bg-gray-800 text-white h-10"
-                  onClick={() => {
-                    handleEditClient(selectedClient);
-                    setClientDetailPanelOpen(false);
-                  }}
-                >
-                  Edit Client
-                </Button>
-              </div>
             </div>
-          </div>
+
+            {/* Footer */}
+            <div className="p-4 border-t border-gray-200 bg-gray-50 space-y-3">
+              <Button variant="outline" className="w-full">
+                View Projects
+              </Button>
+              
+              <Button 
+                className="w-full"
+                onClick={() => {
+                  window.location.href = `/agency-member/messages?user=${selectedClient.clerkId}`;
+                }}
+              >
+                <Mail className="h-4 w-4 mr-2" />
+                Send Message
+              </Button>
+            </div>
+          </>
         )}
       </div>
       
-      {/* Overlay for slide panels */}
-      {(slidePanelOpen || clientDetailPanelOpen) && (
+      {/* Overlay for client detail panel */}
+      {clientDetailPanelOpen && (
         <div 
           className="fixed inset-0 bg-black/10 z-40"
-          onClick={() => {
-            if (slidePanelOpen) setSlidePanelOpen(false);
-            if (clientDetailPanelOpen) setClientDetailPanelOpen(false);
-          }}
+          onClick={() => setClientDetailPanelOpen(false)}
         />
       )}
     </div>

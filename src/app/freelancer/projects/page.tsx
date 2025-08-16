@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { 
   Download, 
@@ -15,25 +15,32 @@ import {
   ListTodo,
   Building,
   FileText,
-  Briefcase
+  Briefcase,
+  Trash2,
+  Eye,
+  Edit
 } from "lucide-react";
 import { PencilSquareIcon, ShareIcon, EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import BoringAvatar from "boring-avatars";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { useQuery, useMutation } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
+import { useUser } from '@clerk/nextjs';
+import { AddProjectForm } from '@/components/projects/AddProjectForm';
 
 // Define types
 interface Project {
   id: string;
   title: string;
   client: string;
-  status: 'Planned' | 'In Progress' | 'Completed' | 'On Hold';
+  status: 'planned' | 'in_progress' | 'completed' | 'on_hold' | 'cancelled';
   dueDate: string;
-  teamMembers: string[]; // Kept for structure, but likely only the freelancer
   progress: number;
   description: string;
   startDate: string;
@@ -46,115 +53,7 @@ interface Task {
   completed: boolean;
 }
 
-// Mock projects data (adjust for freelancer context if needed)
-const projects: Project[] = [
-  {
-    id: "1",
-    title: "Website Redesign",
-    client: "Acme Corp",
-    status: "In Progress",
-    dueDate: "2023-12-15",
-    teamMembers: ["Freelancer"], // Example: Just the freelancer
-    progress: 75,
-    description: "Complete redesign of the corporate website with new branding guidelines and improved user experience.",
-    startDate: "2023-09-01",
-    tasks: [
-      { id: "t1", title: "Wireframing", completed: true },
-      { id: "t2", title: "Design System", completed: true },
-      { id: "t3", title: "Homepage Development", completed: false },
-      { id: "t4", title: "Responsive Testing", completed: false }
-    ]
-  },
-  {
-    id: "2",
-    title: "Mobile App Development",
-    client: "TechStart",
-    status: "In Progress",
-    dueDate: "2024-01-30",
-    teamMembers: ["Freelancer"], 
-    progress: 40,
-    description: "Cross-platform mobile application for customer engagement and retention.",
-    startDate: "2023-10-15",
-    tasks: [
-      { id: "t5", title: "UI/UX Design", completed: true },
-      { id: "t6", title: "Frontend Development", completed: true },
-      { id: "t7", title: "Backend Integration", completed: false },
-      { id: "t8", title: "Authentication System", completed: false },
-      { id: "t9", title: "Testing & Deployment", completed: false }
-    ]
-  },
-  {
-    id: "3",
-    title: "Brand Identity Package",
-    client: "GreenLife",
-    status: "Completed",
-    dueDate: "2023-11-10",
-    teamMembers: ["Freelancer"],
-    progress: 100,
-    description: "Complete branding package including logo design, style guides, and brand assets.",
-    startDate: "2023-08-15",
-    tasks: [
-      { id: "t10", title: "Logo Design", completed: true },
-      { id: "t11", title: "Brand Guidelines", completed: true },
-      { id: "t12", title: "Visual Assets", completed: true },
-      { id: "t13", title: "Brand Implementation", completed: true }
-    ]
-  },
-  {
-    id: "4",
-    title: "Marketing Campaign",
-    client: "InnovateTech",
-    status: "Planned",
-    dueDate: "2024-02-28",
-    teamMembers: ["Freelancer"],
-    progress: 0,
-    description: "Q4 marketing campaign for product launch across all channels.",
-    startDate: "2024-01-15",
-    tasks: [
-      { id: "t14", title: "Campaign Strategy", completed: false },
-      { id: "t15", title: "Content Creation", completed: false },
-      { id: "t16", title: "Media Planning", completed: false },
-      { id: "t17", title: "Performance Analytics", completed: false }
-    ]
-  },
-  {
-    id: "5",
-    title: "E-commerce Platform",
-    client: "FashionForward",
-    status: "In Progress",
-    dueDate: "2024-03-15",
-    teamMembers: ["Freelancer"],
-    progress: 60,
-    description: "Custom e-commerce solution with inventory management system.",
-    startDate: "2023-11-01",
-    tasks: [
-      { id: "t18", title: "Platform Architecture", completed: true },
-      { id: "t19", title: "Frontend Development", completed: true },
-      { id: "t20", title: "Payment Integration", completed: true },
-      { id: "t21", title: "Inventory System", completed: false },
-      { id: "t22", title: "User Testing", completed: false },
-      { id: "t23", title: "Launch Preparation", completed: false }
-    ]
-  },
-  {
-    id: "6",
-    title: "Annual Report Design",
-    client: "Global Finance",
-    status: "On Hold",
-    dueDate: "2024-01-20",
-    teamMembers: ["Freelancer"],
-    progress: 20,
-    description: "Design and layout of annual report for investors and stakeholders.",
-    startDate: "2023-12-01",
-    tasks: [
-      { id: "t24", title: "Content Analysis", completed: true },
-      { id: "t25", title: "Design Concept", completed: false },
-      { id: "t26", title: "Layout Development", completed: false },
-      { id: "t27", title: "Data Visualization", completed: false },
-      { id: "t28", title: "Final Delivery", completed: false }
-    ]
-  }
-];
+// Mock data removed - now using real Convex data
 
 // Status Badge Component
 interface StatusBadgeProps {
@@ -164,22 +63,41 @@ interface StatusBadgeProps {
 const StatusBadge = ({ status }: StatusBadgeProps) => {
   const getStatusStyles = () => {
     switch (status) {
-      case "In Progress":
+      case "in_progress":
         return "bg-blue-100 text-blue-800";
-      case "Completed":
+      case "completed":
         return "bg-green-100 text-green-800";
-      case "On Hold":
+      case "on_hold":
         return "bg-amber-100 text-amber-800";
-      case "Planned":
+      case "planned":
         return "bg-purple-100 text-purple-800";
+      case "cancelled":
+        return "bg-red-100 text-red-800";
       default:
         return "bg-gray-100 text-gray-800";
     }
   };
 
+  const getDisplayText = () => {
+    switch (status) {
+      case "in_progress":
+        return "In Progress";
+      case "completed":
+        return "Completed";
+      case "on_hold":
+        return "On Hold";
+      case "planned":
+        return "Planned";
+      case "cancelled":
+        return "Cancelled";
+      default:
+        return status;
+    }
+  };
+
   return (
     <Badge className={`${getStatusStyles()} font-medium`}>
-      {status}
+      {getDisplayText()}
     </Badge>
   );
 };
@@ -208,20 +126,60 @@ const getClientAvatar = (clientName: string) => {
 
 // Renamed function to FreelancerProjectsPage
 export default function FreelancerProjectsPage() { 
+  const { user } = useUser();
+  
+  // Get real projects from Convex
+  const projects = useQuery(
+    api.projects.getProjectsByOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
+
+  // Get clients for project creation dropdown
+  const clients = useQuery(
+    api.projects.getClientsForOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
+
+  // Convex mutations for creating, updating and deleting projects
+  const createProject = useMutation(api.projects.createProject);
+  const updateProjectMutation = useMutation(api.projects.updateProject);
+  const deleteProjectMutation = useMutation(api.projects.deleteProject);
+  
+  // Task mutations
+  const createTask = useMutation(api.tasks.createTask);
+  const updateTaskStatus = useMutation(api.tasks.updateTaskStatus);
+  
   const [statusFilter, setStatusFilter] = useState("all");
   const [slidePanelOpen, setSlidePanelOpen] = useState(false);
   const [projectDetailPanelOpen, setProjectDetailPanelOpen] = useState(false);
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [newProject, setNewProject] = useState<Partial<Project>>({
+  const [selectedProject, setSelectedProject] = useState<any>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [showOptionalFields, setShowOptionalFields] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editProject, setEditProject] = useState({
     title: "",
-    client: "",
-    status: "Planned",
+    description: "",
+    status: "planned" as const,
     dueDate: "",
-    teamMembers: [],
-    progress: 0,
+  });
+  const [newProject, setNewProject] = useState({
+    title: "",
+    clientId: "",
+    status: "planned" as const,
+    priority: "medium" as const,
+    dueDate: "",
+    budget: "",
     description: "",
     startDate: new Date().toISOString().split('T')[0]
   });
+
+  // Get tasks for the selected project
+  const projectTasks = useQuery(
+    api.tasks.getTasksByProject,
+    selectedProject ? { projectId: selectedProject._id } : "skip"
+  ) || [];
   
   // Filter projects based on status
   const filteredProjects = statusFilter === "all" 
@@ -239,6 +197,7 @@ export default function FreelancerProjectsPage() {
 
   const handleClosePanel = () => {
     setSlidePanelOpen(false);
+    setShowOptionalFields(false);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -249,44 +208,159 @@ export default function FreelancerProjectsPage() {
     }));
   };
 
-  const handleStatusChange = (status: 'Planned' | 'In Progress' | 'Completed' | 'On Hold') => {
+  const handleStatusChange = (status: 'planned' | 'in_progress' | 'completed' | 'on_hold' | 'cancelled') => {
     setNewProject(prev => ({ ...prev, status }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleClientChange = (clientId: string) => {
+    setNewProject(prev => ({ ...prev, client: clientId }));
+  };
+
+  const handlePriorityChange = (priority: string) => {
+    setNewProject(prev => ({ ...prev, priority }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Create a new project with a generated ID
-    const newProjectComplete: Project = {
-      id: `p${projects.length + 1}`,
-      title: newProject.title || "",
-      client: newProject.client || "",
-      status: newProject.status || "Planned",
-      dueDate: newProject.dueDate || new Date().toISOString().split('T')[0],
-      teamMembers: ["Freelancer"], // Default to freelancer
-      progress: 0,
-      description: newProject.description || "",
-      startDate: newProject.startDate || new Date().toISOString().split('T')[0],
-      tasks: []
+    if (isCreating) return; // Prevent multiple submissions
+
+    if (!user?.id) {
+      console.error("User not authenticated");
+      return;
+    }
+
+    if (!newProject.title.trim()) {
+      console.error("Project title is required");
+      return;
+    }
+
+    if (!newProject.clientId) {
+      console.error("Please select a client");
+      return;
+    }
+
+    setIsCreating(true);
+    try {
+      await createProject({
+        title: newProject.title.trim(),
+        description: newProject.description || undefined,
+        clientId: newProject.clientId,
+        ownerId: user.id,
+        status: newProject.status,
+        dueDate: newProject.dueDate ? new Date(newProject.dueDate).getTime() : undefined,
+      });
+
+      // Reset form and close panel on success
+      setNewProject({
+        title: "",
+        clientId: "",
+        status: "planned",
+        priority: "medium",
+        dueDate: "",
+        budget: "",
+        description: "",
+        startDate: new Date().toISOString().split('T')[0]
+      });
+      setSlidePanelOpen(false);
+      setShowOptionalFields(false);
+      
+    } catch (error) {
+      console.error("Failed to create project:", error);
+      // TODO: Show user-friendly error message
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const handleDeleteProject = async () => {
+    if (!selectedProject?._id) return;
+    
+    try {
+      await deleteProjectMutation({ projectId: selectedProject._id });
+      setProjectDetailPanelOpen(false);
+      setSelectedProject(null);
+    } catch (error) {
+      console.error("Failed to delete project:", error);
+      alert("Failed to delete project");
+    }
+  };
+
+  const handleEditProject = (project: any) => {
+    setEditProject({
+      title: project.title,
+      description: project.description || "",
+      status: project.status,
+      dueDate: project.dueDate ? new Date(project.dueDate).toISOString().split('T')[0] : "",
+    });
+    setIsEditMode(true);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!selectedProject?._id) return;
+    
+    try {
+      await updateProjectMutation({
+        projectId: selectedProject._id,
+        title: editProject.title,
+        description: editProject.description,
+        status: editProject.status,
+        dueDate: editProject.dueDate ? new Date(editProject.dueDate).getTime() : undefined,
+      });
+      setIsEditMode(false);
+    } catch (error) {
+      console.error("Failed to update project:", error);
+      alert("Failed to update project");
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditMode(false);
+  };
+
+  const handleTaskStatusChange = async (taskId: string, newStatus: string) => {
+    try {
+      await updateTaskStatus({
+        taskId,
+        status: newStatus as "todo" | "in_progress" | "completed" | "blocked",
+      });
+    } catch (error) {
+      console.error("Failed to update task status:", error);
+      alert("Failed to update task status");
+    }
+  };
+
+  const handleCreateTask = async () => {
+    if (!selectedProject || !user?.id) return;
+    
+    const taskTitle = prompt("Enter task title:");
+    if (!taskTitle || taskTitle.trim() === "") return;
+    
+    try {
+      await createTask({
+        title: taskTitle.trim(),
+        projectId: selectedProject._id,
+        createdBy: user.id,
+      });
+    } catch (error) {
+      console.error("Failed to create task:", error);
+      alert("Failed to create task");
+    }
+  };
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (activeDropdown && !(event.target as Element).closest('.relative')) {
+        setActiveDropdown(null);
+      }
     };
     
-    // In a real app, you would add the new project to the projects array
-    console.log("New project created:", newProjectComplete);
-    // TODO: Add logic to update the actual projects list state
-    
-    // Reset form and close panel
-    setNewProject({
-      title: "",
-      client: "",
-      status: "Planned",
-      dueDate: "",
-      teamMembers: [],
-      progress: 0,
-      description: "",
-      startDate: new Date().toISOString().split('T')[0]
-    });
-    setSlidePanelOpen(false);
-  };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [activeDropdown]);
   
   return (
     <div className="p-6 space-y-6">
@@ -309,10 +383,10 @@ export default function FreelancerProjectsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Projects</SelectItem>
-              <SelectItem value="In Progress">In Progress</SelectItem>
-              <SelectItem value="Completed">Completed</SelectItem>
-              <SelectItem value="On Hold">On Hold</SelectItem>
-              <SelectItem value="Planned">Planned</SelectItem>
+              <SelectItem value="in_progress">In Progress</SelectItem>
+              <SelectItem value="completed">Completed</SelectItem>
+              <SelectItem value="on_hold">On Hold</SelectItem>
+              <SelectItem value="planned">Planned</SelectItem>
             </SelectContent>
           </Select>
           <Button variant="outline">
@@ -335,13 +409,13 @@ export default function FreelancerProjectsPage() {
         <div className="bg-white p-4 rounded-lg border border-gray-200">
           <p className="text-sm text-gray-500 mb-1">In Progress</p>
           <p className="text-2xl font-semibold text-[#444]">
-            {projects.filter(p => p.status === 'In Progress').length}
+            {projects.filter(p => p.status === 'in_progress').length}
           </p>
         </div>
         <div className="bg-white p-4 rounded-lg border border-gray-200">
           <p className="text-sm text-gray-500 mb-1">Completed</p>
           <p className="text-2xl font-semibold text-[#444]">
-            {projects.filter(p => p.status === 'Completed').length}
+            {projects.filter(p => p.status === 'completed').length}
           </p>
         </div>
         <div className="bg-white p-4 rounded-lg border border-gray-200">
@@ -352,7 +426,7 @@ export default function FreelancerProjectsPage() {
         </div>
       </div>
 
-      <div className="bg-white overflow-hidden border border-gray-200 rounded-lg">
+      <div className="bg-white overflow-visible border border-gray-200 rounded-lg">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
@@ -368,10 +442,6 @@ export default function FreelancerProjectsPage() {
               <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Deadline
               </th>
-              {/* Removed Team column for freelancer view */}
-              {/* <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Team
-              </th> */}
               <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Progress
               </th>
@@ -383,7 +453,7 @@ export default function FreelancerProjectsPage() {
           <tbody className="bg-white divide-y divide-gray-200">
           {filteredProjects.map((project) => (
               <tr 
-              key={project.id}
+              key={project._id}
                 className="hover:bg-gray-50 cursor-pointer"
                 onClick={() => handleOpenProjectDetail(project)}
               >
@@ -394,36 +464,94 @@ export default function FreelancerProjectsPage() {
                     </div>
                   </div>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {project.client}
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <div className="flex items-center">
+                    <div className="h-8 w-8 rounded-full overflow-hidden mr-3">
+                      <BoringAvatar 
+                        name={project.clientName || project.clientId || 'Unknown Client'}
+                        variant="beam"
+                        colors={["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"]}
+                        size={32}
+                      />
+                    </div>
+                    <div className="text-sm text-gray-900">
+                      {project.clientName || project.clientId || 'Unknown Client'}
+                    </div>
+                  </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <StatusBadge status={project.status} />
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {new Date(project.dueDate).toLocaleDateString('en-US', { 
+                  {project.dueDate ? new Date(project.dueDate).toLocaleDateString('en-US', { 
                     month: 'short', 
                     day: 'numeric', 
                     year: 'numeric' 
-                  })}
+                  }) : 'No due date'}
                 </td>
-                {/* Removed TeamAvatars cell for freelancer */}
-                {/* <td className="px-6 py-4 whitespace-nowrap">
-                  <TeamAvatars members={project.teamMembers} />
-                </td> */}
                 <td className="px-6 py-4 whitespace-nowrap">
                   <ProgressBar percentage={project.progress} />
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <button 
-                    onClick={(e) => {
-                      e.stopPropagation(); // Prevent triggering the row's onClick
-                      handleOpenProjectDetail(project);
-                    }}
-                    className="text-gray-400 hover:text-gray-500"
-                  >
-                    <MoreHorizontalIcon className="h-5 w-5" aria-hidden="true" />
-                  </button>
+                  <div className="relative">
+                    <button 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveDropdown(activeDropdown === project._id ? null : project._id);
+                      }}
+                      className="text-gray-400 hover:text-gray-500"
+                    >
+                      <MoreHorizontalIcon className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                    
+                    {activeDropdown === project._id && (
+                      <div 
+                        className="absolute right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg py-1 z-10 w-48"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left flex items-center"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenProjectDetail(project);
+                            setActiveDropdown(null);
+                          }}
+                        >
+                          <Eye className="h-4 w-4 mr-2 text-gray-500" />
+                          <span>View Details</span>
+                        </button>
+                        
+                        <button
+                          className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left flex items-center"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedProject(project);
+                            handleEditProject(project);
+                            setProjectDetailPanelOpen(true);
+                            setActiveDropdown(null);
+                          }}
+                        >
+                          <Edit className="h-4 w-4 mr-2 text-gray-500" />
+                          <span>Edit Project</span>
+                        </button>
+                        
+                        <div className="border-t border-gray-100 my-1"></div>
+                        
+                        <button
+                          className="px-4 py-2 text-sm text-red-600 hover:bg-gray-50 w-full text-left flex items-center"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedProject(project);
+                            setShowDeleteConfirm(true);
+                            setActiveDropdown(null);
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4 mr-2 text-red-500" />
+                          <span>Delete Project</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -431,206 +559,20 @@ export default function FreelancerProjectsPage() {
         </table>
       </div>
 
-      {/* Add Project Slide Panel */}
-      <div 
-        className={`fixed top-0 right-0 w-full md:w-[550px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
-          slidePanelOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
-        <div className="h-full flex flex-col">
-          {/* Fixed Header */}
-          <div className="px-6 py-6 border-b border-gray-200 bg-gradient-to-r from-indigo-50 via-blue-50 to-indigo-100">
-            {/* Close overlay when clicking outside on mobile */}
-            <button 
-              onClick={handleClosePanel} 
-              className="absolute top-4 left-4 md:hidden text-gray-500 hover:text-gray-700"
-            >
-              <X className="h-6 w-6" />
-            </button>
-            
-            <div className="flex flex-col gap-4">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="text-xl font-bold text-gray-900">Create New Project</h3>
-                  <p className="text-sm text-gray-500 mt-1">Add details about your new project</p>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100"
-                    onClick={handleClosePanel}>
-                    <X className="h-5 w-5" />
-                  </Button>
-                </div>
-              </div>
-              
-              {newProject.client && (
-                <div className="flex items-center mt-1 mb-2">
-                  <div className="flex items-center">
-                    <Avatar className="h-9 w-9 mr-2 border border-gray-200 bg-white">
-                      <AvatarImage src={getClientAvatar(newProject.client)} alt={newProject.client} />
-                      <AvatarFallback className="bg-blue-100 text-blue-600">
-                        <Building className="h-4 w-4" />
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="text-sm font-medium text-gray-700">{newProject.client}</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-          
-          {/* Scrollable Content */}
-          <div className="flex-1 overflow-y-auto p-6 pb-24">
-            <form id="newProjectForm" onSubmit={handleSubmit} className="space-y-8">
-              {/* Project Information */}
-              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
-                  <h4 className="text-sm font-semibold text-gray-700 flex items-center">
-                    <Briefcase className="h-4 w-4 mr-2 text-gray-500" />
-                    Project Information
-                  </h4>
-                </div>
-                
-                <div className="p-4 divide-y divide-gray-100">
-                  <div className="py-3 flex items-center">
-                    <Label htmlFor="title" className="w-1/3 text-sm text-gray-500">
-                      Project Name
-                    </Label>
-                    <div className="w-2/3">
-                      <Input
-                        type="text"
-                        id="title"
-                        name="title"
-                        value={newProject.title}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                        required
-                      />
-                    </div>
-                  </div>
-                  
-                  <div className="py-3 flex items-center">
-                    <Label htmlFor="client" className="w-1/3 text-sm text-gray-500">
-                      Client
-                    </Label>
-                    <div className="w-2/3">
-                      <Input
-                        type="text"
-                        id="client"
-                        name="client"
-                        value={newProject.client}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="py-3 flex items-center">
-                    <Label htmlFor="status" className="w-1/3 text-sm text-gray-500">
-                      Status
-                    </Label>
-                    <div className="w-2/3">
-                      <Select value={newProject.status} onValueChange={handleStatusChange}>
-                        <SelectTrigger className="w-full border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium">
-                          <SelectValue placeholder="Select status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Planned">Planned</SelectItem>
-                          <SelectItem value="In Progress">In Progress</SelectItem>
-                          <SelectItem value="On Hold">On Hold</SelectItem>
-                          <SelectItem value="Completed">Completed</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className="py-3 flex items-start">
-                    <Label htmlFor="description" className="w-1/3 text-sm text-gray-500 pt-2">
-                      Description
-                    </Label>
-                    <div className="w-2/3">
-                      <textarea
-                        id="description"
-                        name="description"
-                        value={newProject.description}
-                        onChange={handleInputChange}
-                        rows={3}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Project Timeline */}
-              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
-                  <h4 className="text-sm font-semibold text-gray-700 flex items-center">
-                    <Calendar className="h-4 w-4 mr-2 text-gray-500" />
-                    Project Timeline
-                  </h4>
-                </div>
-                
-                <div className="p-4 divide-y divide-gray-100">
-                  <div className="py-3 flex items-center">
-                    <Label htmlFor="startDate" className="w-1/3 text-sm text-gray-500">
-                      Start Date
-                    </Label>
-                    <div className="w-2/3">
-                      <Input
-                        type="date"
-                        id="startDate"
-                        name="startDate"
-                        value={newProject.startDate}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="py-3 flex items-center">
-                    <Label htmlFor="dueDate" className="w-1/3 text-sm text-gray-500">
-                      Due Date
-                    </Label>
-                    <div className="w-2/3">
-                      <Input
-                        type="date"
-                        id="dueDate"
-                        name="dueDate"
-                        value={newProject.dueDate}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                        required
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-              {/* Team Members section might be removed or simplified for freelancer */}
-            </form>
-          </div>
-          
-          {/* Fixed Footer */}
-          <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-4 flex gap-4">
-            <Button 
-              variant="outline" 
-              className="flex-1 h-10 space-x-2"
-              onClick={handleClosePanel}
-            >
-              <X className="h-4 w-4" />
-              <span>Cancel</span>
-            </Button>
-            <Button 
-              type="submit"
-              form="newProjectForm"
-              className="flex-1 bg-primary hover:bg-primary/90 text-white h-10 space-x-2"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Create Project</span>
-            </Button>
-          </div>
-        </div>
-      </div>
+      {/* Add Project Form Component */}
+      <AddProjectForm
+        isOpen={slidePanelOpen}
+        onClose={handleClosePanel}
+        newProject={newProject}
+        onInputChange={handleInputChange}
+        onClientChange={handleClientChange}
+        onStatusChange={handleStatusChange}
+        onPriorityChange={handlePriorityChange}
+        onSubmit={handleSubmit}
+        clients={clients}
+        isSubmitting={isCreating}
+        showBudgetField={false}
+      />
 
       {/* Project Details Slide Panel */}
       <div 
@@ -654,14 +596,21 @@ export default function FreelancerProjectsPage() {
                       <div className="flex justify-between items-start">
                   <h3 className="text-xl font-bold text-gray-900">{selectedProject.title}</h3>
                   <div className="flex items-center space-x-2">
-                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100">
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                      onClick={() => handleEditProject(selectedProject)}
+                    >
                       <PencilSquareIcon className="h-5 w-5" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100">
-                      <ShareIcon className="h-5 w-5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100">
-                      <EllipsisHorizontalIcon className="h-5 w-5" />
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8 rounded-md text-red-500 hover:text-red-700 hover:bg-red-50"
+                      onClick={() => setShowDeleteConfirm(true)}
+                    >
+                      <Trash2 className="h-5 w-5" />
                     </Button>
                   </div>
                 </div>
@@ -669,12 +618,12 @@ export default function FreelancerProjectsPage() {
                 <div className="flex items-center mt-1 mb-2">
                         <div className="flex items-center">
                     <Avatar className="h-9 w-9 mr-2 border border-gray-200 bg-white">
-                      <AvatarImage src={getClientAvatar(selectedProject.client)} alt={selectedProject.client} />
+                      <AvatarImage src={getClientAvatar(selectedProject.clientName || selectedProject.clientId)} alt={selectedProject.clientName || selectedProject.clientId} />
                       <AvatarFallback className="bg-blue-100 text-blue-600">
                         <Building className="h-4 w-4" />
                               </AvatarFallback>
                             </Avatar>
-                    <span className="text-sm font-medium text-gray-700">{selectedProject.client}</span>
+                    <span className="text-sm font-medium text-gray-700">{selectedProject.clientName || selectedProject.clientId || 'Unknown Client'}</span>
                   </div>
                       </div>
                       
@@ -700,16 +649,11 @@ export default function FreelancerProjectsPage() {
                     <Info className="h-4 w-4 mr-2" />
                     Details
                   </TabsTrigger>
-                  {/* Removed Team tab for freelancer view - ensured UsersIcon ref removed */}
-                  {/* <TabsTrigger value="team" className="flex items-center flex-1">
-                    <Users_Icon_Removed className="h-4 w-4 mr-2" />
-                    Team
-                  </TabsTrigger> */}
                   <TabsTrigger value="tasks" className="flex items-center flex-1">
                     <ListTodo className="h-4 w-4 mr-2" />
                     Tasks
                   </TabsTrigger>
-                  <TabsTrigger value="documents" className="flex items-center flex-1">
+                  <TabsTrigger value="documents" className="flex items-center flex-1 hidden">
                     <FileText className="h-4 w-4 mr-2" />
                     Documents
                   </TabsTrigger>
@@ -717,84 +661,212 @@ export default function FreelancerProjectsPage() {
                 
                 {/* Details tab content */}
                 <TabsContent value="details" className="space-y-4">
-                  {/* Project description */}
-                  <div className="bg-white rounded-lg p-4 mb-4 border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-2">Description</h4>
-                    <p className="text-sm text-gray-600">
-                      {selectedProject.description || "No description provided."}
-                    </p>
-                      </div>
-                      
-                  {/* Project details */}
-                  <div className="bg-white rounded-lg p-4 mb-2 border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-3">Project Details</h4>
-                    
-                    <div className="divide-y divide-gray-100">
-                      <div className="py-2 flex">
-                        <div className="w-1/3 text-sm text-gray-500 flex items-center">
-                          <Calendar className="h-4 w-4 mr-2" />
-                          Timeline
+                  {isEditMode ? (
+                    /* Edit Mode Form - Clean Modern Design */
+                    <div className="space-y-6">
+                      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                        {/* Clean Header */}
+                        <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+                          <h4 className="text-base font-semibold text-gray-900">Edit Project</h4>
+                          <p className="text-xs text-gray-500 mt-1">Update project information and settings</p>
                         </div>
-                        <div className="w-2/3 text-sm font-medium text-gray-700">
-                          {selectedProject.startDate ? new Date(selectedProject.startDate).toLocaleDateString('en-US', { 
-                            month: 'short', 
-                            day: 'numeric', 
-                            year: 'numeric' 
-                          }) : "Not set"} - {new Date(selectedProject.dueDate).toLocaleDateString('en-US', { 
-                            month: 'short', 
-                            day: 'numeric', 
-                            year: 'numeric' 
-                          })}
+                        
+                        {/* Form Content */}
+                        <div className="p-6">
+                          <div className="space-y-6">
+                            {/* Project Title */}
+                            <div>
+                              <label htmlFor="edit-title" className="block text-xs font-medium text-gray-600 mb-2">
+                                PROJECT TITLE
+                              </label>
+                              <Input
+                                id="edit-title"
+                                value={editProject.title}
+                                onChange={(e) => setEditProject(prev => ({ ...prev, title: e.target.value }))}
+                                placeholder="Enter project name"
+                                className="w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                              />
+                            </div>
+                            
+                            {/* Status & Due Date Grid */}
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <label className="block text-xs font-medium text-gray-600 mb-2">
+                                  STATUS
+                                </label>
+                                <Select 
+                                  value={editProject.status} 
+                                  onValueChange={(value: any) => setEditProject(prev => ({ ...prev, status: value }))}
+                                >
+                                  <SelectTrigger className="w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="planned">
+                                      <div className="flex items-center">
+                                        <div className="w-2 h-2 rounded-full bg-gray-400 mr-2" />
+                                        Planned
+                                      </div>
+                                    </SelectItem>
+                                    <SelectItem value="in_progress">
+                                      <div className="flex items-center">
+                                        <div className="w-2 h-2 rounded-full bg-blue-500 mr-2" />
+                                        In Progress
+                                      </div>
+                                    </SelectItem>
+                                    <SelectItem value="on_hold">
+                                      <div className="flex items-center">
+                                        <div className="w-2 h-2 rounded-full bg-yellow-500 mr-2" />
+                                        On Hold
+                                      </div>
+                                    </SelectItem>
+                                    <SelectItem value="completed">
+                                      <div className="flex items-center">
+                                        <div className="w-2 h-2 rounded-full bg-green-500 mr-2" />
+                                        Completed
+                                      </div>
+                                    </SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              
+                              <div>
+                                <label className="block text-xs font-medium text-gray-600 mb-2">
+                                  DUE DATE
+                                </label>
+                                <Input
+                                  type="date"
+                                  value={editProject.dueDate}
+                                  onChange={(e) => setEditProject(prev => ({ ...prev, dueDate: e.target.value }))}
+                                  className="w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                                />
+                              </div>
+                            </div>
+                            
+                            {/* Description */}
+                            <div>
+                              <label htmlFor="edit-description" className="block text-xs font-medium text-gray-600 mb-2">
+                                DESCRIPTION (OPTIONAL)
+                              </label>
+                              <textarea
+                                id="edit-description"
+                                value={editProject.description}
+                                onChange={(e) => setEditProject(prev => ({ ...prev, description: e.target.value }))}
+                                placeholder="Describe the project scope, deliverables, and objectives..."
+                                rows={4}
+                                className="w-full px-3 py-2 border border-gray-200 rounded-md focus:border-blue-500 focus:ring-1 focus:ring-blue-500 resize-none text-sm placeholder:text-gray-400"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                        
+                        {/* Clean Footer */}
+                        <div className="px-6 py-4 border-t border-gray-100 bg-gray-50/50 flex justify-end gap-3">
+                          <Button 
+                            variant="outline" 
+                            onClick={handleCancelEdit}
+                            className="text-gray-600"
+                          >
+                            Cancel
+                          </Button>
+                          <Button 
+                            onClick={handleSaveEdit}
+                            className="bg-black hover:bg-gray-800 text-white"
+                          >
+                            Save Changes
+                          </Button>
                         </div>
                       </div>
                     </div>
-                  </div>
+                  ) : (
+                    /* View Mode */
+                    <>
+                      {/* Project description */}
+                      <div className="bg-white rounded-lg p-4 mb-4 border border-gray-200">
+                        <h4 className="text-sm font-medium text-gray-700 mb-2">Description</h4>
+                        <p className="text-sm text-gray-600">
+                          {selectedProject.description || "No description provided."}
+                        </p>
+                      </div>
+                        
+                      {/* Project details */}
+                      <div className="bg-white rounded-lg p-4 mb-2 border border-gray-200">
+                        <h4 className="text-sm font-medium text-gray-700 mb-3">Project Details</h4>
+                        
+                        <div className="divide-y divide-gray-100">
+                          <div className="py-2 flex">
+                            <div className="w-1/3 text-sm text-gray-500 flex items-center">
+                              <Calendar className="h-4 w-4 mr-2" />
+                              Timeline
+                            </div>
+                            <div className="w-2/3 text-sm font-medium text-gray-700">
+                              {selectedProject.startDate ? new Date(selectedProject.startDate).toLocaleDateString('en-US', { 
+                                month: 'short', 
+                                day: 'numeric', 
+                                year: 'numeric' 
+                              }) : "Not set"} - {selectedProject.dueDate ? new Date(selectedProject.dueDate).toLocaleDateString('en-US', { 
+                                month: 'short', 
+                                day: 'numeric', 
+                                year: 'numeric' 
+                              }) : "No due date"}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </TabsContent>
-                
-                {/* Team tab content - Removed for freelancer */}
-                {/* <TabsContent value="team" className="space-y-4"> ... </TabsContent> */}
                 
                 {/* Tasks tab content */}
                 <TabsContent value="tasks" className="space-y-4">
-                  <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <div className="flex justify-between items-center mb-3">
-                      <h4 className="text-sm font-medium text-gray-700">Tasks</h4>
-                      <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
-                        {selectedProject.tasks ? 
-                          `${selectedProject.tasks.filter(t => t.completed).length}/${selectedProject.tasks.length} Completed` : 
-                          "0/0 Completed"}
-                                </span>
-                      </div>
-
-                    {selectedProject.tasks && selectedProject.tasks.length > 0 ? (
-                      <div className="space-y-2">
-                        {selectedProject.tasks.map((task, index) => (
-                          <div key={index} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded-md">
-                            <div className="flex items-center">
-                              {task.completed ? (
-                                <CheckCircle className="h-4 w-4 text-green-500 mr-2 flex-shrink-0" />
-                              ) : (
-                                <Clock className="h-4 w-4 text-amber-500 mr-2 flex-shrink-0" />
-                              )}
-                              <span className={`text-sm ${task.completed ? 'text-gray-500 line-through' : 'text-gray-700'}`}>
-                                {task.title}
-                                </span>
-                            </div>
-                            <span className="text-xs text-gray-500">
-                              {task.completed ? 'Completed' : 'In Progress'}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-gray-500 py-2">No tasks added to this project yet.</p>
-                        )}
-                      </div>
-
-                  <Button className="w-full bg-primary hover:bg-primary/90 text-white h-10">
+                  {/* Simple Add Task Button */}
+                  <Button 
+                    onClick={handleCreateTask}
+                    variant="outline"
+                    className="w-full h-10 border-dashed border-gray-300 hover:border-gray-400 hover:bg-gray-50 text-gray-600"
+                  >
                     <Plus className="h-4 w-4 mr-2" />
-                    Add New Task
-                        </Button>
+                    Add Task
+                  </Button>
+
+                  {/* Clean Tasks List */}
+                  {projectTasks.length > 0 ? (
+                    <div className="space-y-2">
+                      {projectTasks.map((task) => (
+                        <div key={task._id} className="flex items-center gap-3 p-3 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                          {/* Simple Status Checkbox */}
+                          <button 
+                            className="flex-shrink-0"
+                            onClick={() => {
+                              handleTaskStatusChange(task._id, task.status === 'completed' ? 'todo' : 'completed');
+                            }}
+                          >
+                            {task.status === 'completed' ? (
+                              <div className="h-4 w-4 rounded bg-gray-600"></div>
+                            ) : (
+                              <div className="h-4 w-4 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"></div>
+                            )}
+                          </button>
+
+                          {/* Task Content */}
+                          <div className="flex-1 min-w-0">
+                            <p className={`text-sm ${
+                              task.status === 'completed'
+                                ? 'text-gray-500 line-through' 
+                                : 'text-gray-900'
+                            }`}>
+                              {task.title}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-gray-500">
+                      <ListTodo className="h-8 w-8 mx-auto mb-2 text-gray-300" />
+                      <p className="text-sm">No tasks yet</p>
+                    </div>
+                  )}
                 </TabsContent>
                 
                 {/* Documents tab content */}
@@ -848,15 +920,47 @@ export default function FreelancerProjectsPage() {
                 <FileText className="h-4 w-4" />
                 <span>Generate Report</span>
               </Button>
-              <Button className="flex-1 bg-primary hover:bg-primary/90 text-white h-10 space-x-2">
+              <Button 
+                className="flex-1 bg-primary hover:bg-primary/90 text-white h-10 space-x-2"
+                onClick={() => handleEditProject(selectedProject)}
+              >
                 <PencilSquareIcon className="h-4 w-4" />
                 <span>Edit Project</span>
-                        </Button>
+              </Button>
                       </div>
             </div>
           )}
         </div>
       
+      {/* Delete Confirmation Dialog */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 bg-black/50 z-60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Delete Project</h3>
+            <p className="text-sm text-gray-600 mb-6">
+              Are you sure you want to delete "{selectedProject?.title}"? This action cannot be undone.
+            </p>
+            <div className="flex gap-3 justify-end">
+              <Button 
+                variant="outline" 
+                onClick={() => setShowDeleteConfirm(false)}
+              >
+                Cancel
+              </Button>
+              <Button 
+                className="bg-red-600 hover:bg-red-700 text-white"
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  handleDeleteProject();
+                }}
+              >
+                Delete
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Overlay for slide panels */}
       {(slidePanelOpen || projectDetailPanelOpen) && (
         <div 

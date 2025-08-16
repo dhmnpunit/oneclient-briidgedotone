@@ -1,23 +1,53 @@
 "use client"
 
 import { Card, CardContent } from "@/components/ui/card";
-import { mockClients, mockProjects } from "@/lib/mock-data";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { MoreHorizontal, RefreshCw } from "lucide-react";
-import { UserGroupIcon, BriefcaseIcon, CurrencyDollarIcon, StarIcon } from "@heroicons/react/24/outline";
+import { UserGroupIcon, BriefcaseIcon, CurrencyDollarIcon, StarIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { useState, useEffect } from "react";
 import { Project } from "@/types/project";
+import { useQuery } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
+import { useUser } from '@clerk/nextjs';
+import { useUsageLimits } from '@/hooks/useUsageLimits';
 
 export default function FreelancerDashboard() {
-  // Placeholder data for the new 8 stat cards
-  const totalClients = 5; 
-  const activeProjects = 3;
-  const totalRevenueMonthly = 4500;
-  const clientSatisfaction = 4.8; // e.g., out of 5
+  const { user } = useUser();
+  const { usage } = useUsageLimits();
+  
+  // Get real data from Convex
+  const projects = useQuery(
+    api.projects.getProjectsByOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
+  
+  const clients = useQuery(api.messages.getAllUsers) || [];
+  
+  const tasks = useQuery(
+    api.tasks.getTasksForUser,
+    user?.id ? { userId: user.id } : "skip"
+  ) || [];
+  
+  const subscription = useQuery(
+    api.subscriptions.getCurrentSubscription,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || null;
+  
+  // Calculate stats from real projects and tasks
+  const totalClients = new Set(projects.map(p => p.clientId)).size;
+  const activeProjects = projects.filter(p => p.status === 'in_progress').length;
+  const totalRevenueMonthly = 4500; // This would come from actual billing/payment data
+  const clientSatisfaction = 4.8; // This would come from actual client feedback/ratings
+  
+  // Task-based stats for better freelancer insights
+  const openTasks = tasks.filter(t => t.status !== 'completed').length;
+  const overdueTasks = tasks.filter(t => 
+    t.dueDate && new Date(t.dueDate) < new Date() && t.status !== 'completed'
+  ).length;
   
   // Revenue chart data for monthly revenue
   const revenueData = [
@@ -63,28 +93,32 @@ export default function FreelancerDashboard() {
   const [projectsWithProgress, setProjectsWithProgress] = useState<Array<Project & { progress: number; clientName: string; teamMembers: TeamMember[] }>>([]);
   
   useEffect(() => {
-    const enhancedProjects = mockProjects.slice(0, 5).map(project => {
-      const client = mockClients.find(c => c.id === project.clientId);
+    if (projects.length === 0) return;
+    
+    const enhancedProjects = projects.slice(0, 5).map(project => {
+      const client = clients.find(c => c.clerkId === project.clientId);
       
-      const teamMembers: TeamMember[] = Array(3).fill(0).map((_, i) => ({
+      const teamMembers: TeamMember[] = Array(1).fill(0).map((_, i) => ({
         id: `member-${i}`,
-        name: `Team Member ${i + 1}`,
-        avatar: `/avatars/placeholder.svg`
+        name: user?.fullName || 'Freelancer',
+        avatar: user?.imageUrl || `/avatars/placeholder.svg`
       }));
       
       return {
         ...project,
-        createdBy: project.assignedToId, 
-        createdAt: new Date(), 
-        updatedAt: new Date(), 
-        progress: Math.floor(Math.random() * 100),
-        clientName: client?.company || 'Unknown Client',
+        id: project._id,
+        name: project.title,
+        status: project.status,
+        dueDate: project.dueDate,
+        clientId: project.clientId,
+        progress: project.progress || Math.floor(Math.random() * 100),
+        clientName: client?.name || client?.email || 'Unknown Client',
         teamMembers
       };
     });
     
     setProjectsWithProgress(enhancedProjects);
-  }, []);
+  }, [projects, clients, user]);
   
   // Define a more specific type for the project in handleOpenDrawer
   const handleOpenDrawer = (project: Project & { progress: number; clientName: string; teamMembers: TeamMember[] }) => {
@@ -135,31 +169,67 @@ export default function FreelancerDashboard() {
 
   return (
     <div className="flex flex-col gap-4 p-6">
+      {/* Subscription Status - Only show if there are issues */}
+      {subscription && subscription.status !== 'active' && (
+        <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-orange-800">Subscription Status: {subscription.status}</p>
+              <p className="text-xs text-orange-600">Please update your payment method</p>
+            </div>
+            <a href="/subscription" className="bg-orange-600 text-white px-4 py-2 rounded text-sm hover:bg-orange-700">
+              Manage Subscription
+            </a>
+          </div>
+        </div>
+      )}
+      
       <div className="flex justify-between items-center mb-2">
         <div>
           <h1 className="text-2xl font-bold">Overview</h1>
           <p className="text-muted-foreground">Welcome back! Here&apos;s an overview of your work.</p>
         </div>
-        <Button variant="outline" size="icon">
-          <RefreshCw className="h-4 w-4" />
-        </Button>
+        <div className="flex gap-2">
+          <a href="/subscription">
+            <Button variant="outline">
+              <CurrencyDollarIcon className="h-4 w-4 mr-2" />
+              Billing
+            </Button>
+          </a>
+          <Button variant="outline" size="icon">
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
       {/* Stats cards - Replaced with 8 new cards for Freelancer */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        {/* Card 1: Total Clients */}
+        {/* Card 1: Client Usage */}
         <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-[#707070]">Total Clients</p>
-              <p className="text-3xl font-medium text-[#333333]">{totalClients}</p>
+              <p className="text-sm text-[#707070]">Client Usage</p>
+              <p className="text-3xl font-medium text-[#333333]">
+                {usage ? `${usage.clientCount}/${usage.clientLimit}` : `${totalClients}/10`}
+              </p>
             </div>
             <div className="bg-[#F5F5F5] p-3 rounded-full">
               <UserGroupIcon className="w-6 h-6 text-[#333333]" />
             </div>
           </div>
-          {/* Optional: Add subtext if needed */}
-          {/* <div className="mt-2 flex items-center text-xs text-[#707070]">...</div> */}
+          {usage && (
+            <div className="mt-2 flex items-center text-xs">
+              {usage.canAddClients ? (
+                <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">
+                  {usage.clientLimit - usage.clientCount} slots available
+                </span>
+              ) : (
+                <span className="bg-red-50 text-red-700 px-2 py-1 rounded-full border border-red-100">
+                  Limit reached
+                </span>
+              )}
+            </div>
+          )}
         </div>
         
         {/* Card 2: Active Projects */}
@@ -178,19 +248,22 @@ export default function FreelancerDashboard() {
            </div>
         </div>
 
-        {/* Card 3: Total Revenue (Monthly Example) */}
+        {/* Card 3: Open Tasks */}
         <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]"> 
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-[#707070]">Revenue (This Month)</p>
-              <p className="text-3xl font-medium text-[#333333]">${totalRevenueMonthly.toLocaleString()}</p>
+              <p className="text-sm text-[#707070]">Open Tasks</p>
+              <p className="text-3xl font-medium text-[#333333]">{openTasks}</p>
             </div>
             <div className="bg-[#F5F5F5] p-3 rounded-full">
-              <CurrencyDollarIcon className="w-6 h-6 text-[#333333]" />
+              <CheckCircleIcon className="w-6 h-6 text-[#333333]" />
             </div>
           </div>
-           {/* Optional: Add comparison like % change */}
-          {/* <div className="mt-2 flex items-center text-xs text-green-500">+5% from last month</div> */}
+          {overdueTasks > 0 && (
+            <div className="mt-2 flex items-center text-xs text-red-600">
+              <span className="bg-red-50 text-red-700 px-2 py-1 rounded-full border border-red-100">{overdueTasks} overdue</span>
+            </div>
+          )}
         </div>
         
         {/* Card 4: Client Satisfaction */}

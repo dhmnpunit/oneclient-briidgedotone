@@ -11,18 +11,24 @@ import {
   Save,
   Mail,
   Building,
-  MapPin,
   Plus,
   Check,
   AlertCircle,
   Clock,
-  Download
+  Download,
+  Loader2
 } from "lucide-react";
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from '@/components/ui/badge';
+import { useSettings } from '@/hooks/useSettings';
+import { useUser, useSessionList, useClerk } from '@clerk/nextjs';
+import { useQuery, useMutation } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
+import { POLAR_PLANS } from '@/lib/polar-config';
+import { useUsageLimits } from '@/hooks/useUsageLimits';
 import { 
   Table, 
   TableBody, 
@@ -118,29 +124,137 @@ const transactionHistoryData: Transaction[] = [
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState('profile');
+  const { user } = useUser();
+  const { sessions, isLoaded: sessionsLoaded } = useSessionList();
+  const { openUserProfile } = useClerk();
+  const { 
+    profile: userProfile, 
+    notificationSettings,
+    updateProfile,
+    updateNotifications,
+    // updateAvatar, // TODO: Implement avatar upload functionality
+    isLoading 
+  } = useSettings();
+  
+  // Get agency data
+  const agency = useQuery(api.agencies.getCurrentUserAgency);
+  const updateAgencyMutation = useMutation(api.agencies.updateAgencyName);
+  
+  // Get real subscription data
+  const subscription = useQuery(
+    api.subscriptions.getSubscriptionDetails,
+    user?.id ? { ownerId: user.id } : "skip"
+  );
+  
+  // Get usage limits
+  const { usage } = useUsageLimits();
+  
+  // Local state for form editing
   const [profile, setProfile] = useState({
-    name: 'Alex Johnson',
-    email: 'alex@company.com',
-    phone: '+90 555 123 4567',
+    name: '',
+    email: '',
     role: 'Agency Owner',
-    company: 'Design Agency LLC',
-    location: 'Istanbul, Turkey',
-    bio: 'Creative director with 10+ years of experience in design and team management.',
-    avatarSrc: '/avatars/placeholder.svg'
+    avatarSrc: ''
   });
+  
+  const [agencyName, setAgencyName] = useState('');
   
   const [notifications, setNotifications] = useState({
     emailNotifications: true,
     projectUpdates: true,
     teamMessages: true,
     clientMessages: true,
+    invoiceNotifications: true,
+    taskUpdates: false,
     marketingEmails: false
   });
   
+  const [isSaving, setIsSaving] = useState(false);
+  
+  // Initialize form data when user data loads
+  useEffect(() => {
+    if (userProfile && !isLoading && userProfile.name) {
+      setProfile(prev => {
+        const newProfile = {
+          name: userProfile.name,
+          email: userProfile.email,
+          role: userProfile.businessRole === 'agency_owner' ? 'Agency Owner' : 'User',
+          avatarSrc: userProfile.avatar
+        };
+        // Only update if values have actually changed
+        if (prev.name !== newProfile.name || prev.email !== newProfile.email || 
+            prev.role !== newProfile.role || prev.avatarSrc !== newProfile.avatarSrc) {
+          return newProfile;
+        }
+        return prev;
+      });
+    }
+  }, [userProfile?.name, userProfile?.email, userProfile?.businessRole, userProfile?.avatar, isLoading]);
+  
+  // Initialize agency name when agency data loads
+  useEffect(() => {
+    if (agency?.name) {
+      setAgencyName(prev => {
+        if (prev !== agency.name) {
+          return agency.name || '';
+        }
+        return prev;
+      });
+    }
+  }, [agency?.name]);
+  
+  useEffect(() => {
+    if (notificationSettings && !isLoading) {
+      setNotifications(prev => {
+        const newNotifications = {
+          emailNotifications: notificationSettings.emailNotifications,
+          projectUpdates: notificationSettings.projectUpdates,
+          teamMessages: notificationSettings.teamMessages,
+          clientMessages: notificationSettings.clientMessages,
+          invoiceNotifications: notificationSettings.invoiceNotifications,
+          taskUpdates: notificationSettings.taskUpdates,
+          marketingEmails: notificationSettings.marketingEmails
+        };
+        // Only update if values have changed
+        const hasChanged = Object.keys(newNotifications).some(key => 
+          prev[key as keyof typeof prev] !== newNotifications[key as keyof typeof newNotifications]
+        );
+        return hasChanged ? newNotifications : prev;
+      });
+    }
+  }, [
+    notificationSettings?.emailNotifications,
+    notificationSettings?.projectUpdates,
+    notificationSettings?.teamMessages,
+    notificationSettings?.clientMessages,
+    notificationSettings?.invoiceNotifications,
+    notificationSettings?.taskUpdates,
+    notificationSettings?.marketingEmails,
+    isLoading
+  ]);
+  
   const [securitySettings, setSecuritySettings] = useState({
     twoFactorAuth: false,
-    passwordLastChanged: '2023-08-15'
+    passwordLastChanged: 'N/A'
   });
+  
+  // Update security settings when user data loads
+  useEffect(() => {
+    if (user) {
+      setSecuritySettings(prev => {
+        const newSettings = {
+          twoFactorAuth: user.twoFactorEnabled || false,
+          passwordLastChanged: user.updatedAt ? new Date(user.updatedAt).toLocaleDateString() : 'N/A'
+        };
+        // Only update if values have changed
+        if (prev.twoFactorAuth !== newSettings.twoFactorAuth || 
+            prev.passwordLastChanged !== newSettings.passwordLastChanged) {
+          return newSettings;
+        }
+        return prev;
+      });
+    }
+  }, [user?.twoFactorEnabled, user?.updatedAt]);
 
   // Billing state
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(paymentMethodsData);
@@ -155,8 +269,8 @@ export default function SettingsPage() {
 
   const tabs: SettingsTab[] = [
     { id: 'profile', label: 'Profile', icon: <User className="h-5 w-5" /> },
-    { id: 'notifications', label: 'Notifications', icon: <Bell className="h-5 w-5" /> },
-    { id: 'security', label: 'Security', icon: <Shield className="h-5 w-5" /> },
+    // { id: 'notifications', label: 'Notifications', icon: <Bell className="h-5 w-5" /> },
+    // { id: 'security', label: 'Security', icon: <Shield className="h-5 w-5" /> },
     { id: 'billing', label: 'Billing', icon: <CreditCard className="h-5 w-5" /> }
   ];
 
@@ -252,6 +366,12 @@ export default function SettingsPage() {
     setPaymentMethods(paymentMethods.filter(method => method.id !== id));
   };
 
+  // Handle customer portal redirect
+  const handleCustomerPortal = () => {
+    // Using Polar's NextJS utility, this will automatically redirect to authenticated portal
+    window.open('/api/customer-portal', '_blank');
+  };
+
   const handleProfileChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setProfile({ ...profile, [name]: value });
@@ -262,10 +382,91 @@ export default function SettingsPage() {
     setNotifications({ ...notifications, [name]: checked });
   };
 
-  const handleSecurityChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, checked } = e.target;
-    setSecuritySettings({ ...securitySettings, [name]: checked });
+  // const handleSecurityChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  //   const { name, checked } = e.target;
+  //   setSecuritySettings({ ...securitySettings, [name]: checked });
+  // };
+  
+  // Security handlers
+  const handlePasswordChange = () => {
+    // Redirect to Clerk's user profile for password change
+    window.location.href = '/user-profile';
   };
+  
+  const handle2FASetup = () => {
+    // Redirect to Clerk's user profile for 2FA setup
+    window.location.href = '/user-profile';
+  };
+  
+  const handleRevokeSession = async (sessionId: string) => {
+    try {
+      const session = sessions?.find(s => s.id === sessionId);
+      if (session) {
+        await session.revoke();
+        // Refresh the sessions list happens automatically
+      }
+    } catch (error) {
+      console.error('Failed to revoke session:', error);
+    }
+  };
+  
+  const handleSignOutAllDevices = async () => {
+    try {
+      const currentSessionId = sessions?.find(s => s.status === 'active')?.id;
+      
+      for (const session of sessions || []) {
+        if (session.id !== currentSessionId && session.status === 'active') {
+          await session.revoke();
+        }
+      }
+    } catch (error) {
+      console.error('Failed to sign out all devices:', error);
+    }
+  };
+  
+  // Save profile to database
+  const handleSaveProfile = async () => {
+    setIsSaving(true);
+    try {
+      if (agencyName && agencyName !== agency?.name) {
+        await updateAgencyMutation({ name: agencyName });
+      }
+      // Success feedback could be added here
+    } catch (error) {
+      console.error('Failed to save agency name:', error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+  
+  // Save notification settings
+  const handleSaveNotifications = async () => {
+    setIsSaving(true);
+    try {
+      await updateNotifications({
+        emailNotifications: notifications.emailNotifications,
+        projectUpdates: notifications.projectUpdates,
+        teamMessages: notifications.teamMessages,
+        clientMessages: notifications.clientMessages,
+        invoiceNotifications: notifications.invoiceNotifications,
+        taskUpdates: notifications.taskUpdates,
+        marketingEmails: notifications.marketingEmails,
+      });
+    } catch (error) {
+      console.error('Failed to save notifications:', error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Show loading state while data loads
+  if (isLoading) {
+    return (
+      <div className="p-6 flex items-center justify-center min-h-[400px]">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 space-y-6">
@@ -303,16 +504,34 @@ export default function SettingsPage() {
             <>
               <Card>
                 <CardHeader>
-                  <CardTitle>Profile Information</CardTitle>
-                  <CardDescription>
-                    Update your personal information and public profile
-                  </CardDescription>
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <CardTitle>Profile Information</CardTitle>
+                      <CardDescription>
+                        View your account details and update your agency information
+                      </CardDescription>
+                    </div>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => openUserProfile()}
+                    >
+                      Manage Account
+                    </Button>
+                  </div>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="flex flex-col sm:flex-row gap-6 items-start">
                     <div className="relative">
                       <Avatar className="h-24 w-24">
-                        <img src={profile.avatarSrc} alt={profile.name} />
+                        {profile.avatarSrc ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={profile.avatarSrc} alt={profile.name} />
+                        ) : (
+                          <div className="h-full w-full bg-gray-200 flex items-center justify-center">
+                            <User className="h-8 w-8 text-gray-400" />
+                          </div>
+                        )}
                       </Avatar>
                       <button className="absolute bottom-0 right-0 bg-primary text-primary-foreground rounded-full p-1.5 shadow-sm">
                         <User className="h-3.5 w-3.5" />
@@ -327,12 +546,11 @@ export default function SettingsPage() {
                         <Badge variant="outline" className="flex items-center gap-1">
                           <Mail className="h-3 w-3" /> {profile.email}
                         </Badge>
-                        <Badge variant="outline" className="flex items-center gap-1">
-                          <Building className="h-3 w-3" /> {profile.company}
-                        </Badge>
-                        <Badge variant="outline" className="flex items-center gap-1">
-                          <MapPin className="h-3 w-3" /> {profile.location}
-                        </Badge>
+                        {agencyName && (
+                          <Badge variant="outline" className="flex items-center gap-1">
+                            <Building className="h-3 w-3" /> {agencyName}
+                          </Badge>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -345,6 +563,8 @@ export default function SettingsPage() {
                         name="name"
                         value={profile.name} 
                         onChange={handleProfileChange}
+                        disabled
+                        className="bg-muted"
                       />
                     </div>
                     <div className="grid gap-2">
@@ -355,60 +575,34 @@ export default function SettingsPage() {
                         type="email" 
                         value={profile.email} 
                         onChange={handleProfileChange}
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="phone">Phone</Label>
-                      <Input 
-                        id="phone" 
-                        name="phone"
-                        value={profile.phone} 
-                        onChange={handleProfileChange}
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="role">Job Title</Label>
-                      <Input 
-                        id="role" 
-                        name="role"
-                        value={profile.role} 
-                        onChange={handleProfileChange}
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="company">Company</Label>
-                      <Input 
-                        id="company" 
-                        name="company"
-                        value={profile.company} 
-                        onChange={handleProfileChange}
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="location">Location</Label>
-                      <Input 
-                        id="location" 
-                        name="location"
-                        value={profile.location} 
-                        onChange={handleProfileChange}
+                        disabled
+                        className="bg-muted"
                       />
                     </div>
                     <div className="grid gap-2 sm:col-span-2">
-                      <Label htmlFor="bio">Bio</Label>
-                      <textarea
-                        id="bio"
-                        name="bio"
-                        rows={4}
-                        className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
-                        value={profile.bio}
-                        onChange={handleProfileChange}
+                      <Label htmlFor="agencyName">Agency Name</Label>
+                      <Input 
+                        id="agencyName" 
+                        name="agencyName"
+                        value={agencyName} 
+                        onChange={(e) => setAgencyName(e.target.value)}
+                        placeholder="Enter your agency name"
                       />
                     </div>
                   </div>
                 </CardContent>
                 <CardFooter>
-                  <Button className="ml-auto flex items-center gap-1.5">
-                    <Save className="h-4 w-4" /> Save Changes
+                  <Button 
+                    className="ml-auto flex items-center gap-1.5"
+                    onClick={handleSaveProfile}
+                    disabled={isSaving || agencyName === agency?.name || !agencyName.trim()}
+                  >
+                    {isSaving ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Save className="h-4 w-4" />
+                    )}
+                    Save Changes
                   </Button>
                 </CardFooter>
               </Card>
@@ -526,8 +720,17 @@ export default function SettingsPage() {
                 </div>
               </CardContent>
               <CardFooter>
-                <Button className="ml-auto flex items-center gap-1.5">
-                  <Save className="h-4 w-4" /> Save Changes
+                <Button 
+                  className="ml-auto flex items-center gap-1.5"
+                  onClick={handleSaveNotifications}
+                  disabled={isSaving}
+                >
+                  {isSaving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  Save Changes
                 </Button>
               </CardFooter>
             </Card>
@@ -543,24 +746,17 @@ export default function SettingsPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="currentPassword">Current Password</Label>
-                    <Input id="currentPassword" type="password" />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="newPassword">New Password</Label>
-                    <Input id="newPassword" type="password" />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                    <Input id="confirmPassword" type="password" />
-                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    For security reasons, password changes are handled through Clerk&apos;s secure interface.
+                  </p>
                   <div className="text-xs text-muted-foreground">
-                    Password last changed: {securitySettings.passwordLastChanged}
+                    Last updated: {securitySettings.passwordLastChanged}
                   </div>
                 </CardContent>
                 <CardFooter>
-                  <Button className="ml-auto">Update Password</Button>
+                  <Button className="ml-auto" onClick={handlePasswordChange}>
+                    Change Password
+                  </Button>
                 </CardFooter>
               </Card>
 
@@ -574,26 +770,26 @@ export default function SettingsPage() {
                 <CardContent className="space-y-4">
                   <div className="flex items-start justify-between">
                     <div>
-                      <h3 className="font-medium">Enable Two-Factor Authentication</h3>
+                      <h3 className="font-medium">Two-Factor Authentication Status</h3>
                       <p className="text-sm text-muted-foreground">
-                        Require a security code in addition to your password when signing in
+                        {securitySettings.twoFactorAuth 
+                          ? 'Your account is protected with 2FA' 
+                          : 'Add an extra layer of security to your account'}
                       </p>
                     </div>
-                    <div className="flex items-center space-x-2">
-                      <input 
-                        type="checkbox" 
-                        id="twoFactorAuth" 
-                        name="twoFactorAuth"
-                        className="h-4 w-4 rounded border-gray-300 focus:ring-primary" 
-                        checked={securitySettings.twoFactorAuth}
-                        onChange={handleSecurityChange}
-                      />
-                    </div>
+                    <Badge variant={securitySettings.twoFactorAuth ? "default" : "secondary"} 
+                           className={securitySettings.twoFactorAuth ? "bg-green-100 text-green-800" : ""}>
+                      {securitySettings.twoFactorAuth ? 'Enabled' : 'Disabled'}
+                    </Badge>
                   </div>
                 </CardContent>
                 <CardFooter>
-                  <Button className="ml-auto" variant="outline">
-                    Setup Two-Factor Authentication
+                  <Button 
+                    className="ml-auto" 
+                    variant={securitySettings.twoFactorAuth ? "destructive" : "outline"}
+                    onClick={handle2FASetup}
+                  >
+                    {securitySettings.twoFactorAuth ? 'Manage 2FA' : 'Enable 2FA'}
                   </Button>
                 </CardFooter>
               </Card>
@@ -606,32 +802,54 @@ export default function SettingsPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="rounded-md border p-4">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h3 className="font-medium">Current Session</h3>
-                        <p className="text-sm text-muted-foreground">
-                          MacBook Pro • Istanbul, Turkey • Active now
-                        </p>
-                      </div>
-                      <Badge>Current</Badge>
+                  {!sessionsLoaded ? (
+                    <div className="flex items-center justify-center py-4">
+                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     </div>
-                  </div>
-                  <div className="rounded-md border p-4">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h3 className="font-medium">iPhone 13</h3>
-                        <p className="text-sm text-muted-foreground">
-                          Istanbul, Turkey • Last active: 2 hours ago
-                        </p>
+                  ) : sessions && sessions.length > 0 ? (
+                    sessions.map((session) => (
+                      <div key={session.id} className="rounded-md border p-4">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <h3 className="font-medium">
+                              Current Session
+                            </h3>
+                            <p className="text-sm text-muted-foreground">
+                              {session.status === 'active' 
+                                ? 'Active now' 
+                                : `Last active: ${new Date(session.lastActiveAt).toLocaleString()}`}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {session.status === 'active' ? (
+                              <Badge variant="default" className="bg-green-100 text-green-800">Current</Badge>
+                            ) : (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleRevokeSession(session.id)}
+                              >
+                                Revoke
+                              </Button>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                      <Button variant="outline" size="sm">Sign out</Button>
-                    </div>
-                  </div>
+                    ))
+                  ) : (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      No active sessions found
+                    </p>
+                  )}
                 </CardContent>
                 <CardFooter>
-                  <Button className="ml-auto" variant="destructive">
-                    Sign Out of All Devices
+                  <Button 
+                    className="ml-auto" 
+                    variant="destructive"
+                    onClick={handleSignOutAllDevices}
+                    disabled={!sessions || sessions.length <= 1}
+                  >
+                    Sign Out All Other Devices
                   </Button>
                 </CardFooter>
               </Card>
@@ -641,174 +859,156 @@ export default function SettingsPage() {
           {activeTab === 'billing' && (
             <>
               {/* Current Subscription */}
-              <Card className="bg-gradient-to-r from-blue-500 to-blue-600 text-white">
+              {subscription ? (
+                <Card className="bg-gradient-to-r from-blue-500 to-blue-600 text-white">
+                  <CardHeader>
+                    <CardTitle>
+                      {subscription.planType === 'team_small' ? POLAR_PLANS.team_small.name :
+                       subscription.planType === 'team_large' ? POLAR_PLANS.team_large.name :
+                       POLAR_PLANS.freelancer.name}
+                    </CardTitle>
+                    <CardDescription className="text-blue-100">
+                      {subscription.daysUntilRenewal 
+                        ? `Your subscription will renew in ${subscription.daysUntilRenewal} days`
+                        : 'Subscription active'}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                      <div className="text-3xl font-bold">
+                        ${subscription.planType === 'team_small' ? POLAR_PLANS.team_small.monthlyPrice :
+                          subscription.planType === 'team_large' ? POLAR_PLANS.team_large.monthlyPrice :
+                          POLAR_PLANS.freelancer.monthlyPrice}
+                        <span className="text-base font-normal">/month</span>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button 
+                          variant="secondary" 
+                          size="sm" 
+                          className="text-blue-600"
+                          onClick={handleCustomerPortal}
+                        >
+                          Manage Subscription
+                        </Button>
+                        <a href="/subscribe">
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="bg-transparent border-white text-white hover:bg-white hover:text-blue-600"
+                          >
+                            Change Plan
+                          </Button>
+                        </a>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card className="bg-gradient-to-r from-gray-400 to-gray-500 text-white">
+                  <CardHeader>
+                    <CardTitle>No Active Subscription</CardTitle>
+                    <CardDescription className="text-gray-100">
+                      You don't have an active subscription
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                      <div className="text-xl">Choose a plan to get started</div>
+                      <a href="/subscribe">
+                        <Button variant="secondary" size="sm" className="text-gray-600">
+                          View Plans
+                        </Button>
+                      </a>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Usage Limits Card */}
+              {subscription && usage && (
+                <Card className="mt-6">
+                  <CardHeader>
+                    <CardTitle>Plan Usage</CardTitle>
+                    <CardDescription>
+                      Current usage for your {usage.planType === 'team_small' ? 'Team Small' : 
+                                              usage.planType === 'team_large' ? 'Team Large' : 
+                                              'Freelancer'} plan
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="text-sm font-medium">Team Members</span>
+                          <span className="text-sm text-muted-foreground">
+                            {usage.teamMemberCount} of {usage.teamMemberLimit}
+                          </span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div 
+                            className={`h-2 rounded-full ${usage.canAddTeamMembers ? 'bg-green-500' : 'bg-red-500'}`}
+                            style={{ width: `${Math.min((usage.teamMemberCount / usage.teamMemberLimit) * 100, 100)}%` }}
+                          ></div>
+                        </div>
+                        <div className="mt-1 text-xs text-muted-foreground">
+                          {usage.canAddTeamMembers 
+                            ? `${usage.teamMemberLimit - usage.teamMemberCount} slots available`
+                            : 'Limit reached'}
+                        </div>
+                      </div>
+                      
+                      <div>
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="text-sm font-medium">Clients</span>
+                          <span className="text-sm text-muted-foreground">
+                            {usage.clientCount} of {usage.clientLimit}
+                          </span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div 
+                            className={`h-2 rounded-full ${usage.canAddClients ? 'bg-green-500' : 'bg-red-500'}`}
+                            style={{ width: `${Math.min((usage.clientCount / usage.clientLimit) * 100, 100)}%` }}
+                          ></div>
+                        </div>
+                        <div className="mt-1 text-xs text-muted-foreground">
+                          {usage.canAddClients 
+                            ? `${usage.clientLimit - usage.clientCount} slots available`
+                            : 'Limit reached'}
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Billing Management */}
+              <Card className="mt-6">
                 <CardHeader>
-                  <CardTitle>Business Plan</CardTitle>
-                  <CardDescription className="text-blue-100">
-                    Your subscription will renew on Nov 1, 2023
+                  <CardTitle>Billing Management</CardTitle>
+                  <CardDescription>
+                    Access Polar's secure customer portal to manage all billing operations.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div className="text-3xl font-bold">$49.99<span className="text-base font-normal">/month</span></div>
-                    <div className="flex gap-2">
-                      <Button variant="secondary" size="sm" className="text-blue-600">
-                        Change Plan
-                      </Button>
-                      <Button variant="outline" size="sm" className="bg-transparent border-white text-white hover:bg-white hover:text-blue-600">
-                        Cancel
-                      </Button>
-                    </div>
+                  <div className="text-sm text-muted-foreground mb-4">
+                    <strong>What you can do in the billing portal:</strong>
+                    <ul className="list-disc list-inside mt-2 space-y-1">
+                      <li>Update payment methods and billing information</li>
+                      <li>View complete billing history and invoices</li>
+                      <li>Download receipts and tax documents</li>
+                      <li>Cancel or modify your subscription</li>
+                    </ul>
+                    <p className="mt-3 text-green-600"><strong>✓ Secure:</strong> You'll be automatically authenticated into your billing account.</p>
                   </div>
+                  <Button 
+                    onClick={handleCustomerPortal}
+                    className="flex items-center gap-2"
+                  >
+                    <CreditCard className="h-4 w-4" />
+                    Open Billing Portal
+                  </Button>
                 </CardContent>
               </Card>
-
-              {/* Payment Methods and Transaction History */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-                <div>
-                  <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-xl font-semibold">Payment Methods</h2>
-                    <Button 
-                      onClick={() => setShowAddPaymentMethod(!showAddPaymentMethod)}
-                      variant="outline" 
-                      size="sm"
-                      className="flex items-center gap-1.5"
-                    >
-                      <Plus className="h-4 w-4" /> Add Method
-                    </Button>
-                  </div>
-                  
-                  {/* Add Payment Method Form */}
-                  {showAddPaymentMethod && (
-                    <Card className="mb-4">
-                      <CardHeader>
-                        <CardTitle>Add Payment Method</CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="grid grid-cols-1 gap-4">
-                          <div className="grid gap-2">
-                            <Label htmlFor="cardNumber">Card Number</Label>
-                            <Input 
-                              id="cardNumber" 
-                              placeholder="1234 5678 9012 3456" 
-                              value={newCard.cardNumber}
-                              onChange={e => setNewCard({...newCard, cardNumber: e.target.value})}
-                            />
-                          </div>
-                          <div className="grid gap-2">
-                            <Label htmlFor="cardholderName">Cardholder Name</Label>
-                            <Input 
-                              id="cardholderName" 
-                              placeholder="John Smith" 
-                              value={newCard.cardholderName}
-                              onChange={e => setNewCard({...newCard, cardholderName: e.target.value})}
-                            />
-                          </div>
-                          <div className="grid grid-cols-2 gap-4">
-                            <div className="grid gap-2">
-                              <Label htmlFor="expiryDate">Expiry Date</Label>
-                              <Input 
-                                id="expiryDate" 
-                                placeholder="MM/YY" 
-                                value={newCard.expiryDate}
-                                onChange={e => setNewCard({...newCard, expiryDate: e.target.value})}
-                              />
-                            </div>
-                            <div className="grid gap-2">
-                              <Label htmlFor="cvc">CVC</Label>
-                              <Input 
-                                id="cvc" 
-                                placeholder="123" 
-                                value={newCard.cvc}
-                                onChange={e => setNewCard({...newCard, cvc: e.target.value})}
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                      <CardFooter className="flex justify-between">
-                        <Button variant="ghost" onClick={() => setShowAddPaymentMethod(false)}>Cancel</Button>
-                        <Button>Add Card</Button>
-                      </CardFooter>
-                    </Card>
-                  )}
-                  
-                  {/* Existing Payment Methods */}
-                  {paymentMethods.map((method) => (
-                    <Card key={method.id} className="mb-4">
-                      <CardContent className="p-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="text-2xl">{getCardBrandIcon(method.type)}</div>
-                            <div>
-                              <div className="font-medium">
-                                {method.type.charAt(0).toUpperCase() + method.type.slice(1)} ending in {method.last4}
-                              </div>
-                              <div className="text-sm text-muted-foreground">
-                                Expires {formatCardExpiry(method.expMonth, method.expYear)}
-                              </div>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {method.isDefault ? (
-                              <Badge>Default</Badge>
-                            ) : (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setDefaultPaymentMethod(method.id)}
-                              >
-                                Set Default
-                              </Button>
-                            )}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => removePaymentMethod(method.id)}
-                            >
-                              Remove
-                            </Button>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-
-                {/* Transaction History */}
-                <div>
-                  <h2 className="text-xl font-semibold mb-4">Billing History</h2>
-                  <Card>
-                    <CardContent className="p-0">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Description</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {transactions.map((transaction) => (
-                            <TableRow key={transaction.id}>
-                              <TableCell>{formatDate(transaction.date)}</TableCell>
-                              <TableCell>{transaction.description}</TableCell>
-                              <TableCell>{getStatusBadge(transaction.status)}</TableCell>
-                              <TableCell className="text-right">{formatCurrency(transaction.amount)}</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </CardContent>
-                    <CardFooter className="border-t px-6 py-3">
-                      <Button variant="outline" className="ml-auto flex items-center gap-1.5">
-                        <Download className="h-4 w-4" /> Download Invoices
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                </div>
-              </div>
             </>
           )}
         </div>

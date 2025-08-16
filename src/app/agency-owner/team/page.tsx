@@ -3,210 +3,78 @@
 import React, { useState } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Plus, X, Mail, Calendar, Briefcase, Award, Clock, Download } from "lucide-react";
-import Image from 'next/image';
-import { cn } from '@/lib/utils';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MoreHorizontal, Plus, X, Briefcase, Mail, Clock, Award, Calendar, Download } from "lucide-react";
+import { cn } from '@/lib/utils';
+import { useQuery } from "convex/react";
+import { api } from "../../../../convex/_generated/api";
+import { InvitationForm, PendingInvitations } from '@/components/invitations';
+import { useUser } from "@clerk/nextjs";
+import { AgencyBillingInfo } from '@/components/AgencyBillingInfo';
+import { BillingPreview } from '@/components/BillingPreview';
+import { RemoveMemberModal } from '@/components/RemoveMemberModal';
 
-// Define the team member type
+// Define the team member type to match Convex data structure
 interface TeamMember {
-  id: string;
-  name: string;
-  role: string;
-  email: string;
-  avatarSeed: string;
-  projects: number;
-  rating: number;
-  completionRate: number;
+  _id: string;
+  name?: string;
+  businessRole?: string;
+  email?: string;
+  avatar?: string;
+  clerkId: string;
+  agencyId?: string;
+  createdAt?: number;
+  updatedAt?: number;
 }
 
-// Team members data
-const teamMembers: TeamMember[] = [
-  {
-    id: "1",
-    name: "Ali Demir",
-    role: "QA Engineer",
-    email: "ali@mail.com",
-    avatarSeed: "Ali-Demir",
-    projects: 13,
-    rating: 4.9,
-    completionRate: 94
-  },
-  {
-    id: "2",
-    name: "Zeynep Öztürk",
-    role: "UI/UX Designer",
-    email: "zeynep@mail.com",
-    avatarSeed: "Zeynep-Ozturk",
-    projects: 11,
-    rating: 4.4,
-    completionRate: 86
-  },
-  {
-    id: "3",
-    name: "Ahmet Yılmaz",
-    role: "Frontend Developer",
-    email: "ahmet@mail.com",
-    avatarSeed: "Ahmet-Yilmaz",
-    projects: 9,
-    rating: 4.1,
-    completionRate: 79
-  },
-  {
-    id: "4",
-    name: "Sercan Yayla",
-    role: "Backend Developer",
-    email: "sercan@mail.com",
-    avatarSeed: "Sercan-Yayla",
-    projects: 7,
-    rating: 4.3,
-    completionRate: 82
-  },
-  {
-    id: "5",
-    name: "Yusuf Hilmi",
-    role: "DevOps Engineer",
-    email: "yusuf@mail.com",
-    avatarSeed: "Yusuf-Hilmi",
-    projects: 10,
-    rating: 4.7,
-    completionRate: 91
-  },
-  {
-    id: "6",
-    name: "Emre Kara",
-    role: "Full Stack Developer",
-    email: "emre@mail.com",
-    avatarSeed: "Emre-Kara",
-    projects: 12,
-    rating: 4.5,
-    completionRate: 88
-  }
-];
+// Team members will be loaded from Convex via agencyMembers query
 
-// Available roles for new team members
-const availableRoles = [
-  "UI/UX Designer",
-  "Frontend Developer",
-  "Backend Developer",
-  "Full Stack Developer",
-  "QA Engineer",
-  "DevOps Engineer",
-  "Project Manager",
-  "Product Manager",
-  "Technical Writer"
-];
+// Available roles for new team members - Commented out as unused
+// const availableRoles = [
+//   "UI/UX Designer",
+//   "Frontend Developer",
+//   "Backend Developer",
+//   "Full Stack Developer",
+//   "QA Engineer",
+//   "DevOps Engineer",
+//   "Project Manager",
+//   "Product Manager",
+//   "Technical Writer"
+// ];
 
 // Team role types for filtering
 type Role = "All" | "Designers" | "Developers" | "Managers";
 
 export default function TeamPage() {
+  const { isLoaded } = useUser();
+  const currentUser = useQuery(api.users.getCurrentUser);
+  const agencyMembers = useQuery(
+    api.agencies.getAgencyMembers,
+    currentUser?.agencyId ? { agencyId: currentUser.agencyId } : "skip"
+  );
+
   const [filter, setFilter] = useState<Role>("All");
   const [showActionMenu, setShowActionMenu] = useState<string | null>(null);
-  const [showAddMemberSlider, setShowAddMemberSlider] = useState(false);
-  const [teamMembersList, setTeamMembersList] = useState<TeamMember[]>(teamMembers);
-  const [newMember, setNewMember] = useState({
-    name: "",
-    email: "",
-    role: ""
-  });
-  const [formErrors, setFormErrors] = useState({
-    name: "",
-    email: "",
-    role: ""
-  });
-  // Add new state variables for the team member profile details slider
+  const [showInvitationForm, setShowInvitationForm] = useState(false);
   const [showProfileDetailSlider, setShowProfileDetailSlider] = useState(false);
   const [selectedTeamMember, setSelectedTeamMember] = useState<TeamMember | null>(null);
+  const [showRemoveModal, setShowRemoveModal] = useState(false);
+  const [memberToRemove, setMemberToRemove] = useState<TeamMember | null>(null);
 
-  // Generate Dicebear avatar URL
-  const getAvatarUrl = (seed: string) => {
-    return `https://api.dicebear.com/7.x/micah/svg?seed=${encodeURIComponent(seed)}`;
-  };
+  // Generate Dicebear avatar URL - Commented out as unused
+  // const getAvatarUrl = (seed: string) => {
+  //   return `https://api.dicebear.com/7.x/micah/svg?seed=${encodeURIComponent(seed)}`;
+  // };
 
-  // Form validation
-  const validateForm = () => {
-    let valid = true;
-    const errors = {
-      name: "",
-      email: "",
-      role: ""
-    };
 
-    if (!newMember.name.trim()) {
-      errors.name = "Name is required";
-      valid = false;
-    }
-
-    if (!newMember.email.trim()) {
-      errors.email = "Email is required";
-      valid = false;
-    } else if (!/^\S+@\S+\.\S+$/.test(newMember.email)) {
-      errors.email = "Email is invalid";
-      valid = false;
-    }
-
-    if (!newMember.role) {
-      errors.role = "Role is required";
-      valid = false;
-    }
-
-    setFormErrors(errors);
-    return valid;
-  };
-
-  // Handle form input changes
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setNewMember({
-      ...newMember,
-      [name]: value
-    });
-  };
-
-  // Handle role selection
-  const handleRoleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setNewMember({
-      ...newMember,
-      role: e.target.value
-    });
-  };
-
-  // Add new team member
-  const handleAddMember = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!validateForm()) {
-      return;
-    }
-    
-    const avatarSeed = newMember.name.replace(/\s+/g, '-');
-    const newTeamMember: TeamMember = {
-      id: (teamMembersList.length + 1).toString(),
-      name: newMember.name,
-      role: newMember.role,
-      email: newMember.email,
-      avatarSeed,
-      projects: 0, // New members start with 0 projects
-      rating: 0, // New members don't have ratings yet
-      completionRate: 0 // New members don't have completion rates yet
-    };
-    
-    setTeamMembersList([...teamMembersList, newTeamMember]);
-    setShowAddMemberSlider(false);
-    setNewMember({ name: "", email: "", role: "" });
-  };
-
-  // Filter team members
-  const filteredTeamMembers = teamMembersList
+  // Filter team members using real Convex data
+  const filteredTeamMembers = (agencyMembers || [])
     .filter(member => {
-      // Apply role filter
+      // Apply role filter - Note: using businessRole field from Convex
       if (filter === "All") return true;
-      if (filter === "Designers") return member.role.includes("Designer");
-      if (filter === "Developers") return member.role.includes("Developer") || member.role.includes("Engineer");
-      if (filter === "Managers") return member.role.includes("Manager");
+      if (filter === "Designers") return member.businessRole?.includes("Designer") || false;
+      if (filter === "Developers") return member.businessRole?.includes("Developer") || member.businessRole?.includes("Engineer") || false;
+      if (filter === "Managers") return member.businessRole?.includes("Manager") || false;
       return true;
     });
 
@@ -221,6 +89,41 @@ export default function TeamPage() {
     setShowProfileDetailSlider(false);
   };
 
+  // Handle remove member
+  const handleRemoveMember = (member: TeamMember) => {
+    setMemberToRemove(member);
+    setShowRemoveModal(true);
+    setShowActionMenu(null);
+  };
+
+  const confirmRemoveMember = () => {
+    if (memberToRemove) {
+      // TODO: Implement actual member removal via Convex mutation
+      alert(`Member ${memberToRemove.name} removal functionality will be implemented soon`);
+      setShowRemoveModal(false);
+      setMemberToRemove(null);
+    }
+  };
+
+  const cancelRemoveMember = () => {
+    setShowRemoveModal(false);
+    setMemberToRemove(null);
+  };
+
+  // Show loading state while data is being fetched
+  if (!isLoaded || !currentUser) {
+    return (
+      <div className="p-6">
+        <div className="flex items-center justify-center min-h-96">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+            <p className="mt-2 text-gray-600">Loading team members...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-6">
       {/* Add Team Member Modal - Replace with Slider */}
@@ -233,7 +136,7 @@ export default function TeamPage() {
         <div className="flex items-center gap-2">
           <Button 
             variant="default"
-            onClick={() => setShowAddMemberSlider(true)}
+            onClick={() => setShowInvitationForm(true)}
           >
             <Plus className="h-4 w-4 mr-2" /> Add Team Member
           </Button>
@@ -262,6 +165,12 @@ export default function TeamPage() {
         </div>
       </div>
 
+      {/* Agency Billing Info */}
+      <AgencyBillingInfo />
+
+      {/* Pending Invitations */}
+      <PendingInvitations />
+
       {/* Team members grid */}
       {filteredTeamMembers.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground">
@@ -270,29 +179,31 @@ export default function TeamPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredTeamMembers.map((member) => (
-            <Card key={member.id} className="overflow-hidden">
+            <Card key={member._id} className="overflow-hidden">
               <CardContent>
                 <div className="flex items-start justify-between mb-6">
                   <div className="flex items-center">
                     <div className="w-12 h-12 rounded-full overflow-hidden mr-3 bg-muted flex items-center justify-center">
-                      <Image 
-                        src={getAvatarUrl(member.avatarSeed)} 
-                        alt={member.name}
-                        width={48}
-                        height={48}
-                        style={{ width: '100%', height: 'auto' }}
-                        className="object-cover"
-                        onError={(e) => {
-                          // Fallback to first letter of name if image fails
-                          const target = e.target as HTMLImageElement;
-                          target.style.display = 'none';
-                          target.parentElement!.innerHTML = `<div class="flex items-center justify-center w-full h-full text-lg font-semibold">${member.name.charAt(0)}</div>`;
-                        }}
-                      />
+                      {member.avatar && member.avatar.trim() && member.avatar.startsWith('http') ? (
+                        <img 
+                          src={member.avatar} 
+                          alt={member.name || 'Team Member'}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            const target = e.target as HTMLImageElement;
+                            target.style.display = 'none';
+                            target.parentElement!.innerHTML = `<div class="flex items-center justify-center w-full h-full text-lg font-semibold">${(member.name || 'U').charAt(0)}</div>`;
+                          }}
+                        />
+                      ) : (
+                        <div className="flex items-center justify-center w-full h-full text-lg font-semibold">
+                          {(member.name || 'U').charAt(0)}
+                        </div>
+                      )}
                     </div>
                     <div>
-                      <h3 className="font-semibold text-base">{member.name}</h3>
-                      <p className="text-sm text-muted-foreground">{member.role}</p>
+                      <h3 className="font-semibold text-base">{member.name || 'Unnamed User'}</h3>
+                      <p className="text-sm text-muted-foreground">{member.businessRole || 'Team Member'}</p>
                     </div>
                   </div>
                   <div className="relative">
@@ -300,12 +211,12 @@ export default function TeamPage() {
                       variant="ghost" 
                       size="icon" 
                       className="h-8 w-8"
-                      onClick={() => setShowActionMenu(showActionMenu === member.id ? null : member.id)}
+                      onClick={() => setShowActionMenu(showActionMenu === member._id ? null : member._id)}
                     >
                       <MoreHorizontal className="h-4 w-4" />
                     </Button>
                     
-                    {showActionMenu === member.id && (
+                    {showActionMenu === member._id && (
                       <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-10 border">
                         <div className="py-1">
                           <button 
@@ -319,12 +230,7 @@ export default function TeamPage() {
                           </button>
                           <button 
                             className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                            onClick={() => {
-                              if (confirm(`Are you sure you want to delete ${member.name}?`)) {
-                                setTeamMembersList(teamMembersList.filter(m => m.id !== member.id));
-                              }
-                              setShowActionMenu(null);
-                            }}
+                            onClick={() => handleRemoveMember(member)}
                           >
                             Delete
                           </button>
@@ -346,22 +252,22 @@ export default function TeamPage() {
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-muted-foreground">Email</span>
-                    <span className="text-sm">{member.email}</span>
+                    <span className="text-sm">{member.email || 'No email'}</span>
                   </div>
 
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Projects</span>
-                    <span className="text-sm">{member.projects}</span>
+                    <span className="text-sm text-muted-foreground">Role</span>
+                    <span className="text-sm">{member.businessRole || 'Team Member'}</span>
                   </div>
 
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Rating</span>
-                    <span className="text-sm">{member.rating || "N/A"}</span>
+                    <span className="text-sm text-muted-foreground">Joined</span>
+                    <span className="text-sm">{new Date(member.createdAt || Date.now()).toLocaleDateString()}</span>
                   </div>
 
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Completion Rate</span>
-                    <span className="text-sm">{member.completionRate}%</span>
+                    <span className="text-sm text-muted-foreground">Status</span>
+                    <span className="text-sm text-green-600">Active</span>
                   </div>
 
                   <div className="flex gap-2">
@@ -375,7 +281,7 @@ export default function TeamPage() {
                     <Button 
                       variant="secondary" 
                       className="flex-1"
-                      onClick={() => window.location.href = `/agency-owner/messages?user=${member.id}`}
+                      onClick={() => window.location.href = `/agency-owner/messages?user=${member._id}`}
                     >
                       Send Message
                     </Button>
@@ -387,192 +293,19 @@ export default function TeamPage() {
         </div>
       )}
 
-      {/* Add Team Member Slider */}
-      <div 
-        className={`fixed top-0 right-0 w-full md:w-[500px] h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
-          showAddMemberSlider ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
-        <div className="p-6 h-full flex flex-col">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-bold">Add New Team Member</h2>
-            <button onClick={() => setShowAddMemberSlider(false)} className="text-gray-500 hover:text-gray-700">
-              <X className="h-6 w-6" />
-            </button>
-          </div>
-          
-          <form onSubmit={handleAddMember} className="flex-1 overflow-y-auto">
-            {/* Avatar Preview */}
-            <div className="flex flex-col items-center mb-6">
-              <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
-                {newMember.name ? (
-                  <Image 
-                    src={getAvatarUrl(newMember.name.replace(/\s+/g, '-'))}
-                    alt="Avatar preview"
-                    width={96}
-                    height={96}
-                    style={{ width: '100%', height: 'auto' }}
-                    className="object-cover"
-                  />
-                ) : (
-                  <div className="flex items-center justify-center h-full w-full bg-gray-100 text-gray-400 text-2xl">
-                    ?
-                  </div>
-                )}
-              </div>
-              <p className="text-xs text-gray-500">Avatar will be generated based on name</p>
-            </div>
+      {/* Invitation Form */}
+      <InvitationForm 
+        isOpen={showInvitationForm}
+        onClose={() => setShowInvitationForm(false)}
+      />
 
-            {/* Basic Information */}
-            <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-              <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                <Briefcase className="h-4 w-4 mr-2 text-gray-500" />
-                Basic Information
-              </h4>
-              
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="name" className="text-sm text-gray-500 mb-1.5 block">
-                    Full Name <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="name"
-                    name="name"
-                    placeholder="Enter full name"
-                    value={newMember.name}
-                    onChange={handleInputChange}
-                    className="w-full"
-                  />
-                  {formErrors.name && (
-                    <p className="text-xs text-red-500 mt-1">{formErrors.name}</p>
-                  )}
-                </div>
-                
-                <div>
-                  <Label htmlFor="role" className="text-sm text-gray-500 mb-1.5 block">
-                    Role <span className="text-red-500">*</span>
-                  </Label>
-                  <select
-                    id="role"
-                    name="role"
-                    className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                    value={newMember.role}
-                    onChange={handleRoleChange}
-                  >
-                    <option value="" disabled>Select a role</option>
-                    {availableRoles.map(role => (
-                      <option key={role} value={role}>
-                        {role}
-                      </option>
-                    ))}
-                  </select>
-                  {formErrors.role && (
-                    <p className="text-xs text-red-500 mt-1">{formErrors.role}</p>
-                  )}
-                </div>
-                
-                <div>
-                  <Label htmlFor="status" className="text-sm text-gray-500 mb-1.5 block">
-                    Status
-                  </Label>
-                  <select
-                    id="status"
-                    name="status"
-                    className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                    defaultValue="Full-time"
-                  >
-                    <option value="Full-time">Full-time</option>
-                    <option value="Part-time">Part-time</option>
-                    <option value="Contractor">Contractor</option>
-                    <option value="Intern">Intern</option>
-                  </select>
-                </div>
-                
-                <div>
-                  <Label htmlFor="joinDate" className="text-sm text-gray-500 mb-1.5 block">
-                    Join Date
-                  </Label>
-                  <Input
-                    id="joinDate"
-                    name="joinDate"
-                    type="date"
-                    defaultValue={new Date().toISOString().slice(0, 10)}
-                    className="w-full"
-                  />
-                </div>
-              </div>
-            </div>
-            
-            {/* Contact Information */}
-            <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-              <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                <Mail className="h-4 w-4 mr-2 text-gray-500" />
-                Contact Information
-              </h4>
-              
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="email" className="text-sm text-gray-500 mb-1.5 block">
-                    Email <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    placeholder="Enter email address"
-                    value={newMember.email}
-                    onChange={handleInputChange}
-                    className="w-full"
-                  />
-                  {formErrors.email && (
-                    <p className="text-xs text-red-500 mt-1">{formErrors.email}</p>
-                  )}
-                </div>
-                
-                <div>
-                  <Label htmlFor="phone" className="text-sm text-gray-500 mb-1.5 block">
-                    Phone Number
-                  </Label>
-                  <Input
-                    id="phone"
-                    name="phone"
-                    type="tel"
-                    placeholder="Enter phone number"
-                    className="w-full"
-                  />
-                </div>
-                
-                <div>
-                  <Label htmlFor="location" className="text-sm text-gray-500 mb-1.5 block">
-                    Location
-                  </Label>
-                  <Input
-                    id="location"
-                    name="location"
-                    placeholder="City, Country"
-                    defaultValue="Istanbul, Turkey"
-                    className="w-full"
-                  />
-                </div>
-              </div>
-            </div>
-            
-            <div className="mt-6 space-y-3">
-              <Button type="submit" className="w-full bg-black hover:bg-gray-800 text-white h-10">
-                Add Team Member
-              </Button>
-              <Button 
-                type="button" 
-                variant="outline" 
-                className="w-full h-10"
-                onClick={() => setShowAddMemberSlider(false)}
-              >
-                Cancel
-              </Button>
-            </div>
-          </form>
-        </div>
-      </div>
+      {/* Remove Member Modal */}
+      <RemoveMemberModal
+        isOpen={showRemoveModal}
+        memberName={memberToRemove?.name || 'this member'}
+        onConfirm={confirmRemoveMember}
+        onCancel={cancelRemoveMember}
+      />
       
       {/* Team Member Profile Details Slider */}
       <div 
@@ -593,23 +326,25 @@ export default function TeamPage() {
               {/* Member profile header */}
               <div className="flex flex-col items-center mb-6">
                 <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
-                  <Image 
-                    src={getAvatarUrl(selectedTeamMember.avatarSeed)} 
-                    alt={selectedTeamMember.name}
-                    width={96}
-                    height={96}
-                    style={{ width: '100%', height: 'auto' }}
-                    className="object-cover"
-                    onError={(e) => {
-                      // Fallback to first letter of name if image fails
-                      const target = e.target as HTMLImageElement;
-                      target.style.display = 'none';
-                      target.parentElement!.innerHTML = `<div class="flex items-center justify-center w-full h-full text-lg font-semibold">${selectedTeamMember.name.charAt(0)}</div>`;
-                    }}
-                  />
+                  {selectedTeamMember.avatar && selectedTeamMember.avatar.trim() && selectedTeamMember.avatar.startsWith('http') ? (
+                    <img 
+                      src={selectedTeamMember.avatar} 
+                      alt={selectedTeamMember.name || 'Team Member'}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.style.display = 'none';
+                        target.parentElement!.innerHTML = `<div class="flex items-center justify-center w-full h-full text-lg font-semibold">${(selectedTeamMember.name || 'U').charAt(0)}</div>`;
+                      }}
+                    />
+                  ) : (
+                    <div className="flex items-center justify-center w-full h-full text-2xl font-semibold">
+                      {(selectedTeamMember.name || 'U').charAt(0)}
+                    </div>
+                  )}
                 </div>
-                <h3 className="text-xl font-bold text-gray-900">{selectedTeamMember.name}</h3>
-                <p className="text-sm text-gray-500 mb-2">{selectedTeamMember.role}</p>
+                <h3 className="text-xl font-bold text-gray-900">{selectedTeamMember.name || 'Team Member'}</h3>
+                <p className="text-sm text-gray-500 mb-2">{selectedTeamMember.businessRole || 'Team Member'}</p>
                 
                 {/* Status badge */}
                 <div className="mb-3">
@@ -620,11 +355,11 @@ export default function TeamPage() {
                 
                 <div className="flex items-center space-x-1 text-amber-500">
                   {[...Array(5)].map((_, i) => (
-                    <span key={i} className={`text-lg ${i < Math.floor(selectedTeamMember.rating) ? 'text-amber-500' : 'text-gray-300'}`}>
+                    <span key={i} className="text-lg text-gray-300">
                       ★
                     </span>
                   ))}
-                  <span className="text-sm text-gray-700 ml-1">({selectedTeamMember.rating})</span>
+                  <span className="text-sm text-gray-700 ml-1">(New Member)</span>
                 </div>
               </div>
               
@@ -652,14 +387,14 @@ export default function TeamPage() {
                       </div>
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Position</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.role}</span>
+                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.businessRole || 'Team Member'}</span>
                       </div>
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Department</span>
                         <span className="w-2/3 text-sm font-medium">
-                          {selectedTeamMember.role.includes("Developer") || selectedTeamMember.role.includes("Engineer") 
+                          {selectedTeamMember.businessRole?.includes("Developer") || selectedTeamMember.businessRole?.includes("Engineer") 
                             ? "Engineering" 
-                            : selectedTeamMember.role.includes("Designer") 
+                            : selectedTeamMember.businessRole?.includes("Designer") 
                               ? "Design" 
                               : "Operations"}
                         </span>
@@ -674,7 +409,7 @@ export default function TeamPage() {
                       </div>
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Employee ID</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.id}</span>
+                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember._id?.slice(-8) || 'N/A'}</span>
                       </div>
                     </div>
                   </div>
@@ -734,10 +469,7 @@ export default function TeamPage() {
                       </div>
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Capacity</span>
-                        <span className="w-2/3 text-sm font-medium">
-                          {selectedTeamMember.projects >= 10 ? "85% allocated" : 
-                          selectedTeamMember.projects >= 5 ? "65% allocated" : "40% allocated"}
-                        </span>
+                        <span className="w-2/3 text-sm font-medium">Available</span>
                       </div>
                     </div>
                     
@@ -770,15 +502,15 @@ export default function TeamPage() {
                     <div className="divide-y divide-gray-100">
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Active Projects</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.projects}</span>
+                        <span className="w-2/3 text-sm font-medium">0</span>
                       </div>
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Rating</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.rating}/5</span>
+                        <span className="w-2/3 text-sm font-medium">New Member</span>
                       </div>
                       <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Completion Rate</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.completionRate}%</span>
+                        <span className="w-1/3 text-sm text-gray-500">Status</span>
+                        <span className="w-2/3 text-sm font-medium">Active</span>
                       </div>
                     </div>
                     
@@ -844,7 +576,14 @@ export default function TeamPage() {
                     </h4>
                     
                     <div className="space-y-3">
-                      {[...Array(Math.min(selectedTeamMember.projects, 3))].map((_, i) => (
+                      {/* Show placeholder message for new members */}
+                      <div className="text-center py-8">
+                        <p className="text-sm text-gray-500">No projects assigned yet</p>
+                        <p className="text-xs text-gray-400 mt-1">Projects will appear here once assigned</p>
+                      </div>
+                      
+                      {/* This section will be populated when project assignment is implemented */}
+                      {[].map((_, i) => (
                         <div key={i} className="p-3 border border-gray-100 rounded-md hover:bg-gray-50">
                           <div className="flex justify-between items-start">
                             <div>
@@ -876,18 +615,6 @@ export default function TeamPage() {
                           </div>
                         </div>
                       ))}
-                      
-                      {selectedTeamMember.projects === 0 && (
-                        <p className="text-sm text-gray-500 text-center py-2">No active projects</p>
-                      )}
-                      
-                      {selectedTeamMember.projects > 3 && (
-                        <div className="text-center pt-2">
-                          <Button variant="outline" size="sm" className="text-xs">
-                            View all {selectedTeamMember.projects} projects
-                          </Button>
-                        </div>
-                      )}
                     </div>
                   </div>
                 </TabsContent>
@@ -903,7 +630,7 @@ export default function TeamPage() {
                 <Button 
                   variant="outline" 
                   className="flex-1 h-10"
-                  onClick={() => window.location.href = `/agency-owner/messages?user=${selectedTeamMember.id}`}
+                  onClick={() => window.location.href = `/agency-owner/messages?user=${selectedTeamMember._id}`}
                 >
                   <Mail className="h-4 w-4 mr-2" />
                   Message
@@ -937,11 +664,10 @@ export default function TeamPage() {
       </div>
       
       {/* Overlay for sliders */}
-      {(showAddMemberSlider || showProfileDetailSlider) && (
+      {showProfileDetailSlider && (
         <div 
           className="fixed inset-0 bg-black/10 z-40"
           onClick={() => {
-            if (showAddMemberSlider) setShowAddMemberSlider(false);
             if (showProfileDetailSlider) setShowProfileDetailSlider(false);
           }}
         />

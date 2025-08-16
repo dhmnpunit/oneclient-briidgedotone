@@ -1,0 +1,447 @@
+import { v } from "convex/values";
+import { mutation, query } from "./_generated/server";
+
+// Create a new project
+export const createProject = mutation({
+  args: {
+    title: v.string(),
+    description: v.optional(v.string()),
+    clientId: v.string(),
+    ownerId: v.string(),
+    agencyId: v.optional(v.string()),
+    status: v.optional(v.union(
+      v.literal("planned"),
+      v.literal("in_progress"), 
+      v.literal("on_hold"),
+      v.literal("completed"),
+      v.literal("cancelled")
+    )),
+    priority: v.optional(v.union(
+      v.literal("low"),
+      v.literal("medium"),
+      v.literal("high"),
+      v.literal("urgent")
+    )),
+    dueDate: v.optional(v.number()),
+    budget: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db.insert("projects", {
+      title: args.title,
+      description: args.description,
+      clientId: args.clientId,
+      ownerId: args.ownerId,
+      agencyId: args.agencyId,
+      status: args.status || "planned",
+      priority: args.priority || "medium",
+      startDate: Date.now(),
+      dueDate: args.dueDate,
+      budget: args.budget,
+      progress: 0,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+// Update an existing project
+export const updateProject = mutation({
+  args: {
+    projectId: v.id("projects"),
+    title: v.optional(v.string()),
+    description: v.optional(v.string()),
+    status: v.optional(v.union(
+      v.literal("planned"),
+      v.literal("in_progress"), 
+      v.literal("on_hold"),
+      v.literal("completed"),
+      v.literal("cancelled")
+    )),
+    priority: v.optional(v.union(
+      v.literal("low"),
+      v.literal("medium"),
+      v.literal("high"),
+      v.literal("urgent")
+    )),
+    dueDate: v.optional(v.number()),
+    budget: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const { projectId, ...updates } = args;
+    
+    // Only update fields that are provided
+    const updateData: any = { updatedAt: Date.now() };
+    
+    if (updates.title !== undefined) updateData.title = updates.title;
+    if (updates.description !== undefined) updateData.description = updates.description;
+    if (updates.status !== undefined) updateData.status = updates.status;
+    if (updates.priority !== undefined) updateData.priority = updates.priority;
+    if (updates.dueDate !== undefined) updateData.dueDate = updates.dueDate;
+    if (updates.budget !== undefined) updateData.budget = updates.budget;
+    
+    return await ctx.db.patch(projectId, updateData);
+  },
+});
+
+// Delete a project
+export const deleteProject = mutation({
+  args: {
+    projectId: v.id("projects"),
+  },
+  handler: async (ctx, args) => {
+    // Delete related data first to avoid foreign key issues
+    
+    // Delete all tasks for this project
+    const tasks = await ctx.db
+      .query("tasks")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .collect();
+    
+    for (const task of tasks) {
+      await ctx.db.delete(task._id);
+    }
+    
+    // Delete all project assignments
+    const assignments = await ctx.db
+      .query("projectAssignments")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .collect();
+    
+    for (const assignment of assignments) {
+      await ctx.db.delete(assignment._id);
+    }
+    
+    // Finally delete the project itself
+    await ctx.db.delete(args.projectId);
+  },
+});
+
+// Get projects by owner (agency owner or freelancer) with client information
+export const getProjectsByOwner = query({
+  args: { ownerId: v.string() },
+  handler: async (ctx, args) => {
+    // First get the user to check their role
+    const user = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("clerkId"), args.ownerId))
+      .first();
+    
+    if (!user) {
+      return [];
+    }
+    
+    let projects = [];
+    
+    // If agency owner, return all agency projects
+    if (user.businessRole === "agency_owner") {
+      projects = await ctx.db
+        .query("projects")
+        .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
+        .collect();
+    }
+    // If agency member, return only assigned projects
+    else if (user.businessRole === "agency_member") {
+      // Get assignments for this user
+      const assignments = await ctx.db
+        .query("projectAssignments")
+        .withIndex("by_user", (q) => q.eq("userId", args.ownerId))
+        .collect();
+      
+      // Get the projects for these assignments
+      const projectIds = assignments.map(a => a.projectId);
+      
+      for (const projectId of projectIds) {
+        const project = await ctx.db.get(projectId);
+        if (project) {
+          projects.push(project);
+        }
+      }
+    }
+    // For freelancers and others, return their owned projects
+    else {
+      projects = await ctx.db
+        .query("projects")
+        .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
+        .collect();
+    }
+    
+    // Enrich projects with client information
+    const enrichedProjects = [];
+    for (const project of projects) {
+      // Get client information
+      const client = await ctx.db
+        .query("users")
+        .filter((q) => q.eq(q.field("clerkId"), project.clientId))
+        .first();
+      
+      enrichedProjects.push({
+        ...project,
+        clientName: client?.name || client?.email || project.clientId,
+        clientCompany: client?.company,
+      });
+    }
+    
+    return enrichedProjects;
+  },
+});
+
+// Get projects by client with enriched data
+export const getProjectsByClient = query({
+  args: { clientId: v.string() },
+  handler: async (ctx, args) => {
+    const projects = await ctx.db
+      .query("projects")
+      .withIndex("by_client", (q) => q.eq("clientId", args.clientId))
+      .collect();
+    
+    if (projects.length === 0) {
+      return [];
+    }
+    
+    // Enrich each project with additional data
+    const enrichedProjects = await Promise.all(
+      projects.map(async (project) => {
+        // Get tasks for this project
+        const tasks = await ctx.db
+          .query("tasks")
+          .withIndex("by_project", (q) => q.eq("projectId", project._id))
+          .collect();
+        
+        // Simple logic: Get team based on who the client is working with
+        let teamMembers: Array<{ id: string; name: string; role: string }> = [];
+        
+        // Get the client to see who they're working with
+        const client = await ctx.db
+          .query("users")
+          .filter((q) => q.eq(q.field("clerkId"), project.clientId))
+          .first();
+        
+        console.log('Client data:', client ? { clerkId: client.clerkId, invitedByUserId: client.invitedByUserId, invitedByAgencyId: client.invitedByAgencyId } : 'not found');
+        
+        if (client && client.invitedByAgencyId) {
+          // Client was invited by agency - show assigned team members for this project
+          const assignments = await ctx.db
+            .query("projectAssignments")
+            .withIndex("by_project", (q) => q.eq("projectId", project._id))
+            .collect();
+          
+          if (assignments.length > 0) {
+            const assignedMembers = await Promise.all(
+              assignments.map(async (assignment) => {
+                const user = await ctx.db
+                  .query("users")
+                  .filter((q) => q.eq(q.field("clerkId"), assignment.userId))
+                  .first();
+                return user ? { 
+                  id: user.clerkId, 
+                  name: user.name || user.email || 'Team Member',
+                  role: assignment.role || 'Team Member'
+                } : null;
+              })
+            );
+            teamMembers = assignedMembers.filter(m => m !== null);
+          }
+        } else if (client && client.invitedByUserId) {
+          // Client was invited by freelancer - show the freelancer
+          const freelancer = await ctx.db
+            .query("users")
+            .filter((q) => q.eq(q.field("clerkId"), client.invitedByUserId))
+            .first();
+          
+          if (freelancer) {
+            teamMembers = [{
+              id: freelancer.clerkId,
+              name: freelancer.name || freelancer.email || 'Freelancer',
+              role: 'Freelancer'
+            }];
+          }
+        }
+        
+        // Get document count for this project
+        const documents = await ctx.db
+          .query("projectDocuments")
+          .withIndex("by_project", (q) => q.eq("projectId", project._id))
+          .filter((q) => q.eq(q.field("visibleToClient"), true))
+          .collect();
+        
+        
+        return {
+          ...project,
+          tasks: tasks.map(t => ({
+            id: t._id,
+            title: t.title,
+            completed: t.status === "completed"
+          })),
+          teamMembers: teamMembers,
+          documentCount: documents.length,
+        };
+      })
+    );
+    
+    return enrichedProjects;
+  },
+});
+
+// Get single project by ID
+export const getProject = query({
+  args: { projectId: v.id("projects") },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.projectId);
+  },
+});
+
+// Get clients for project assignment (both accepted and pending)
+export const getClientsForOwner = query({
+  args: { ownerId: v.string() },
+  handler: async (ctx, args) => {
+    // Get accepted clients from users table
+    const acceptedClients = await ctx.db
+      .query("users")
+      .filter((q) => 
+        q.and(
+          q.eq(q.field("businessRole"), "client"),
+          q.or(
+            q.eq(q.field("invitedByUserId"), args.ownerId),
+            q.eq(q.field("invitedByAgencyId"), args.ownerId)
+          )
+        )
+      )
+      .collect();
+
+    // Get pending invitations
+    const pendingInvitations = await ctx.db
+      .query("clientInvitations")
+      .filter((q) => 
+        q.and(
+          q.eq(q.field("inviterUserId"), args.ownerId),
+          q.eq(q.field("status"), "pending")
+        )
+      )
+      .collect();
+
+    // Combine both sources into a unified format
+    const allClients = [
+      // Accepted clients
+      ...acceptedClients.map(client => ({
+        id: client.clerkId,
+        name: client.name,
+        email: client.email,
+        type: "accepted" as const,
+      })),
+      // Pending invitations
+      ...pendingInvitations.map(invitation => ({
+        id: `invitation-${invitation._id}`,
+        name: invitation.email.split('@')[0] || 'Unknown',
+        email: invitation.email,
+        type: "pending" as const,
+      }))
+    ];
+
+    return allClients;
+  },
+});
+
+// Get agency members for team assignment
+export const getAgencyMembers = query({
+  args: { agencyId: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("users")
+      .filter((q) => 
+        q.and(
+          q.eq(q.field("agencyId"), args.agencyId),
+          q.neq(q.field("businessRole"), "client")
+        )
+      )
+      .collect();
+  },
+});
+
+// Get all projects accessible to a user (owned or assigned as team member)
+export const getProjectsForUser = query({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    // Get user to check role
+    const user = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("clerkId"), args.userId))
+      .first();
+    
+    if (!user) return [];
+    
+    // Get owned projects
+    const ownedProjects = await ctx.db
+      .query("projects")
+      .withIndex("by_owner", (q) => q.eq("ownerId", args.userId))
+      .collect();
+    
+    // Get assigned projects (where user is a team member)
+    const assignments = await ctx.db
+      .query("projectAssignments")
+      .withIndex("by_user", (q) => q.eq("userId", args.userId))
+      .collect();
+    
+    const assignedProjects = [];
+    for (const assignment of assignments) {
+      const project = await ctx.db.get(assignment.projectId);
+      if (project) {
+        assignedProjects.push(project);
+      }
+    }
+    
+    // Combine and deduplicate projects
+    const allProjects = [...ownedProjects];
+    assignedProjects.forEach(assignedProject => {
+      if (!allProjects.find(p => p._id === assignedProject._id)) {
+        allProjects.push(assignedProject);
+      }
+    });
+    
+    return allProjects;
+  },
+});
+
+// Get agency members for current user's agency
+export const getAgencyMembersForUser = query({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    // Get user to check their agency
+    const user = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("clerkId"), args.userId))
+      .first();
+    
+    if (!user || !user.agencyId) return [];
+    
+    // Get all members of the same agency
+    return await ctx.db
+      .query("users")
+      .filter((q) => 
+        q.and(
+          q.eq(q.field("agencyId"), user.agencyId),
+          q.neq(q.field("businessRole"), "client")
+        )
+      )
+      .collect();
+  },
+});
+
+// Get total revenue from completed projects for an owner
+export const getTotalRevenue = query({
+  args: { ownerId: v.string() },
+  handler: async (ctx, args) => {
+    // Get all completed projects for this owner
+    const completedProjects = await ctx.db
+      .query("projects")
+      .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
+      .filter((q) => q.eq(q.field("status"), "completed"))
+      .collect();
+
+    // Sum up the budget from all completed projects
+    const totalRevenue = completedProjects.reduce((total, project) => {
+      return total + (project.budget || 0);
+    }, 0);
+
+    return totalRevenue;
+  },
+});

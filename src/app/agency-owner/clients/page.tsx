@@ -21,12 +21,15 @@ import {
   CurrencyDollarIcon
 } from "@heroicons/react/24/outline";
 import Avatar from "boring-avatars";
+import { ClientInvitationForm } from "@/components/clients";
+import { useQuery } from "convex/react";
+import { api } from "../../../../convex/_generated/api";
+import { useUser } from "@clerk/nextjs";
 
 // Define client data structure
 interface Client {
   id: string;
   name: string;
-  company: string;
   email: string;
   phone: string;
   status: "Active" | "Inactive" | "Pending";
@@ -34,123 +37,89 @@ interface Client {
   joinedDate: string;
   avatar: string;
   avatarColors: string[];
+  isPendingInvitation?: boolean;
+  invitationId?: string;
+  personalMessage?: string;
 }
 
-// Mock data for clients
-const initialClientsData: Client[] = [
-  {
-    id: "c1",
-    name: "Ahmet Yilmaz",
-    company: "Tech Solutions Inc.",
-    email: "ahmet@techsolutions.com",
-    phone: "+90 555 123 4567",
-    status: "Active",
-    projects: 5,
-    joinedDate: "Feb 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Ahmet Yilmaz`,
-    avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"]
-  },
-  {
-    id: "c2",
-    name: "Zeynep Ozturk",
-    company: "Digital Marketing Co.",
-    email: "zeynep@digitalmarketing.com",
-    phone: "+90 555 234 5678",
-    status: "Active",
-    projects: 3,
-    joinedDate: "Apr 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Zeynep Ozturk`,
-    avatarColors: ["#A0B9C6", "#7A9CA5", "#6C7E8E", "#4B5A72", "#324267"]
-  },
-  {
-    id: "c3",
-    name: "Mehmet Kaya",
-    company: "Innovate Solutions",
-    email: "mehmet@innovate.com",
-    phone: "+90 555 345 6789",
-    status: "Inactive",
-    projects: 2,
-    joinedDate: "Jun 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Mehmet Kaya`,
-    avatarColors: ["#F5BB9C", "#EE9480", "#EB6877", "#D83F87", "#A91CF0"]
-  },
-  {
-    id: "c4",
-    name: "Ayse Demir",
-    company: "Creative Designs",
-    email: "ayse@creativedesigns.com",
-    phone: "+90 555 456 7890",
-    status: "Pending",
-    projects: 1,
-    joinedDate: "Aug 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Ayse Demir`,
-    avatarColors: ["#5E7CE2", "#72A1ED", "#7CCAED", "#92F2DA", "#B8F7D4"]
-  },
-  {
-    id: "c5",
-    name: "Mustafa Celik",
-    company: "Global Enterprises",
-    email: "mustafa@global.com",
-    phone: "+90 555 567 8901",
-    status: "Active",
-    projects: 4,
-    joinedDate: "Oct 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Mustafa Celik`,
-    avatarColors: ["#6FD08C", "#A2E665", "#CAF7CE", "#E2F6D3", "#F9F7D3"]
-  },
-  {
-    id: "c6",
-    name: "Elif Yildiz",
-    company: "Smart Solutions",
-    email: "elif@smartsolutions.com",
-    phone: "+90 555 678 9012",
-    status: "Active",
-    projects: 2,
-    joinedDate: "Dec 2023",
-    avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=Elif Yildiz`,
-    avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"]
-  }
-];
 
 export default function ClientsPage() {
+  const { user } = useUser();
   const [statusFilter, setStatusFilter] = useState("All");
-  const [slidePanelOpen, setSlidePanelOpen] = useState(false);
   const [clientDetailPanelOpen, setClientDetailPanelOpen] = useState(false);
+  const [inviteClientPanelOpen, setInviteClientPanelOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-  const [clientsData, setClientsData] = useState<Client[]>(initialClientsData);
-  const [newClient, setNewClient] = useState<Partial<Client>>({
-    name: "",
-    company: "",
-    email: "",
-    phone: "",
-    status: "Pending"
-  });
+  // Get actual clients from database
+  const clientsData = useQuery(
+    api.clients.getAgencyClients,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
   
-  // Define a set of color palettes for avatars
-  const avatarColorPalettes = [
-    ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"],
-    ["#A0B9C6", "#7A9CA5", "#6C7E8E", "#4B5A72", "#324267"],
-    ["#F5BB9C", "#EE9480", "#EB6877", "#D83F87", "#A91CF0"],
-    ["#5E7CE2", "#72A1ED", "#7CCAED", "#92F2DA", "#B8F7D4"],
-    ["#6FD08C", "#A2E665", "#CAF7CE", "#E2F6D3", "#F9F7D3"]
-  ];
-
-  // Select a random palette for the new client
-  const [avatarPalette, setAvatarPalette] = useState(
-    avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]
+  // Get pending client invitations
+  const pendingInvitations = useQuery(
+    api.clientInvitations.getPendingInvitations,
+    user?.id ? { inviterUserId: user.id } : "skip"
   );
+
+  // Get current user and agency members for proper team member count
+  const currentUser = useQuery(api.users.getCurrentUser);
+  const agencyMembers = useQuery(
+    api.agencies.getAgencyMembers,
+    currentUser?.agencyId ? { agencyId: currentUser.agencyId } : "skip"
+  );
+
+  // Get total revenue from completed projects
+  const totalRevenue = useQuery(
+    api.projects.getTotalRevenue,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || 0;
 
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
+  // Combine existing clients with pending invitations (avoiding duplicates)
+  const allClientsData = React.useMemo(() => {
+    const existingClients = [...clientsData];
+    
+    // Add pending invitations as "Pending" clients, but only if they don't already exist as client records
+    if (pendingInvitations) {
+      // Get emails of existing client records to avoid duplicates
+      const existingClientEmails = new Set(existingClients.map(client => client.email));
+      
+      // Filter out invitations that already have corresponding client records
+      const uniquePendingInvitations = pendingInvitations.filter(invitation => 
+        !existingClientEmails.has(invitation.email)
+      );
+      
+      const pendingClients: Client[] = uniquePendingInvitations.map((invitation) => ({
+        id: `invitation-${invitation._id}`,
+        name: invitation.name || invitation.email.split('@')[0] || 'Unknown',
+        email: invitation.email,
+        phone: invitation.phone || 'Not provided',
+        status: 'Pending' as const,
+        projects: 0,
+        joinedDate: new Date(invitation.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+        avatar: `https://api.dicebear.com/6.x/lorelei/svg?seed=${invitation.email}`,
+        avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"],
+        isPendingInvitation: true,
+        invitationId: invitation._id,
+        personalMessage: invitation.personalMessage,
+      }));
+      
+      return [...existingClients, ...pendingClients];
+    }
+    
+    return existingClients;
+  }, [clientsData, pendingInvitations]);
+  
   // Calculate stats
-  const totalClients = clientsData.length;
+  const totalClients = allClientsData.length;
+  const activeClients = allClientsData.filter(c => c.status === 'Active').length;
   const maxClients = 10; // Maximum allowed clients
-  const totalRevenue = 12500; // Placeholder for total revenue
-  const teamMembers = 4; // Number of team members
+  const teamMembers = agencyMembers ? agencyMembers.length : 1; // Dynamic team member count (fallback to 1 to avoid division by zero)
   const clientsPerMember = (totalClients / teamMembers).toFixed(1); // Clients per member ratio
 
   // Filter clients based on search term and status
-  const filteredClients = clientsData.filter(client => {
+  const filteredClients = allClientsData.filter(client => {
     const matchesStatus = statusFilter === "All" || client.status === statusFilter;
     
     return matchesStatus;
@@ -167,62 +136,16 @@ export default function ClientsPage() {
     console.log("Edit client:", client.id);
   };
 
-  const handleAddClientClick = () => {
-    setSlidePanelOpen(true);
-    // Generate a new random color palette for the avatar
-    setAvatarPalette(avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]);
-  };
-
-  const handleClosePanel = () => {
-    setSlidePanelOpen(false);
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setNewClient(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    // Create a new client with a generated ID
-    const newClientComplete: Client = {
-      id: `c${clientsData.length + 1}`,
-      name: newClient.name || "",
-      company: newClient.company || "",
-      email: newClient.email || "",
-      phone: newClient.phone || "",
-      status: newClient.status as "Active" | "Inactive" | "Pending" || "Pending",
-      projects: 0,
-      joinedDate: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
-      avatar: "",  // We'll render the avatar directly using the component
-      avatarColors: [...avatarPalette] // Store the color palette
-    };
-    
-    // Add the new client to the clients array
-    setClientsData(prev => [...prev, newClientComplete]);
-    
-    // Reset form and close panel
-    setNewClient({
-      name: "",
-      company: "",
-      email: "",
-      phone: "",
-      status: "Pending"
-    });
-    setSlidePanelOpen(false);
-    
-    // Generate a new palette for the next client
-    setAvatarPalette(avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)]);
-  };
-
   const handleDeleteClient = (client: Client) => {
     if (confirm(`Are you sure you want to delete ${client.name}?`)) {
-      setClientsData(prev => prev.filter(c => c.id !== client.id));
+      // TODO: Implement client deletion via Convex mutation
+      console.log('Delete client:', client.id);
     }
+  };
+
+  const handleInvitationSuccess = () => {
+    // Callback for when invitation is sent successfully
+    // The pending invitations will automatically refresh via Convex query
   };
 
   // Close dropdown when clicking outside
@@ -288,9 +211,9 @@ export default function ClientsPage() {
           </Button>
           <Button 
             className="bg-black hover:bg-gray-800 text-white h-10 px-4"
-            onClick={handleAddClientClick}
+            onClick={() => setInviteClientPanelOpen(true)}
           >
-            <Plus className="h-4 w-4 mr-2" /> Add Client
+            <Plus className="h-4 w-4 mr-2" /> Invite Client
           </Button>
         </div>
       </div>
@@ -318,14 +241,14 @@ export default function ClientsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-[#707070]">Active Clients</p>
-                <p className="text-2xl font-medium text-[#333333]">{clientsData.filter(c => c.status === 'Active').length}</p>
+                <p className="text-2xl font-medium text-[#333333]">{activeClients}</p>
               </div>
               <div className="bg-[#F5F5F5] p-3 rounded-full">
                 <ShieldCheckIcon className="w-6 h-6 text-[#333333]" />
               </div>
             </div>
             <div className="mt-2 flex items-center text-xs text-[#707070]">
-              <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">{clientsData.filter(c => c.status === 'Active').length} of {totalClients} clients</span>
+              <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">{activeClients} of {totalClients} clients</span>
             </div>
           </div>
           
@@ -360,13 +283,13 @@ export default function ClientsPage() {
           </div>
         </div>
 
-        {/* Clients Table */}
+
+        {/* Clients Table (includes pending invitations) */}
         <div className="bg-white rounded-lg border border-[#E0E0E0] overflow-hidden mb-6">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-[#F9F9F9]">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Client</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Company</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Projects</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Joined</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-[#707070] uppercase tracking-wider">Status</th>
@@ -395,7 +318,6 @@ export default function ClientsPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">{client.company}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">{client.projects}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-[#707070]">{client.joinedDate}</td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -467,17 +389,42 @@ export default function ClientsPage() {
                             
                             <div className="border-t border-gray-100 my-1"></div>
                             
-                            <button
-                              className="px-4 py-2 text-sm text-red-600 hover:bg-gray-50 w-full text-left flex items-center"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteClient(client);
-                                setActiveDropdown(null);
-                              }}
-                            >
-                              <Trash2 className="h-4 w-4 mr-2 text-red-500" />
-                              <span>Delete Client</span>
-                            </button>
+                            {client.isPendingInvitation ? (
+                              <button
+                                className="px-4 py-2 text-sm text-red-600 hover:bg-gray-50 w-full text-left flex items-center"
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  if (client.invitationId && confirm(`Cancel invitation for ${client.email}?`)) {
+                                    try {
+                                      await fetch('/api/invitations/client/cancel', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ invitationId: client.invitationId }),
+                                      });
+                                      // The invitation will be removed from the list automatically
+                                    } catch (error) {
+                                      console.error('Failed to cancel invitation:', error);
+                                    }
+                                  }
+                                  setActiveDropdown(null);
+                                }}
+                              >
+                                <X className="h-4 w-4 mr-2 text-red-500" />
+                                <span>Cancel Invitation</span>
+                              </button>
+                            ) : (
+                              <button
+                                className="px-4 py-2 text-sm text-red-600 hover:bg-gray-50 w-full text-left flex items-center"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteClient(client);
+                                  setActiveDropdown(null);
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4 mr-2 text-red-500" />
+                                <span>Delete Client</span>
+                              </button>
+                            )}
                           </div>
                         )}
                       </div>
@@ -496,260 +443,114 @@ export default function ClientsPage() {
           </div>
         )}
       </div>
-
-      {/* Add Client Slide Panel */}
-      <div 
-        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
-          slidePanelOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
-        <div className="p-6 h-full flex flex-col">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-bold">Add New Client</h2>
-            <button onClick={handleClosePanel} className="text-gray-500 hover:text-gray-700">
-              <X className="h-6 w-6" />
-            </button>
-          </div>
-          
-          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
-            {/* Avatar Preview */}
-            <div className="flex flex-col items-center mb-6">
-              <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
-                <Avatar 
-                  name={newClient.name || ""}
-                  variant="beam"
-                  colors={avatarPalette}
-                  size={96}
-                />
-              </div>
-              <div className="flex items-center space-x-2">
-                <p className="text-xs text-gray-500">Random avatar</p>
-                <button 
-                  type="button" 
-                  onClick={() => setAvatarPalette(avatarColorPalettes[Math.floor(Math.random() * avatarColorPalettes.length)])}
-                  className="text-xs text-blue-600 hover:text-blue-800"
-                >
-                  Generate new
-                </button>
-              </div>
-            </div>
-
-            {/* Basic Information */}
-            <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-              <h4 className="text-sm font-medium text-gray-700 mb-3">Basic Information</h4>
-              
-              <div className="divide-y divide-gray-100">
-                <div className="py-2 flex items-center">
-                  <label htmlFor="name" className="w-1/3 text-sm text-gray-500">
-                    Client Name
-                  </label>
-                  <div className="w-2/3">
-                    <input
-                      type="text"
-                      id="name"
-                      name="name"
-                      value={newClient.name}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      required
-                    />
-                  </div>
-                </div>
-                
-                <div className="py-2 flex items-center">
-                  <label htmlFor="company" className="w-1/3 text-sm text-gray-500">
-                    Company
-                  </label>
-                  <div className="w-2/3">
-                    <input
-                      type="text"
-                      id="company"
-                      name="company"
-                      value={newClient.company}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      required
-                    />
-                  </div>
-                </div>
-                
-                <div className="py-2 flex items-center">
-                  <label htmlFor="status" className="w-1/3 text-sm text-gray-500">
-                    Status
-                  </label>
-                  <div className="w-2/3">
-                    <select
-                      id="status"
-                      name="status"
-                      value={newClient.status}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                    >
-                      <option value="Active">Active</option>
-                      <option value="Inactive">Inactive</option>
-                      <option value="Pending">Pending</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-            </div>
-            
-            {/* Contact Information */}
-            <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-              <h4 className="text-sm font-medium text-gray-700 mb-3">Contact Information</h4>
-              
-              <div className="divide-y divide-gray-100">
-                <div className="py-2 flex items-center">
-                  <label htmlFor="email" className="w-1/3 text-sm text-gray-500">
-                    Email
-                  </label>
-                  <div className="w-2/3">
-                    <input
-                      type="email"
-                      id="email"
-                      name="email"
-                      value={newClient.email}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      required
-                    />
-                  </div>
-                </div>
-                
-                <div className="py-2 flex items-center">
-                  <label htmlFor="phone" className="w-1/3 text-sm text-gray-500">
-                    Phone
-                  </label>
-                  <div className="w-2/3">
-                    <input
-                      type="tel"
-                      id="phone"
-                      name="phone"
-                      value={newClient.phone}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white text-sm font-medium"
-                      required
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-            
-            <div className="mt-6">
-              <Button type="submit" className="w-full bg-black hover:bg-gray-800 text-white h-10">
-                Add Client
-              </Button>
-            </div>
-          </form>
-        </div>
-      </div>
       
       {/* Client Details Slide Panel */}
       <div 
-        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
+        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-white shadow-lg transform transition-transform duration-300 ease-in-out z-50 flex flex-col ${
           clientDetailPanelOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         {selectedClient && (
-          <div className="p-6 h-full flex flex-col">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold">Client Details</h2>
-              <button onClick={() => setClientDetailPanelOpen(false)} className="text-gray-500 hover:text-gray-700">
-                <X className="h-6 w-6" />
-              </button>
+          <>
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50 flex justify-between items-center">
+              <h3 className="text-lg font-semibold text-gray-900">Client Details</h3>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setClientDetailPanelOpen(false)} title="Close Panel">
+                <X className="h-5 w-5 text-gray-500" />
+              </Button>
             </div>
-            
-            <div className="flex-1 overflow-y-auto">
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {/* Client profile header */}
-              <div className="flex flex-col items-center mb-6">
-                <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
+              <div className="text-center">
+                <div className="inline-flex h-20 w-20 rounded-full overflow-hidden mb-4 bg-gray-50 border-2 border-gray-200 shadow-sm">
                   <Avatar 
                     name={selectedClient.name}
                     variant="beam"
                     colors={selectedClient.avatarColors}
-                    size={96}
+                    size={80}
                   />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900">{selectedClient.name}</h3>
-                <p className="text-sm text-gray-500">{selectedClient.company}</p>
-                
-                <div className="mt-2">
-                  <span className={`px-3 py-1 text-sm rounded-full ${
-                    selectedClient.status === 'Active' 
-                      ? 'bg-green-100 text-green-800' 
-                      : selectedClient.status === 'Pending'
-                      ? 'bg-yellow-100 text-yellow-800'
-                      : 'bg-gray-100 text-gray-800'
-                  }`}>
-                    {selectedClient.status}
-                  </span>
-                </div>
+                <h4 className="text-lg font-semibold text-gray-900 mb-2">{selectedClient.name}</h4>
+                <span className={`inline-flex px-3 py-1 text-xs font-medium rounded-full ${
+                  selectedClient.status === 'Active' 
+                    ? 'bg-green-100 text-green-700' 
+                    : selectedClient.status === 'Pending'
+                    ? 'bg-yellow-100 text-yellow-700'
+                    : 'bg-gray-100 text-gray-700'
+                }`}>
+                  {selectedClient.status}
+                </span>
               </div>
-              
-              {/* Client details */}
-              <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-                <h4 className="text-sm font-medium text-gray-700 mb-3">Contact Information</h4>
-                
-                <div className="divide-y divide-gray-100">
-                  <div className="py-2 flex">
-                    <span className="w-1/3 text-sm text-gray-500">Email</span>
-                    <span className="w-2/3 text-sm font-medium">{selectedClient.email}</span>
+
+              {/* Contact Information */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Contact Information</h5>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Email</span>
+                    <span className="text-sm font-medium text-gray-900">{selectedClient.email}</span>
                   </div>
-                  <div className="py-2 flex">
-                    <span className="w-1/3 text-sm text-gray-500">Phone</span>
-                    <span className="w-2/3 text-sm font-medium">{selectedClient.phone}</span>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Phone</span>
+                    <span className="text-sm font-medium text-gray-900">{selectedClient.phone}</span>
                   </div>
                 </div>
               </div>
               
-              <div className="bg-white rounded-lg p-4 mb-4 border border-[#E0E0E0]">
-                <h4 className="text-sm font-medium text-gray-700 mb-3">Client Information</h4>
-                
-                <div className="divide-y divide-gray-100">
-                  <div className="py-2 flex">
-                    <span className="w-1/3 text-sm text-gray-500">Client ID</span>
-                    <span className="w-2/3 text-sm font-medium">{selectedClient.id}</span>
+              {/* Client Information */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Client Information</h5>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Full Name</span>
+                    <span className="text-sm font-medium text-gray-900">{selectedClient.name}</span>
                   </div>
-                  <div className="py-2 flex">
-                    <span className="w-1/3 text-sm text-gray-500">Date Joined</span>
-                    <span className="w-2/3 text-sm font-medium">{selectedClient.joinedDate}</span>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Date Joined</span>
+                    <span className="text-sm font-medium text-gray-900">{selectedClient.joinedDate}</span>
                   </div>
-                  <div className="py-2 flex">
-                    <span className="w-1/3 text-sm text-gray-500">Projects</span>
-                    <span className="w-2/3 text-sm font-medium">{selectedClient.projects} active projects</span>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Active Projects</span>
+                    <span className="text-sm font-medium text-gray-900">{selectedClient.projects}</span>
                   </div>
                 </div>
-              </div>
-              
-              {/* Action buttons */}
-              <div className="mt-6 space-y-3">
-                <Button className="w-full bg-white border border-gray-300 text-gray-700 h-10 hover:bg-gray-50">
-                  View Projects
-                </Button>
-                
-                <Button 
-                  className="w-full bg-black hover:bg-gray-800 text-white h-10"
-                  onClick={() => {
-                    handleEditClient(selectedClient);
-                    setClientDetailPanelOpen(false);
-                  }}
-                >
-                  Edit Client
-                </Button>
               </div>
             </div>
-          </div>
+
+            {/* Footer */}
+            <div className="p-4 border-t border-gray-200 bg-gray-50 space-y-3">
+              <Button variant="outline" className="w-full">
+                View Projects
+              </Button>
+              
+              <Button 
+                className="w-full"
+                onClick={() => {
+                  handleEditClient(selectedClient);
+                  setClientDetailPanelOpen(false);
+                }}
+              >
+                Edit Client
+              </Button>
+            </div>
+          </>
         )}
       </div>
       
-      {/* Overlay for slide panels */}
-      {(slidePanelOpen || clientDetailPanelOpen) && (
+      {/* Client Invitation Form */}
+      <ClientInvitationForm
+        isOpen={inviteClientPanelOpen}
+        onClose={() => setInviteClientPanelOpen(false)}
+        onSuccess={handleInvitationSuccess}
+      />
+      
+      {/* Overlay for client details panel */}
+      {clientDetailPanelOpen && (
         <div 
           className="fixed inset-0 bg-black/10 z-40"
-          onClick={() => {
-            if (slidePanelOpen) setSlidePanelOpen(false);
-            if (clientDetailPanelOpen) setClientDetailPanelOpen(false);
-          }}
+          onClick={() => setClientDetailPanelOpen(false)}
         />
       )}
     </div>

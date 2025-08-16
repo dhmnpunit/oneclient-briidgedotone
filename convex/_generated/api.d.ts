@@ -13,6 +13,24 @@ import type {
   FilterApi,
   FunctionReference,
 } from "convex/server";
+import type * as agencies from "../agencies.js";
+import type * as agencyBilling from "../agencyBilling.js";
+import type * as clerkSync from "../clerkSync.js";
+import type * as clientInvitations from "../clientInvitations.js";
+import type * as clients from "../clients.js";
+import type * as invoices from "../invoices.js";
+import type * as messages from "../messages.js";
+import type * as polarSubscriptions from "../polarSubscriptions.js";
+import type * as polarWebhooks from "../polarWebhooks.js";
+import type * as projectAssignments from "../projectAssignments.js";
+import type * as projects from "../projects.js";
+import type * as subscriptions from "../subscriptions.js";
+import type * as taskComments from "../taskComments.js";
+import type * as taskSubtasks from "../taskSubtasks.js";
+import type * as tasks from "../tasks.js";
+import type * as usageLimits from "../usageLimits.js";
+import type * as userSettings from "../userSettings.js";
+import type * as users from "../users.js";
 
 /**
  * A utility for referencing Convex functions in your app's API.
@@ -22,7 +40,26 @@ import type {
  * const myFunctionReference = api.myModule.myFunction;
  * ```
  */
-declare const fullApi: ApiFromModules<{}>;
+declare const fullApi: ApiFromModules<{
+  agencies: typeof agencies;
+  agencyBilling: typeof agencyBilling;
+  clerkSync: typeof clerkSync;
+  clientInvitations: typeof clientInvitations;
+  clients: typeof clients;
+  invoices: typeof invoices;
+  messages: typeof messages;
+  polarSubscriptions: typeof polarSubscriptions;
+  polarWebhooks: typeof polarWebhooks;
+  projectAssignments: typeof projectAssignments;
+  projects: typeof projects;
+  subscriptions: typeof subscriptions;
+  taskComments: typeof taskComments;
+  taskSubtasks: typeof taskSubtasks;
+  tasks: typeof tasks;
+  usageLimits: typeof usageLimits;
+  userSettings: typeof userSettings;
+  users: typeof users;
+}>;
 export declare const api: FilterApi<
   typeof fullApi,
   FunctionReference<any, "public">

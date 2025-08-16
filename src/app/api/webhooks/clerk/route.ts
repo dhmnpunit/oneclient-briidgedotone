@@ -1,0 +1,248 @@
+import { headers } from 'next/headers';
+import { NextRequest, NextResponse } from 'next/server';
+import { Webhook } from 'svix';
+
+export async function POST(req: NextRequest) {
+  const WEBHOOK_SECRET = process.env.CLERK_WEBHOOK_SECRET;
+
+  if (!WEBHOOK_SECRET) {
+    throw new Error('Please add CLERK_WEBHOOK_SECRET to your environment variables');
+  }
+
+  // Get the headers
+  const headerPayload = await headers();
+  const svix_id = headerPayload.get('svix-id');
+  const svix_timestamp = headerPayload.get('svix-timestamp');
+  const svix_signature = headerPayload.get('svix-signature');
+
+  // If there are no headers, error out
+  if (!svix_id || !svix_timestamp || !svix_signature) {
+    return new Response('Error occurred -- no svix headers', {
+      status: 400,
+    });
+  }
+
+  // Get the body
+  const payload = await req.json();
+  const body = JSON.stringify(payload);
+
+  // Create a new Svix instance with your secret.
+  const wh = new Webhook(WEBHOOK_SECRET);
+
+  let evt: any;
+
+  // Verify the payload with the headers
+  try {
+    evt = wh.verify(body, {
+      'svix-id': svix_id,
+      'svix-timestamp': svix_timestamp,
+      'svix-signature': svix_signature,
+    }) as any;
+  } catch (err) {
+    console.error('Error verifying webhook:', err);
+    return new Response('Error occurred', {
+      status: 400,
+    });
+  }
+
+  const { type } = evt;
+  const eventData = evt.data;
+
+  try {
+    switch (type) {
+      case 'user.created':
+      case 'user.updated':
+        await handleUserEvent(eventData);
+        break;
+      
+      case 'organizationMembership.created':
+        await handleMembershipCreated(eventData);
+        break;
+      
+      case 'organizationMembership.updated':
+        await handleMembershipUpdated(eventData);
+        break;
+      
+      case 'organizationMembership.deleted':
+        await handleMembershipDeleted(eventData);
+        break;
+      
+      case 'organization.created':
+        await handleOrganizationCreated(eventData);
+        break;
+      
+      case 'organization.updated':
+        await handleOrganizationUpdated(eventData);
+        break;
+      
+      default:
+        console.log(`Unhandled webhook event type: ${type}`);
+    }
+
+    return NextResponse.json({ message: 'Webhook processed successfully' });
+  } catch (error) {
+    console.error('Error processing webhook:', error);
+    console.error('Event type:', type);
+    console.error('Event data:', JSON.stringify(eventData, null, 2));
+    return new Response('Error processing webhook', { status: 500 });
+  }
+}
+
+async function handleUserEvent(userData: any) {
+  const userEmail = userData.email_addresses?.[0]?.email_address || '';
+
+  // Check if this user signed up via a client invitation
+  if (userEmail) {
+    // Look for pending client invitations for this email
+    const pendingInvitations = await callConvexQuery('clientInvitations:getInvitationsByEmail', {
+      email: userEmail
+    });
+
+    if (pendingInvitations && pendingInvitations.length > 0) {
+      // User signed up via client invitation - assign client role
+      const invitation = pendingInvitations[0]; // Take the first/latest invitation
+      
+      await callConvexMutation('users:syncUserFromClerk', {
+        clerkId: userData.id,
+        email: userEmail,
+        name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
+        avatar: userData.image_url,
+        businessRole: 'client',
+        agencyId: invitation.inviterAgencyId,
+        invitedByUserId: invitation.inviterUserId,
+        invitedByAgencyId: invitation.inviterAgencyId,
+      });
+      
+      console.log(`User ${userData.id} assigned client role via invitation`);
+      return;
+    }
+  }
+
+  // New user without role - sync basic info, role will be assigned on subscription
+  await callConvexMutation('users:syncUserFromClerk', {
+    clerkId: userData.id,
+    email: userEmail,
+    name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
+    avatar: userData.image_url,
+    businessRole: 'freelancer', // Default role, will be updated on subscription
+  });
+  
+  console.log(`User ${userData.id} synced to Convex with default freelancer role`);
+}
+
+async function handleMembershipCreated(membershipData: any) {
+  const { organization, public_user_data } = membershipData;
+  
+  // Try multiple possible email field names
+  const email = public_user_data.email_address || 
+                public_user_data.email || 
+                public_user_data.primary_email_address || 
+                '';
+  
+  // Update user with agency information
+  await callConvexMutation('users:syncUserFromClerk', {
+    clerkId: public_user_data.user_id,
+    email: email,
+    name: `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim(),
+    avatar: public_user_data.image_url,
+    businessRole: 'agency_member', // New members are agency_member by default
+    agencyId: organization.id,
+  });
+}
+
+async function handleMembershipUpdated(membershipData: any) {
+  const { organization, public_user_data } = membershipData;
+  
+  // Update user with latest organization information
+  await callConvexMutation('users:syncUserFromClerk', {
+    clerkId: public_user_data.user_id,
+    email: public_user_data.email_address || '',
+    name: `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim(),
+    avatar: public_user_data.image_url,
+    businessRole: 'agency_member',
+    agencyId: organization.id,
+  });
+}
+
+async function handleMembershipDeleted(membershipData: any) {
+  const { public_user_data } = membershipData;
+  
+  // Remove user from agency by clearing agencyId
+  await callConvexMutation('users:syncUserFromClerk', {
+    clerkId: public_user_data.user_id,
+    email: public_user_data.email_address || '',
+    name: `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim(),
+    avatar: public_user_data.image_url,
+    businessRole: 'freelancer', // Default to freelancer when removed from agency
+    agencyId: undefined,
+  });
+}
+
+async function handleOrganizationCreated(orgData: any) {
+  // Sync organization to Convex
+  await callConvexMutation('agencies:syncAgencyFromClerk', {
+    clerkOrgId: orgData.id,
+    name: orgData.name,
+    ownerId: orgData.created_by,
+  });
+}
+
+async function handleOrganizationUpdated(orgData: any) {
+  // Update organization in Convex
+  await callConvexMutation('agencies:syncAgencyFromClerk', {
+    clerkOrgId: orgData.id,
+    name: orgData.name,
+    ownerId: orgData.created_by,
+  });
+}
+
+// Helper functions to call Convex via HTTP with proper authentication
+async function callConvexMutation(functionName: string, args: any) {
+  const url = `https://necessary-bat-506.convex.cloud/api/mutation`;
+  
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      path: functionName,
+      args: args,
+      format: 'json',
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error(`Convex mutation failed: ${response.status} ${errorText}`);
+    throw new Error(`Convex mutation failed: ${response.status} ${errorText}`);
+  }
+
+  const result = await response.json();
+  return result;
+}
+
+async function callConvexQuery(functionName: string, args: any) {
+  const url = `https://necessary-bat-506.convex.cloud/api/query`;
+  
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      path: functionName,
+      args: args,
+      format: 'json',
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error(`Convex query failed: ${response.status} ${errorText}`);
+    throw new Error(`Convex query failed: ${response.status} ${errorText}`);
+  }
+
+  const result = await response.json();
+  return result;
+}

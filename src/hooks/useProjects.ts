@@ -1,0 +1,253 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "../../convex/_generated/api";
+import { useUser } from "@clerk/nextjs";
+
+export const useProjects = () => {
+  const { user } = useUser();
+  
+  // State management
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editProject, setEditProject] = useState({
+    title: "",
+    description: "",
+    status: "planned" as const,
+    priority: "medium" as const,
+    dueDate: "",
+    budget: "",
+  });
+  
+  const [newProject, setNewProject] = useState({
+    title: "",
+    clientId: "",
+    status: "planned" as const,
+    priority: "medium" as const,
+    dueDate: "",
+    description: "",
+    budget: "",
+  });
+
+  // Queries and mutations
+  const projects = useQuery(
+    api.projects.getProjectsByOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
+  
+  const clients = useQuery(
+    api.projects.getClientsForOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
+
+  // Get agency members for team assignment
+  const agencyMembers = useQuery(
+    api.projects.getAgencyMembers,
+    user?.organizationMemberships?.[0]?.organization?.id ? { agencyId: user.organizationMemberships[0].organization.id } : "skip"
+  ) || [];
+
+  // Get all project assignments for team avatar display
+  const allProjectAssignments = useQuery(
+    api.projectAssignments.getAllProjectAssignments,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
+  
+  const createProject = useMutation(api.projects.createProject);
+  const updateProject = useMutation(api.projects.updateProject);
+  const deleteProject = useMutation(api.projects.deleteProject);
+  const assignTeamMember = useMutation(api.projectAssignments.assignTeamMember);
+  const removeTeamMember = useMutation(api.projectAssignments.removeTeamMember);
+
+  // Helper functions
+  const getClientName = (clientId: string) => {
+    const client = clients.find(c => c.id === clientId);
+    return client ? `${client.name} (${client.email})` : clientId;
+  };
+
+  const getClientAvatar = (clientName: string) => {
+    const seed = clientName.replace(/\s+/g, '-').toLowerCase();
+    return `https://api.dicebear.com/7.x/lorelei/svg?seed=${seed}`;
+  };
+
+  const getProjectTeamMembers = (projectId: string) => {
+    const assignments = allProjectAssignments.filter(a => a.projectId === projectId);
+    return assignments.map(assignment => {
+      const member = agencyMembers.find(m => m.clerkId === assignment.userId);
+      return {
+        id: assignment.userId,
+        name: member?.name || member?.email || 'Unknown',
+        role: assignment.role,
+        email: member?.email,
+      };
+    }).filter(member => member.name !== 'Unknown');
+  };
+
+  // Edit handlers
+  const handleEditProject = (project: any) => {
+    setEditProject({
+      title: project.title,
+      description: project.description || "",
+      status: project.status,
+      priority: project.priority || "medium",
+      dueDate: project.dueDate ? new Date(project.dueDate).toISOString().split('T')[0] : "",
+      budget: project.budget ? project.budget.toString() : "",
+    });
+    setIsEditMode(true);
+  };
+
+  const handleSaveEdit = async (selectedProject: any) => {
+    if (!selectedProject) return;
+    
+    try {
+      await updateProject({
+        projectId: selectedProject._id,
+        title: editProject.title,
+        description: editProject.description,
+        status: editProject.status,
+        priority: editProject.priority,
+        dueDate: editProject.dueDate ? new Date(editProject.dueDate).getTime() : undefined,
+        budget: editProject.budget ? parseFloat(editProject.budget) : undefined,
+      });
+      setIsEditMode(false);
+      return true;
+    } catch (error) {
+      console.error("Failed to update project:", error);
+      alert("Failed to update project");
+      return false;
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditMode(false);
+  };
+
+  const handleDeleteProject = async (projectId: string) => {
+    try {
+      await deleteProject({ projectId });
+      return true;
+    } catch (error) {
+      console.error("Failed to delete project:", error);
+      alert("Failed to delete project");
+      return false;
+    }
+  };
+
+  const handleAssignTeamMember = async (projectId: string, userId: string, role?: string) => {
+    if (!user?.id) return false;
+    
+    try {
+      await assignTeamMember({
+        projectId,
+        userId,
+        role,
+        assignedBy: user.id,
+      });
+      return true;
+    } catch (error) {
+      console.error("Failed to assign team member:", error);
+      alert("Failed to assign team member");
+      return false;
+    }
+  };
+
+  const handleRemoveTeamMember = async (assignmentId: string) => {
+    try {
+      await removeTeamMember({ assignmentId });
+      return true;
+    } catch (error) {
+      console.error("Failed to remove team member:", error);
+      alert("Failed to remove team member");
+      return false;
+    }
+  };
+
+  // Create project handlers
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setNewProject(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleStatusChange = (status: 'planned' | 'in_progress' | 'on_hold' | 'completed' | 'cancelled') => {
+    setNewProject(prev => ({ ...prev, status }));
+  };
+
+  const handleClientChange = (clientId: string) => {
+    setNewProject(prev => ({ ...prev, clientId }));
+  };
+
+  const handlePriorityChange = (priority: 'low' | 'medium' | 'high' | 'urgent') => {
+    setNewProject(prev => ({ ...prev, priority }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!user?.id || !newProject.title || !newProject.clientId || newProject.clientId === "no-clients") {
+      alert("Please fill in all required fields");
+      return false;
+    }
+    
+    try {
+      await createProject({
+        title: newProject.title,
+        description: newProject.description,
+        clientId: newProject.clientId,
+        ownerId: user.id,
+        agencyId: user.organizationMemberships?.[0]?.organization?.id || undefined,
+        status: newProject.status,
+        priority: newProject.priority,
+        dueDate: newProject.dueDate ? new Date(newProject.dueDate).getTime() : undefined,
+        budget: newProject.budget ? parseFloat(newProject.budget) : undefined,
+      });
+      
+      // Reset form
+      setNewProject({
+        title: "",
+        clientId: "",
+        status: "planned" as const,
+        priority: "medium" as const,
+        dueDate: "",
+        description: "",
+        budget: "",
+      });
+      return true;
+    } catch (error) {
+      console.error("Failed to create project:", error);
+      alert("Failed to create project");
+      return false;
+    }
+  };
+
+  return {
+    // Data
+    projects,
+    clients,
+    agencyMembers,
+    user,
+    
+    // State
+    isEditMode,
+    editProject,
+    setEditProject,
+    newProject,
+    
+    // Handlers
+    handleEditProject,
+    handleSaveEdit,
+    handleCancelEdit,
+    handleDeleteProject,
+    handleAssignTeamMember,
+    handleRemoveTeamMember,
+    handleInputChange,
+    handleStatusChange,
+    handleClientChange,
+    handlePriorityChange,
+    handleSubmit,
+    
+    // Helpers
+    getClientName,
+    getClientAvatar,
+    getProjectTeamMembers,
+  };
+};

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { 
   Search, 
@@ -18,9 +19,13 @@ import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { mockAgencyMembers, mockClients } from '@/lib/mock-data';
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import BoringAvatar from "boring-avatars";
+import { useQuery, useMutation } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
+import { useUser } from '@clerk/nextjs';
+import { Id } from '../../../../convex/_generated/dataModel';
 
 // Define message interface
 interface Message {
@@ -87,87 +92,265 @@ const getClientAvatarColors = (name: string) => {
 };
 
 export default function MessagesPage() {
-  // Create contacts list from team members and clients
-  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const { user } = useUser();
+  const searchParams = useSearchParams();
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [newMessage, setNewMessage] = useState("");
   const [activeTab, setActiveTab] = useState("all");
 
-  // Initialize contacts and conversations from mock data
-  useEffect(() => {
-    // Create contacts from team members
-    const teamContacts: Contact[] = mockAgencyMembers.map(member => ({
-      id: member.id,
-      name: member.name,
-      email: member.email,
-      avatar: getTeamMemberAvatar(member.name),
-      type: 'team',
-      role: member.role
-    }));
+  // Parse URL parameters for context
+  const taskId = searchParams.get('task');
+  const projectId = searchParams.get('project');
+  const isHelpRequest = searchParams.get('help') === 'true';
+  const isIssueReport = searchParams.get('issue') === 'true';
+  const targetUserId = searchParams.get('user');
 
-    // Create contacts from clients
-    const clientContacts: Contact[] = mockClients.map(client => ({
-      id: client.id,
-      name: client.name,
-      email: client.email,
-      avatar: '', // We'll render Boring Avatars directly in the component
-      type: 'client',
-      company: client.company,
-      avatarColors: getClientAvatarColors(client.name) // Add colors for Boring Avatar
-    }));
+  // Get real conversations from database
+  const conversations = useQuery(api.messages.getConversationsForUser) || [];
+  const sendMessageMutation = useMutation(api.messages.sendMessage);
+  const markAsReadMutation = useMutation(api.messages.markMessagesAsRead);
+  const createConversationMutation = useMutation(api.messages.createDirectConversation);
 
-    // Combine all contacts
-    const allContacts = [...teamContacts, ...clientContacts];
-    
-    // Create sample conversations for demo purposes
-    const sampleConversations: Conversation[] = allContacts.map((contact, index) => ({
-      id: `conv-${contact.type}-${contact.id}`,
-      contactId: contact.id,
-      contactName: contact.name,
-      contactType: contact.type,
-      avatarSrc: contact.avatar,
-      // avatarColors: contact.avatarColors, // Removed this line as it's undefined for team members
-      lastMessage: contact.type === 'team' 
-        ? "Latest project update looks great!" 
-        : "Thanks for the quick response.",
-      timestamp: new Date(Date.now() - index * 3600000).toISOString(),
-      unreadCount: index % 3 === 0 ? 1 : 0,
-      isActive: index === 0,
-      messages: [
-        {
-          id: `msg-${index}-1`,
-          content: contact.type === 'team' 
-            ? `Hi, let's discuss the latest updates for ${contact.role === 'designer' ? 'the design' : 'development'}.` 
-            : `Hello, I wanted to check in about your project with ${contact.company}.`,
-          timestamp: new Date(Date.now() - index * 3600000 - 3600000).toISOString(),
-          isOwn: true,
-          readStatus: 'read'
-        },
-        {
-          id: `msg-${index}-2`,
-          content: contact.type === 'team' 
-            ? "Sure thing! I have some progress to share." 
-            : "Thanks for checking in. We're really happy with the progress.",
-          timestamp: new Date(Date.now() - index * 3600000 - 1800000).toISOString(),
-          isOwn: false
-        },
-        {
-          id: `msg-${index}-3`,
-          content: contact.type === 'team' 
-            ? "Latest project update looks great!" 
-            : "Thanks for the quick response.",
-          timestamp: new Date(Date.now() - index * 3600000).toISOString(),
-          isOwn: index % 2 === 0
+  // Get member's assigned projects for filtering conversations
+  const assignedProjects = useQuery(
+    api.projects.getProjectsByOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
+
+  // Get all team members (agency owner and other agency members)
+  const allTeamMembers = useQuery(api.messages.getAllUsers) || [];
+  const teamMembers = allTeamMembers.filter(u => 
+    u?.clerkId !== user?.id && 
+    (u?.businessRole === 'agency_owner' || u?.businessRole === 'agency_member')
+  );
+
+  // Get clients from assigned projects
+  const clientIds = assignedProjects.map(p => p.clientId).filter(Boolean);
+  const assignedClients = useQuery(
+    api.messages.getUsersByClerkIds,
+    clientIds.length > 0 ? { clerkIds: clientIds } : "skip"
+  ) || [];
+
+  // Get context data based on URL parameters
+  const contextTask = useQuery(
+    api.tasks.getTasksForUser, 
+    taskId && user?.id ? { userId: user.id } : "skip"
+  );
+  const contextProject = useQuery(
+    api.projects.getProjectsByOwner,
+    projectId && user?.id ? { ownerId: user.id } : "skip"
+  );
+
+
+  // Get all unique participant IDs from conversations, filtered by project assignments
+  const participantIds = useMemo(() => {
+    const ids = new Set<string>();
+    conversations.forEach(conv => {
+      conv.participants.forEach((p: string) => {
+        if (p !== user?.id) {
+          // Only include participants who are in assigned projects or are agency team members
+          ids.add(p);
         }
-      ]
-    }));
+      });
+    });
+    return Array.from(ids);
+  }, [conversations, user?.id]);
+  
+  // Get user details for all participants
+  const participantUsers = useQuery(
+    api.messages.getUsersByClerkIds,
+    participantIds.length > 0 ? { clerkIds: participantIds } : "skip"
+  ) || [];
 
-    setConversations(sampleConversations);
-    if (sampleConversations.length > 0) {
-      setActiveConversation(sampleConversations[0]);
+  // Get messages for active conversation (skip for virtual conversations)
+  const activeMessages = useQuery(
+    api.messages.getMessagesForConversation,
+    activeConversation && !activeConversation.id.startsWith('virtual_') 
+      ? { conversationId: activeConversation.id as Id<"conversations"> } 
+      : "skip"
+  ) || [];
+
+  // Create a combined list of all available contacts (team members + assigned clients)
+  const availableContacts = useMemo(() => {
+    const contacts: Contact[] = [];
+    
+    // Add team members
+    teamMembers.forEach(member => {
+      if (member) {
+        contacts.push({
+          id: member.clerkId,
+          name: member.name || member.email || 'Unknown User',
+          email: member.email || '',
+          avatar: getTeamMemberAvatar(member.name || member.email || 'Unknown'),
+          type: 'team',
+          role: member.businessRole || 'team'
+        });
+      }
+    });
+    
+    // Add assigned clients
+    assignedClients.forEach(client => {
+      if (client) {
+        contacts.push({
+          id: client.clerkId,
+          name: client.name || client.email || 'Unknown User',
+          email: client.email || '',
+          avatar: '',
+          type: 'client',
+          role: client.businessRole || 'client',
+          company: client.agencyId || 'Company',
+          avatarColors: getClientAvatarColors(client.name || client.email || 'Unknown')
+        });
+      }
+    });
+    
+    return contacts;
+  }, [teamMembers, assignedClients]);
+
+  // Check if all required data is loaded to prevent flickering
+  const isDataReady = useMemo(() => {
+    // If no conversations, we're ready to show empty state
+    if (conversations.length === 0) return true;
+    
+    // If we have conversations but no participant IDs needed, we're ready
+    if (participantIds.length === 0) return true;
+    
+    // If we have participant IDs but participantUsers is still loading, wait
+    if (participantIds.length > 0 && (!participantUsers || participantUsers.length === 0)) {
+      return false;
     }
-  }, []);
+    
+    return true;
+  }, [conversations, participantIds, participantUsers]);
+
+  // Convert database conversations and add virtual conversations for available contacts
+  const formattedConversations: Conversation[] = useMemo(() => {
+    if (!isDataReady) return [];
+    
+    const conversationMap = new Map<string, Conversation>();
+    
+    // First, add existing conversations
+    conversations.forEach((conv) => {
+      const otherParticipantId = conv.participants.find((p: string) => p !== user?.id);
+      if (!otherParticipantId) return;
+      
+      const participantUser = participantUsers.find(u => u?.clerkId === otherParticipantId);
+      const contactType = participantUser?.businessRole === 'client' ? 'client' : 'team';
+      const contactName = participantUser?.name || participantUser?.email || 'Unknown User';
+      
+      conversationMap.set(otherParticipantId, {
+        id: conv._id,
+        contactId: otherParticipantId,
+        contactName,
+        contactType,
+        avatarSrc: contactType !== 'client' ? getTeamMemberAvatar(contactName) : '',
+        avatarColors: contactType === 'client' ? getClientAvatarColors(contactName) : undefined,
+        lastMessage: conv.lastMessage || 'No messages yet',
+        timestamp: new Date(conv.lastMessageAt || conv.createdAt).toISOString(),
+        unreadCount: conv.unreadCount || 0,
+        isActive: false,
+        messages: []
+      });
+    });
+    
+    // Then, add virtual conversations for available contacts not already in conversations
+    availableContacts.forEach((contact) => {
+      if (!conversationMap.has(contact.id)) {
+        conversationMap.set(contact.id, {
+          id: `virtual_${contact.id}`,
+          contactId: contact.id,
+          contactName: contact.name,
+          contactType: contact.type,
+          avatarSrc: contact.type === 'team' ? contact.avatar : '',
+          avatarColors: contact.avatarColors,
+          lastMessage: 'Click to start conversation',
+          timestamp: new Date().toISOString(),
+          unreadCount: 0,
+          isActive: false,
+          messages: []
+        });
+      }
+    });
+    
+    return Array.from(conversationMap.values());
+  }, [isDataReady, conversations, availableContacts, participantUsers, user?.id]);
+
+  // Initialize with first conversation if available, or select based on URL context
+  useEffect(() => {
+    if (!isDataReady || formattedConversations.length === 0) return;
+
+    // If URL has a specific user target, find that conversation
+    if (targetUserId) {
+      const targetConversation = formattedConversations.find(
+        conv => conv.contactId === targetUserId
+      );
+      if (targetConversation) {
+        setActiveConversation(targetConversation);
+        return;
+      }
+    }
+
+    // If URL has project context, try to find agency owner conversation
+    if (projectId) {
+      const ownerConversation = formattedConversations.find(
+        conv => conv.contactType === 'team' // Assuming agency owner would be in team conversations
+      );
+      if (ownerConversation) {
+        setActiveConversation(ownerConversation);
+        return;
+      }
+    }
+
+    // Default: select first conversation
+    if (!activeConversation) {
+      setActiveConversation(formattedConversations[0]);
+    }
+  }, [isDataReady, formattedConversations.length, targetUserId, projectId, activeConversation]);
+
+  // Convert database messages to UI format
+  const formattedMessages: Message[] = activeMessages.map((msg) => ({
+    id: msg._id,
+    content: msg.content,
+    timestamp: new Date(msg.timestamp).toISOString(),
+    isOwn: msg.senderId === user?.id,
+    readStatus: (msg.readStatus as 'read' | 'delivered' | 'sent') || (msg.senderId === user?.id ? 'sent' : 'read')
+  }));
+
+  // Update active conversation with formatted messages
+  useEffect(() => {
+    if (activeConversation && formattedMessages.length > 0) {
+      setActiveConversation(prev => prev ? { ...prev, messages: formattedMessages } : null);
+    }
+  }, [formattedMessages.length, activeConversation?.id]);
+
+  // Pre-fill message based on URL context
+  useEffect(() => {
+    if (!activeConversation) return;
+
+    let contextMessage = "";
+    
+    if (taskId && isHelpRequest) {
+      const task = contextTask?.find(t => t._id === taskId);
+      contextMessage = task 
+        ? `Hi! I need help with the task: "${task.title}". Could you please assist me?`
+        : `Hi! I need help with a task. Could you please assist me?`;
+    } else if (taskId && isIssueReport) {
+      const task = contextTask?.find(t => t._id === taskId);
+      contextMessage = task
+        ? `Hi! I want to report an issue with the task: "${task.title}". `
+        : `Hi! I want to report an issue with a task. `;
+    } else if (projectId) {
+      const project = contextProject?.find(p => p._id === projectId);
+      contextMessage = project
+        ? `Hi! I wanted to discuss the project: "${project.title}". `
+        : `Hi! I wanted to discuss a project. `;
+    }
+
+    if (contextMessage && newMessage === "") {
+      setNewMessage(contextMessage);
+    }
+  }, [activeConversation, taskId, projectId, isHelpRequest, isIssueReport, contextTask, contextProject]);
 
   // Format timestamp
   const formatTimestamp = (timestamp: string) => {
@@ -191,7 +374,7 @@ export default function MessagesPage() {
   };
 
   // Filter conversations by search term
-  const filteredConversations = conversations.filter(conversation => {
+  const filteredConversations = formattedConversations.filter(conversation => {
     if (searchTerm.trim() === "") return true;
     return conversation.contactName.toLowerCase().includes(searchTerm.toLowerCase());
   });
@@ -205,48 +388,51 @@ export default function MessagesPage() {
   });
 
   // Select a conversation
-  const selectConversation = (conversation: Conversation) => {
-    setActiveConversation(conversation);
+  const selectConversation = async (conversation: Conversation) => {
+    // Handle virtual conversations by creating real conversation first
+    if (conversation.id.startsWith('virtual_') && createConversationMutation) {
+      try {
+        const participantId = conversation.id.replace('virtual_', '');
+        const realConversationId = await createConversationMutation({ participantId });
+        
+        // Update the conversation with real ID
+        const updatedConversation = {
+          ...conversation,
+          id: realConversationId,
+          lastMessage: 'No messages yet'
+        };
+        setActiveConversation(updatedConversation);
+        return;
+      } catch (error) {
+        console.error("Failed to create conversation:", error);
+        return;
+      }
+    }
     
-    // Mark messages as read
-    setConversations(prev => 
-      prev.map(conv => 
-        conv.id === conversation.id 
-          ? { ...conv, unreadCount: 0 } 
-          : conv
-      )
-    );
+    setActiveConversation(conversation);
+    // Mark messages as read in database (skip for virtual conversations)
+    if (markAsReadMutation && !conversation.id.startsWith('virtual_')) {
+      try {
+        await markAsReadMutation({ conversationId: conversation.id as Id<"conversations"> });
+      } catch (error) {
+        console.error("Failed to mark messages as read:", error);
+      }
+    }
   };
 
   // Send a message
-  const sendMessage = () => {
-    if (!activeConversation || newMessage.trim() === "") return;
+  const handleSendMessage = async () => {
+    if (!activeConversation || newMessage.trim() === "" || !sendMessageMutation) return;
 
-    const newMsg: Message = {
-      id: `msg-${Date.now()}`,
-      content: newMessage,
-      timestamp: new Date().toISOString(),
-      isOwn: true,
-      readStatus: 'sent',
-    };
-
-    // Update active conversation
-    const updatedConversation = {
-      ...activeConversation,
-      lastMessage: newMessage,
-      timestamp: new Date().toISOString(),
-      messages: [...activeConversation.messages, newMsg]
-    };
-
-    // Update conversations list
-    setConversations(prev => 
-      prev.map(conv => 
-        conv.id === activeConversation.id ? updatedConversation : conv
-      )
-    );
-
-    setActiveConversation(updatedConversation);
-    setNewMessage("");
+    try {
+      await sendMessageMutation({
+        conversationId: activeConversation.id as Id<"conversations">,
+        content: newMessage.trim(),
+      });
+      setNewMessage("");
+    } catch (error) {
+      console.error("Failed to send message:", error);
+    }
   };
 
   // Get read status icon
@@ -269,9 +455,6 @@ export default function MessagesPage() {
           <div className="p-4 flex flex-col gap-3">
             <div className="flex justify-between items-center">
               <h2 className="text-xl font-bold">Messages</h2>
-              <Button size="icon" variant="ghost">
-                <PlusCircle className="h-5 w-5" />
-              </Button>
             </div>
             
             <div className="relative">
@@ -295,9 +478,34 @@ export default function MessagesPage() {
           </div>
 
           <div className="flex-1 overflow-y-auto">
-            {displayedConversations.length === 0 ? (
+            {!isDataReady ? (
               <div className="p-4 text-center text-gray-500">
-                No conversations found
+                <div className="animate-pulse space-y-3">
+                  {[...Array(3)].map((_, i) => (
+                    <div key={i} className="flex items-center gap-3 p-3">
+                      <div className="h-10 w-10 bg-gray-200 rounded-full"></div>
+                      <div className="flex-1 space-y-2">
+                        <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                        <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : displayedConversations.length === 0 ? (
+              <div className="p-4 text-center text-gray-500">
+                {formattedConversations.length === 0 
+                  ? (
+                      <div>
+                        <div className="text-sm font-medium mb-2">No conversations available</div>
+                        <div className="text-xs">
+                          You can only message stakeholders from your assigned projects.
+                          <br />Contact your agency owner to get project assignments.
+                        </div>
+                      </div>
+                    )
+                  : "No conversations found"
+                }
               </div>
             ) : (
               <div className="space-y-0.5">
@@ -356,12 +564,11 @@ export default function MessagesPage() {
                           </Badge>
                         )}
                       </div>
-                      <div className="text-xs text-gray-400">
-                        {conversation.contactType === 'team' 
-                          ? `Team • ${mockAgencyMembers.find(m => m.id === conversation.contactId)?.role || 'Member'}`
-                          : `Client • ${mockClients.find(c => c.id === conversation.contactId)?.company || 'Company'}`
-                        }
-                      </div>
+                      {conversation.contactType === 'team' && (
+                        <div className="text-xs text-gray-400">
+                          Team • {participantUsers.find(u => u?.clerkId === conversation.contactId)?.businessRole || 'Member'}
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -374,7 +581,24 @@ export default function MessagesPage() {
         {activeConversation ? (
           <div className="flex-1 flex flex-col bg-white">
             {/* Chat header */}
-            <div className="border-b p-4 flex justify-between items-center">
+            <div className="border-b p-4 flex flex-col gap-2">
+              {/* Context indicator */}
+              {(taskId || projectId) && (
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-2">
+                  <div className="text-xs text-blue-600 font-medium">
+                    {taskId && isHelpRequest && "🆘 Help Request"}
+                    {taskId && isIssueReport && "⚠️ Issue Report"}
+                    {projectId && "💼 Project Discussion"}
+                    {targetUserId && "👤 Direct Message"}
+                  </div>
+                  <div className="text-xs text-blue-500 mt-1">
+                    {taskId && contextTask?.find(t => t._id === taskId)?.title}
+                    {projectId && contextProject?.find(p => p._id === projectId)?.title}
+                  </div>
+                </div>
+              )}
+              
+              <div className="flex justify-between items-center">
               <div className="flex items-center gap-3">
                 {activeConversation.contactType === 'team' ? (
                   <Avatar className="ring-2 ring-blue-200">
@@ -402,24 +626,13 @@ export default function MessagesPage() {
                       <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200 font-normal">Client</Badge>
                     )}
                   </div>
-                  <div className="text-xs text-gray-500">
-                    {activeConversation.contactType === 'team' 
-                      ? `${mockAgencyMembers.find(m => m.id === activeConversation.contactId)?.role || 'Team Member'}`
-                      : `${mockClients.find(c => c.id === activeConversation.contactId)?.company || 'Company'}`
-                    }
-                  </div>
+                  {activeConversation.contactType === 'team' && (
+                    <div className="text-xs text-gray-500">
+                      {participantUsers.find(u => u?.clerkId === activeConversation.contactId)?.businessRole || 'Team Member'}
+                    </div>
+                  )}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="icon">
-                  <Phone className="h-5 w-5" />
-                </Button>
-                <Button variant="ghost" size="icon">
-                  <Video className="h-5 w-5" />
-                </Button>
-                <Button variant="ghost" size="icon">
-                  <Info className="h-5 w-5" />
-                </Button>
               </div>
             </div>
 
@@ -477,9 +690,18 @@ export default function MessagesPage() {
             {/* Message input */}
             <div className="border-t p-4">
               <div className="flex items-center gap-2">
-                <Button variant="ghost" size="icon">
-                  <Paperclip className="h-5 w-5" />
-                </Button>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="ghost" size="icon" disabled>
+                        <Paperclip className="h-5 w-5" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Coming soon</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
                 <Input
                   placeholder="Type a message..."
                   className="flex-1"
@@ -488,13 +710,13 @@ export default function MessagesPage() {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
-                      sendMessage();
+                      handleSendMessage();
                     }
                   }}
                 />
                 <Button 
                   size="icon" 
-                  onClick={sendMessage}
+                  onClick={handleSendMessage}
                   disabled={newMessage.trim() === ""}
                 >
                   <Send className="h-5 w-5" />

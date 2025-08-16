@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
+import { useQuery, useMutation } from "convex/react";
+import { useUser } from "@clerk/nextjs";
+import { api } from "../../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { 
   Plus,
@@ -8,14 +11,11 @@ import {
   MoreHorizontal,
   User,
   AlertCircle,
-  ListChecks,
   Filter as FilterIcon,
   X,
   Clock,
   MessageSquare,
-  Paperclip,
   History,
-  Download,
   Calendar,
   Info,
 } from "lucide-react";
@@ -45,7 +45,6 @@ import { Calendar as CalendarLucideIcon, ChevronsUpDown, Check as CheckIcon } fr
 import { Calendar as ShadCalendar } from "@/components/ui/calendar";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
 import { format } from "date-fns";
-import { Checkbox } from "@/components/ui/checkbox";
 
 // Define types
 interface Subtask {
@@ -55,34 +54,36 @@ interface Subtask {
 }
 
 interface Task {
-  id: string;
+  _id: string;
   title: string;
-  description: string;
+  description?: string;
   projectId: string;
-  status: "todo" | "in-progress" | "review" | "completed";
+  status: "todo" | "in_progress" | "completed" | "blocked" | "review";
   priority: "low" | "medium" | "high";
-  dueDate: string;
-  assignedToId: string; // In freelancer context, this might always be the freelancer's ID
-  createdBy: string;
-  createdAt: string;
-  updatedAt: string;
-  completedAt?: string;
+  dueDate?: number; // timestamp
+  assignedTo?: string;
+  assignedBy?: string;
+  createdAt: number; // timestamp
+  updatedAt: number; // timestamp
+  completedAt?: number; // timestamp
   estimatedHours?: number;
   actualHours?: number;
-  progress: number;
-  activities?: { timestamp: string; text: string; userId: string }[];
-  comments?: { id: string; text: string; userId: string; timestamp: string }[];
-  attachments?: { id: string; name: string; url: string; type: string }[];
+  order: number;
+  // These will be populated from separate queries later
   subtasks?: Subtask[];
+  comments?: { id: string; text: string; userId: string; timestamp: number }[];
+  attachments?: { id: string; name: string; url: string; type: string }[];
+  activities?: { timestamp: number; text: string; userId: string }[];
 }
 
 interface Project {
-  id: string;
-  name: string;
-  client: string;
+  _id: string;
+  title: string;
+  clientName?: string;
+  clientId: string;
 }
 
-interface TeamMember {
+interface User {
   id: string;
   name: string;
   email: string;
@@ -90,174 +91,22 @@ interface TeamMember {
   avatar: string;
 }
 
-// Mock data (Adjustments for freelancer context)
-const projects: Project[] = [
-  { id: "1", name: "Website Redesign", client: "Acme Corp" },
-  { id: "2", name: "Mobile App Development", client: "TechStart" },
-  { id: "3", name: "Brand Identity Package", client: "GreenLife" },
-  { id: "4", name: "Marketing Campaign", client: "InnovateTech" },
-  { id: "5", name: "E-commerce Platform", client: "FashionForward" }
-];
-
-// For freelancer, teamMembers might just include the freelancer themselves
-const teamMembers: TeamMember[] = [
-  { id: "freelancer-1", name: "Sercan Yayla", email: "sercan.yayla@example.com", role: "freelancer", avatar: "/avatars/sercan-yayla.jpg" }
-];
-
-const freelancerId = "freelancer-1"; // Assume this is the logged-in freelancer's ID
-
-// Mock tasks data (Adjust assignedToId and createdBy for freelancer context)
-const tasks: Task[] = [
-  {
-    id: "task-1",
-    title: "Design Homepage Mockup",
-    description: "Create a high-fidelity mockup for the new homepage design.\nFocus on user engagement and clear call-to-actions.",
-    projectId: "1", // Updated projectId to match mock projects
-    status: "in-progress",
-    priority: "high",
-    dueDate: "2024-08-15",
-    assignedToId: freelancerId,
-    createdBy: freelancerId, // Or a client ID if applicable
-    createdAt: "2024-07-20T10:00:00Z",
-    updatedAt: "2024-07-28T14:30:00Z",
-    progress: 60,
-    estimatedHours: 8,
-    actualHours: 10,
-    activities: [ { timestamp: "2024-07-28T14:30:00Z", text: "updated progress to 60%", userId: freelancerId }, { timestamp: "2024-07-20T10:00:00Z", text: "created the task", userId: freelancerId } ],
-    comments: [ { id: "c1", text: "Ensure the primary CTA stands out.", userId: "client-1", timestamp: "2024-07-25T09:30:00Z" }, { id: "c2", text: "Agreed. I'll use a contrasting color and larger size.", userId: freelancerId, timestamp: "2024-07-25T10:15:00Z" } ],
-    attachments: [ { id: "a1", name: "brand-guidelines.pdf", url: "#", type: "PDF Document" }, { id: "a2", name: "inspiration-moodboard.png", url: "#", type: "Image File" } ],
-    subtasks: [
-      { id: "sub-1", text: "Define color palette", isCompleted: true },
-      { id: "sub-2", text: "Wireframe hero section", isCompleted: true },
-      { id: "sub-3", text: "Design features section", isCompleted: false },
-      { id: "sub-4", text: "Prototype interactions", isCompleted: false },
-    ],
-  },
-  {
-    id: "task-2",
-    title: "Develop API Endpoint for User Auth",
-    description: "Build the backend endpoint for user login and registration.",
-    projectId: "2", // Updated projectId
-    status: "todo",
-    priority: "high",
-    dueDate: "2024-08-20",
-    assignedToId: freelancerId,
-    createdBy: freelancerId,
-    createdAt: "2024-07-22T11:00:00Z",
-    updatedAt: "2024-07-22T11:00:00Z",
-    progress: 0,
-    estimatedHours: 12,
-  },
-   {
-    id: "task-3",
-    title: "Design App Icons",
-    description: "Create icon set for the mobile application",
-    projectId: "2",
-    status: "review",
-    priority: "medium",
-    dueDate: "2023-09-10",
-    assignedToId: freelancerId,
-    createdBy: freelancerId,
-    createdAt: "2023-08-25",
-    updatedAt: "2023-09-05",
-    estimatedHours: 16,
-    actualHours: 14,
-    progress: 85
-  },
-  {
-    id: "task-4",
-    title: "Implement Authentication Flow",
-    description: "Develop user authentication and authorization flows",
-    projectId: "2",
-    status: "in-progress",
-    priority: "high",
-    dueDate: "2023-09-15",
-    assignedToId: freelancerId,
-    createdBy: freelancerId,
-    createdAt: "2023-08-30",
-    updatedAt: "2023-09-05",
-    estimatedHours: 24,
-    actualHours: 18,
-    progress: 75
-  },
-  {
-    id: "task-5",
-    title: "Logo Design Variations",
-    description: "Create 3-5 logo variations based on approved concept",
-    projectId: "3",
-    status: "todo",
-    priority: "high",
-    dueDate: "2023-09-20",
-    assignedToId: freelancerId,
-    createdBy: freelancerId,
-    createdAt: "2023-09-01",
-    updatedAt: "2023-09-01",
-    estimatedHours: 10,
-    actualHours: 0,
-    progress: 0
-  },
-  {
-    id: "task-6",
-    title: "Social Media Content Calendar",
-    description: "Develop content calendar for Q4 campaign",
-    projectId: "4",
-    status: "todo",
-    priority: "medium",
-    dueDate: "2023-09-25",
-    assignedToId: freelancerId,
-    createdBy: freelancerId,
-    createdAt: "2023-09-05",
-    updatedAt: "2023-09-05",
-    estimatedHours: 12,
-    actualHours: 0,
-    progress: 0
-  },
-  {
-    id: "task-7",
-    title: "Product Catalog Integration",
-    description: "Integrate product catalog with e-commerce platform",
-    projectId: "5",
-    status: "in-progress",
-    priority: "high",
-    dueDate: "2023-09-30",
-    assignedToId: freelancerId,
-    createdBy: freelancerId,
-    createdAt: "2023-09-10",
-    updatedAt: "2023-09-15",
-    estimatedHours: 30,
-    actualHours: 12,
-    progress: 40
-  },
-    {
-    id: "task-8",
-    title: "Finalize Report Layout",
-    description: "Apply final design touches to the annual report",
-    projectId: "6", // Assuming project 6 exists or adjust
-    status: "completed",
-    priority: "medium",
-    dueDate: "2024-01-15",
-    assignedToId: freelancerId,
-    createdBy: freelancerId,
-    createdAt: "2024-01-05T09:00:00Z",
-    updatedAt: "2024-01-14T16:00:00Z",
-    completedAt: "2024-01-14T16:00:00Z",
-    progress: 100,
-    estimatedHours: 6,
-    actualHours: 7
-  }
-];
+// Mock data removed - now using real Convex data
+// Mock tasks removed - now using real Convex data
 
 // Helper functions
 function getStatusBadge(status: Task['status']) {
   switch (status) {
     case 'todo':
       return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-200">To Do</Badge>;
-    case 'in-progress':
+    case 'in_progress':
       return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">In Progress</Badge>;
-    case 'review':
-      return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-200">In Review</Badge>;
     case 'completed':
       return <Badge className="bg-green-100 text-green-800 hover:bg-green-200">Completed</Badge>;
+    case 'blocked':
+      return <Badge className="bg-red-100 text-red-800 hover:bg-red-200">Blocked</Badge>;
+    case 'review':
+      return <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-200">In Review</Badge>;
     default:
       return <Badge>Unknown</Badge>;
 }
@@ -277,9 +126,9 @@ function getPriorityBadge(priority: Task['priority']) {
 }
 
 // Add a helper for relative time formatting (example)
-function formatRelativeTime(dateString: string | undefined) {
-  if (!dateString) return "";
-  const date = new Date(dateString);
+function formatRelativeTime(timestamp: number | undefined) {
+  if (!timestamp) return "";
+  const date = new Date(timestamp);
   const now = new Date();
   const diffSeconds = Math.round((now.getTime() - date.getTime()) / 1000);
   const diffMinutes = Math.round(diffSeconds / 60);
@@ -296,15 +145,41 @@ function formatRelativeTime(dateString: string | undefined) {
 
 // Renamed function to FreelancerTasksPage
 export default function FreelancerTasksPage() {
-  // Consolidated filter state
+  const { user } = useUser();
+  
+  // Convex mutations for CRUD operations
+  const createTaskMutation = useMutation(api.tasks.createTask);
+  const updateTaskMutation = useMutation(api.tasks.updateTask);
+  const updateTaskStatusMutation = useMutation(api.tasks.updateTaskStatus);
+  const deleteTaskMutation = useMutation(api.tasks.deleteTask);
+  
+  // Query real tasks from database (freelancer's tasks only)
+  const tasks = useQuery(
+    api.tasks.getTasksForUser,
+    user?.id ? { userId: user.id } : "skip"
+  ) || [];
+  
+  // Query real projects from database (freelancer's projects only)
+  const projects = useQuery(
+    api.projects.getProjectsByOwner,
+    user?.id ? { ownerId: user.id } : "skip"
+  ) || [];
+
+  // Debug: Verify data is properly filtered to freelancer only
+  console.log('Freelancer Data:', {
+    userId: user?.id,
+    projectCount: projects.length,
+    taskCount: tasks.length,
+    projects: projects.map(p => ({ id: p._id, title: p.title, owner: p.ownerId })),
+    tasks: tasks.map(t => ({ id: t._id, title: t.title, projectId: t.projectId }))
+  });
+
+  // Consolidated filter state (simplified for freelancer)
   const [filters, setFilters] = useState({
     project: 'all',
     statuses: new Set<string>(),
-    // Assignee filter might be less relevant or fixed for freelancer
-    assignee: freelancerId, // Default/fixed to the freelancer 
     priority: 'all',
   });
-  // Removed 'my-tasks' tab as all tasks are the freelancer's
   const [activeTab, setActiveTab] = useState<'all' | 'overdue'>('all');
 
   // --- NEW State for Task Detail Slider ---
@@ -313,8 +188,6 @@ export default function FreelancerTasksPage() {
   const [newComment, setNewComment] = useState("");
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState("");
-  const [newSubtaskText, setNewSubtaskText] = useState("");
-  const [tasksData, setTasksData] = useState<Task[]>(tasks);
 
   // State for Add Task Slider
   const [isAddTaskPanelOpen, setIsAddTaskPanelOpen] = useState(false);
@@ -327,31 +200,36 @@ export default function FreelancerTasksPage() {
   const [newTaskEstHours, setNewTaskEstHours] = useState<number | undefined>(undefined);
   const [showAddTaskOptionalFields, setShowAddTaskOptionalFields] = useState(false);
 
-  // Helper to check if any filters are active (excluding 'all' and fixed assignee)
+  // Helper to check if any filters are active (excluding 'all')
   const areFiltersActive = useMemo(() => {
     return filters.project !== 'all' ||
            filters.statuses.size > 0 ||
-           // filters.assignee !== freelancerId || // Assignee filter might be removed
            filters.priority !== 'all';
   }, [filters]);
 
-  // Get team member (freelancer) by ID
-  const getTeamMember = (id: string | undefined): TeamMember => {
-     // Simplified for freelancer: always return the freelancer's info
-     const member = teamMembers.find(m => m.id === id);
-     return member || { id: '', name: 'Unknown', email: '', role: '', avatar: '' };
+  // Get user info by ID - simplified for freelancer context
+  const getUserInfo = (id: string | undefined): User => {
+     // For freelancer, just return basic info (usually the freelancer themselves)
+     return { 
+       id: id || '', 
+       name: user?.fullName || user?.firstName || 'You', 
+       email: user?.emailAddresses?.[0]?.emailAddress || '', 
+       role: 'Freelancer', 
+       avatar: user?.imageUrl || '' 
+     };
   };
 
   // Get project by ID
   const getProject = (id: string) => {
-    return projects.find(project => project.id === id) || { name: 'Unknown Project', client: 'Unknown' };
+    return projects.find(project => project._id === id) || { title: 'Unknown Project', clientName: 'Unknown' };
   };
 
   // Format date
-  const formatDate = (dateStr: string | Date | undefined): string => {
-    if (!dateStr) return 'N/A';
+  const formatDate = (timestamp: number | string | Date | undefined): string => {
+    if (!timestamp) return 'N/A';
     try {
-      const date = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
+      const date = typeof timestamp === 'number' ? new Date(timestamp) : 
+                   typeof timestamp === 'string' ? new Date(timestamp) : timestamp;
       return format(date, 'MMM d, yyyy');
     } catch {
       return 'Invalid Date';
@@ -359,11 +237,11 @@ export default function FreelancerTasksPage() {
   };
 
   // Calculate days remaining or overdue
-  const getDaysRemaining = (dateStr: string | undefined): string => {
-    if (!dateStr) return 'N/A';
+  const getDaysRemaining = (timestamp: number | undefined): string => {
+    if (!timestamp) return 'N/A';
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const dueDate = new Date(dateStr);
+    const dueDate = new Date(timestamp);
     dueDate.setHours(0, 0, 0, 0);
     
     const diffTime = dueDate.getTime() - today.getTime();
@@ -382,7 +260,7 @@ export default function FreelancerTasksPage() {
 
   // Determine if a task is overdue
   const isOverdue = (task: Task): boolean => {
-    if (task.status === 'completed') return false;
+    if (task.status === 'completed' || !task.dueDate) return false;
     
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -400,11 +278,11 @@ export default function FreelancerTasksPage() {
   const openStats = useMemo(() => tasks.filter(t => t.status !== 'completed').length, [tasks]);
   const overdueStats = useMemo(() => tasks.filter(t => isOverdue(t)).length, [tasks, isOverdue]);
   const dueThisWeekStats = useMemo(() => tasks.filter(t => {
-    if (t.status === 'completed') return false;
+    if (t.status === 'completed' || !t.dueDate) return false;
     const dueDate = new Date(t.dueDate); dueDate.setHours(0, 0, 0, 0);
     return dueDate >= today && dueDate < oneWeekFromNow;
   }).length, [tasks, today, oneWeekFromNow]);
-  const inReviewStats = useMemo(() => tasks.filter(t => t.status === 'review').length, [tasks]);
+  const blockedStats = useMemo(() => tasks.filter(t => t.status === 'blocked').length, [tasks]);
 
   // Update Filtering Logic for Freelancer
   const filteredTasks = useMemo(() => {
@@ -415,7 +293,6 @@ export default function FreelancerTasksPage() {
       // Apply standard filters
       const matchesProject = filters.project === 'all' || task.projectId === filters.project;
       const matchesStatus = filters.statuses.size === 0 || filters.statuses.has(task.status);
-      // Assignee filter is implicitly freelancerId if not removed entirely
       const matchesPriority = filters.priority === 'all' || task.priority === filters.priority;
 
       return matchesProject && matchesStatus && matchesPriority;
@@ -454,7 +331,6 @@ export default function FreelancerTasksPage() {
     setFilters({
       project: 'all',
       statuses: new Set<string>(),
-      assignee: freelancerId, // Reset to freelancer
       priority: 'all',
     });
   };
@@ -470,9 +346,10 @@ export default function FreelancerTasksPage() {
         setActiveTab('all'); // Stay on 'all' but filter by status
         setFilters({
           project: 'all',
-          statuses: new Set<string>(['review']),
-          assignee: freelancerId,
+          statuses: new Set<string>(['blocked']),
           priority: 'all',
+          category: 'all',
+          billable: 'all',
         });
         break;
       case 'dueThisWeek':
@@ -483,9 +360,10 @@ export default function FreelancerTasksPage() {
          setActiveTab('all');
          setFilters({
            project: 'all',
-           statuses: new Set<string>(['todo', 'in-progress', 'review']), // Explicitly set open statuses
-           assignee: freelancerId,
+           statuses: new Set<string>(['todo', 'in_progress']), // Explicitly set open statuses
            priority: 'all',
+           category: 'all',
+           billable: 'all',
          });
          break;
     }
@@ -497,26 +375,31 @@ export default function FreelancerTasksPage() {
     setTaskDetailPanelOpen(true);
     setIsEditingTitle(false);
     setEditedTitle(task.title);
-    setNewSubtaskText("");
   };
 
   // Add comment handler (placeholder)
   const handleAddComment = () => {
     if (!selectedTask || !newComment.trim()) return;
-    console.log(`Adding comment to task ${selectedTask.id}:`, newComment);
+    console.log(`Adding comment to task ${selectedTask._id}:`, newComment);
     // In real app: API call to add comment, update local state/refetch
     setNewComment("");
   };
 
-  const handleTitleEditToggle = () => {
+  const handleTitleEditToggle = async () => {
     if (!selectedTask) return;
     if (isEditingTitle) {
       if (editedTitle.trim() && editedTitle !== selectedTask.title) {
-        const updatedTasks = tasksData.map(t =>
-          t.id === selectedTask.id ? { ...t, title: editedTitle.trim() } : t
-        );
-        setTasksData(updatedTasks);
-        setSelectedTask(prev => prev ? { ...prev, title: editedTitle.trim() } : null);
+        try {
+          await updateTaskMutation({
+            taskId: selectedTask._id as any,
+            title: editedTitle.trim(),
+          });
+          setSelectedTask(prev => prev ? { ...prev, title: editedTitle.trim() } : null);
+        } catch (error) {
+          console.error('Failed to update task title:', error);
+          alert('Failed to update task title. Please try again.');
+          setEditedTitle(selectedTask.title); // Reset to original title
+        }
       } else {
         setEditedTitle(selectedTask.title);
       }
@@ -539,47 +422,11 @@ export default function FreelancerTasksPage() {
     }
   };
 
-  const handleToggleSubtask = (subtaskId: string) => {
-    if (!selectedTask) return;
-    const updatedSubtasks = selectedTask.subtasks?.map(st =>
-      st.id === subtaskId ? { ...st, isCompleted: !st.isCompleted } : st
-    ) || [];
-
-    const updatedTasks = tasksData.map(t =>
-      t.id === selectedTask.id ? { ...t, subtasks: updatedSubtasks } : t
-    );
-    setTasksData(updatedTasks);
-    setSelectedTask(prev => prev ? { ...prev, subtasks: updatedSubtasks } : null);
-  };
-
-  const handleAddSubtask = () => {
-    if (!selectedTask || !newSubtaskText.trim()) return;
-    const newSubtask: Subtask = {
-      id: `sub-${Date.now()}`,
-      text: newSubtaskText.trim(),
-      isCompleted: false,
-    };
-    const updatedSubtasks = [...(selectedTask.subtasks || []), newSubtask];
-
-    const updatedTasks = tasksData.map(t =>
-      t.id === selectedTask.id ? { ...t, subtasks: updatedSubtasks } : t
-    );
-    setTasksData(updatedTasks);
-    setSelectedTask(prev => prev ? { ...prev, subtasks: updatedSubtasks } : null);
-    setNewSubtaskText("");
-  };
-
-  const handleSubtaskInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') {
-      handleAddSubtask();
-    }
-  };
 
   // Add Task Handlers
   const resetAddTaskForm = () => {
     setNewTaskTitle("");
     setNewTaskProjectId(undefined);
-    // Assignee is fixed
     setNewTaskDueDate(undefined);
     setNewTaskPriority('medium');
     setNewTaskStatus('todo');
@@ -597,42 +444,64 @@ export default function FreelancerTasksPage() {
     setIsAddTaskPanelOpen(false);
   };
 
-  const handleCreateTask = useCallback(() => {
+  const handleCreateTask = useCallback(async () => {
     if (!newTaskTitle.trim() || !newTaskProjectId) {
       alert("Please provide a Title and select a Project.");
       return;
     }
 
-    const newTask: Task = {
-      id: `task-${Date.now()}`,
-      title: newTaskTitle.trim(),
-      projectId: newTaskProjectId,
-      status: newTaskStatus,
-      priority: newTaskPriority,
-      dueDate: newTaskDueDate ? format(newTaskDueDate, 'yyyy-MM-dd') : '',
-      assignedToId: freelancerId, // Fixed assignee
-      createdBy: freelancerId, // Assume freelancer creates tasks
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      description: newTaskDescription.trim(),
-      estimatedHours: newTaskEstHours,
-      progress: 0,
-      activities: [{
-          timestamp: new Date().toISOString(),
-          text: 'created the task',
-          userId: freelancerId
-      }],
-      comments: [],
-      attachments: [],
-      subtasks: [],
-    };
+    if (!user?.id) {
+      alert("User not authenticated");
+      return;
+    }
 
-    setTasksData(prevTasks => [newTask, ...prevTasks]);
-    handleCloseAddTaskPanel();
+    try {
+      await createTaskMutation({
+        title: newTaskTitle.trim(),
+        projectId: newTaskProjectId as any, // Convert string to Id type
+        description: newTaskDescription.trim() || undefined,
+        assignedTo: user.id,
+        priority: newTaskPriority,
+        dueDate: newTaskDueDate ? newTaskDueDate.getTime() : undefined,
+        createdBy: user.id,
+      });
+      
+      handleCloseAddTaskPanel();
+    } catch (error) {
+      console.error('Failed to create task:', error);
+      alert('Failed to create task. Please try again.');
+    }
   }, [
     newTaskTitle, newTaskProjectId, newTaskStatus, newTaskPriority, newTaskDueDate,
-    newTaskDescription, newTaskEstHours
+    newTaskDescription, newTaskEstHours, user?.id, createTaskMutation
   ]);
+  
+  // Handle task status updates
+  const handleUpdateTaskStatus = useCallback(async (taskId: string, newStatus: Task['status']) => {
+    try {
+      await updateTaskStatusMutation({
+        taskId: taskId as any, // Convert string to Id type
+        status: newStatus,
+      });
+    } catch (error) {
+      console.error('Failed to update task status:', error);
+      alert('Failed to update task status. Please try again.');
+    }
+  }, [updateTaskStatusMutation]);
+  
+  // Handle task deletion
+  const handleDeleteTask = useCallback(async (taskId: string) => {
+    if (!confirm('Are you sure you want to delete this task?')) {
+      return;
+    }
+    
+    try {
+      await deleteTaskMutation({ taskId: taskId as any });
+    } catch (error) {
+      console.error('Failed to delete task:', error);
+      alert('Failed to delete task. Please try again.');
+    }
+  }, [deleteTaskMutation]);
   
   return (
     <div className="p-6 space-y-6">
@@ -652,7 +521,6 @@ export default function FreelancerTasksPage() {
         >
           <div className="text-sm text-muted-foreground">Open Tasks</div>
           <div className="text-2xl font-bold">{openStats}</div>
-          {/* Removed "Mine:" subtext */}
         </button>
         <button 
           className="bg-white rounded-lg border p-4 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" 
@@ -660,7 +528,6 @@ export default function FreelancerTasksPage() {
           >
           <div className="text-sm text-muted-foreground">Overdue</div>
           <div className="text-2xl font-bold">{overdueStats}</div>
-          {/* Removed "Mine:" subtext */}
         </button>
         <button 
           className="bg-white rounded-lg border p-4 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" 
@@ -668,15 +535,13 @@ export default function FreelancerTasksPage() {
           >
           <div className="text-sm text-muted-foreground">Due This Week</div>
           <div className="text-2xl font-bold">{dueThisWeekStats}</div>
-          {/* Removed "Mine:" subtext */}
         </button>
         <button 
           className="bg-white rounded-lg border p-4 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" 
           onClick={() => handleStatCardClick('inReview')}
           >
           <div className="text-sm text-muted-foreground">In Review</div>
-          <div className="text-2xl font-bold">{inReviewStats}</div>
-          {/* Removed "Mine:" subtext */}
+          <div className="text-2xl font-bold">{tasks.filter(t => t.status === 'blocked').length}</div>
         </button>
       </div>
 
@@ -686,10 +551,9 @@ export default function FreelancerTasksPage() {
         <Tabs defaultValue="all" value={activeTab} onValueChange={(value) => setActiveTab(value as 'all' | 'overdue')} variant="folder" className="w-auto">
           <TabsList>
             <TabsTrigger value="all" className="flex-1 flex items-center gap-2">
-              <ListChecks className="h-4 w-4" />
+              <CheckCircle className="h-4 w-4" />
               All Tasks
             </TabsTrigger>
-            {/* Removed My Tasks Tab */}
             <TabsTrigger value="overdue" className="flex-1 flex items-center gap-2">
               <AlertCircle className="h-4 w-4" />
               Overdue
@@ -720,7 +584,7 @@ export default function FreelancerTasksPage() {
                   <DropdownMenuRadioGroup value={filters.project} onValueChange={(value) => setFilters(prev => ({ ...prev, project: value }))}>
                     <DropdownMenuRadioItem value="all">All Projects</DropdownMenuRadioItem>
                     {projects.map(project => (
-                      <DropdownMenuRadioItem key={project.id} value={project.id}>{project.name}</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem key={project._id} value={project._id}>{project.title}</DropdownMenuRadioItem>
                     ))}
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
@@ -730,33 +594,19 @@ export default function FreelancerTasksPage() {
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>Status</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  {['todo', 'in-progress', 'review', 'completed'].map(status => (
+                  {['todo', 'in_progress', 'completed', 'blocked'].map(status => (
                     <DropdownMenuCheckboxItem
                       key={status}
                       checked={filters.statuses.has(status)}
                       onCheckedChange={(checked) => handleStatusChange(status, Boolean(checked))}
                       onSelect={(e) => e.preventDefault()} // Prevent closing on check
                     >
-                      {status.charAt(0).toUpperCase() + status.slice(1).replace('-', ' ')}
+                      {status === 'in_progress' ? 'In Progress' : status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ')}
                     </DropdownMenuCheckboxItem>
                   ))}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
 
-              {/* Assignee Filter - Removed for Freelancer */}
-              {/* 
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>Assignee</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                   <DropdownMenuRadioGroup value={filters.assignee} onValueChange={(value) => setFilters(prev => ({ ...prev, assignee: value }))}>
-                      <DropdownMenuRadioItem value="all">All Assignees</DropdownMenuRadioItem>
-                      {teamMembers.map(member => (
-                          <DropdownMenuRadioItem key={member.id} value={member.id}>{member.name}</DropdownMenuRadioItem>
-                      ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-              */}
 
               {/* Priority Filter */} 
                <DropdownMenuSub>
@@ -802,7 +652,7 @@ export default function FreelancerTasksPage() {
               <div className="flex justify-between items-center">
                 <div className="flex items-center">
                   <FolderIcon className="h-5 w-5 text-gray-500 mr-2" />
-                  <h2 className="text-base font-medium">{getProject(projectId).name}</h2>
+                  <h2 className="text-base font-medium">{getProject(projectId).title}</h2>
                 </div>
                 <Badge variant="outline">
                   {projectTasks.length} {projectTasks.length === 1 ? 'task' : 'tasks'}
@@ -816,10 +666,7 @@ export default function FreelancerTasksPage() {
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[35%]">Task</th>
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[10%]">Status</th>
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[10%]">Priority</th>
-                      {/* Removed Assignee Column for freelancer */}
-                      {/* <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[15%]">Assignee</th> */}
                       <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[15%]">Due Date</th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[15%]">Progress</th>
                       <th scope="col" className="relative px-6 py-3 w-[5%]">
                         <span className="sr-only">Actions</span>
                       </th>
@@ -829,15 +676,9 @@ export default function FreelancerTasksPage() {
                     {projectTasks.map(task => {
                       const isTaskOverdue = isOverdue(task);
                       
-                      // Circular Progress SVG properties
-                      const progressSize = 20; // Diameter of the circle
-                      const strokeWidth = 3; // Increased stroke width
-                      const radius = (progressSize - strokeWidth) / 2;
-                      const circumference = 2 * Math.PI * radius;
-                      const progressOffset = circumference - (task.progress / 100) * circumference;
 
                       return (
-                        <tr key={task.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handleOpenTaskDetail(task)}>
+                        <tr key={task._id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handleOpenTaskDetail(task)}>
                           <td className="px-6 py-3">
                             <div className="text-sm font-medium text-gray-900 truncate" title={task.title}>{task.title}</div>
                           </td>
@@ -847,50 +688,10 @@ export default function FreelancerTasksPage() {
                           <td className="px-6 py-3 whitespace-nowrap text-center">
                             {getPriorityBadge(task.priority)}
                           </td>
-                          {/* Removed Assignee Cell */}
-                          {/* 
-                          <td className="px-6 py-3 whitespace-nowrap">
-                            <div className="flex items-center space-x-2">
-                               <Avatar className="h-7 w-7"> 
-                                 <AvatarImage src={avatarUrl} alt={assignee.name} />
-                                 <AvatarFallback className="text-xs">{assignee.name.charAt(0)}</AvatarFallback>
-                               </Avatar>
-                               <span className="text-sm text-gray-600 truncate" title={assignee.name}>{assignee.name}</span>
-                             </div>
-                           </td>
-                           */}
                           <td className="px-6 py-3 whitespace-nowrap">
                             <div className={`text-sm ${isTaskOverdue ? 'text-red-600' : 'text-gray-500'}`} title={getDaysRemaining(task.dueDate)}>
                                   {formatDate(task.dueDate)}
                           </div>
-                          </td>
-                          <td className="px-6 py-3 whitespace-nowrap">
-                            <div className="flex items-center space-x-2" title={`${task.progress}% complete`}>
-                              <svg width={progressSize} height={progressSize} viewBox={`0 0 ${progressSize} ${progressSize}`} className="-rotate-90">
-                                <circle
-                                  cx={progressSize / 2}
-                                  cy={progressSize / 2}
-                                  r={radius}
-                                  stroke="currentColor"
-                                  strokeWidth={strokeWidth}
-                                  fill="transparent"
-                                  className="text-gray-200" // Track color
-                                />
-                                <circle
-                                  cx={progressSize / 2}
-                                  cy={progressSize / 2}
-                                  r={radius}
-                                  stroke="currentColor"
-                                  strokeWidth={strokeWidth}
-                                  fill="transparent"
-                                  strokeDasharray={circumference}
-                                  strokeDashoffset={progressOffset}
-                                  strokeLinecap="round"
-                                  className="text-gray-900" // Progress color changed to black (gray-900)
-                                />
-                              </svg>
-                              <span className="text-xs text-gray-500 w-8 text-right">{task.progress}%</span>
-                        </div>
                           </td>
                           <td className="px-6 py-3 whitespace-nowrap text-right text-sm font-medium">
                       <DropdownMenu>
@@ -905,11 +706,30 @@ export default function FreelancerTasksPage() {
                           </DropdownMenuItem>
                           <DropdownMenuItem>Edit Task</DropdownMenuItem>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem>Change Status</DropdownMenuItem>
-                                {/* Removed Reassign */}
-                                {/* <DropdownMenuItem>Reassign</DropdownMenuItem> */}
+                                <DropdownMenuSub>
+                                  <DropdownMenuSubTrigger>Change Status</DropdownMenuSubTrigger>
+                                  <DropdownMenuSubContent>
+                                    <DropdownMenuItem onClick={() => handleUpdateTaskStatus(task._id, 'todo')}>
+                                      To Do
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleUpdateTaskStatus(task._id, 'in_progress')}>
+                                      In Progress
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleUpdateTaskStatus(task._id, 'completed')}>
+                                      Completed
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleUpdateTaskStatus(task._id, 'blocked')}>
+                                      Blocked
+                                    </DropdownMenuItem>
+                                  </DropdownMenuSubContent>
+                                </DropdownMenuSub>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-red-600">Delete Task</DropdownMenuItem>
+                          <DropdownMenuItem 
+                            className="text-red-600" 
+                            onClick={() => handleDeleteTask(task._id)}
+                          >
+                            Delete Task
+                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                           </td>
@@ -926,341 +746,162 @@ export default function FreelancerTasksPage() {
 
       {/* --- Task Details Slider --- */}
       <div 
-        className={`fixed top-0 right-0 w-full md:w-[550px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 border-l border-gray-200 ${
+        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-white shadow-lg transform transition-transform duration-300 ease-in-out z-50 flex flex-col ${
           taskDetailPanelOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         {selectedTask && (
-          <div className="h-full flex flex-col">
-            {/* Fixed Header */} 
-            <div className="p-4 border-b border-gray-200 bg-white space-y-3">
-              <div className="flex justify-between items-center">
-                {isEditingTitle ? (
-                   <Input
-                     value={editedTitle}
-                     onChange={handleTitleChange}
-                     onKeyDown={handleTitleKeyDown}
-                     onBlur={handleTitleEditToggle}
-                     className="text-lg font-semibold flex-grow mr-2 h-9"
-                     autoFocus
-                   />
-                ) : (
-                  <h3
-                    className="text-lg font-semibold truncate cursor-pointer hover:text-blue-600 flex-grow mr-2"
-                    onClick={handleTitleEditToggle}
-                    title="Click to edit title"
-                  >
-                    {selectedTask.title}
-                  </h3>
-                )}
-                <div className="flex items-center space-x-1">
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleTitleEditToggle} title={isEditingTitle ? "Save Title" : "Edit Title"}>
-                     <PencilSquareIcon className="h-5 w-5 text-gray-500" />
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-5 w-5 text-gray-500" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem>Archive Task</DropdownMenuItem><DropdownMenuItem>Duplicate Task</DropdownMenuItem><DropdownMenuItem>Save as Template</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem className="text-red-600">Delete Task</DropdownMenuItem></DropdownMenuContent>
-                  </DropdownMenu>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTaskDetailPanelOpen(false)} title="Close Panel">
-                    <X className="h-5 w-5 text-gray-500" />
+          <>
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50 flex justify-between items-center">
+              <div className="flex items-center space-x-3">
+                <h3 className="text-lg font-semibold text-gray-900">{selectedTask.title}</h3>
+                {getStatusBadge(selectedTask.status)}
+                {getPriorityBadge(selectedTask.priority)}
+              </div>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTaskDetailPanelOpen(false)} title="Close Panel">
+                <X className="h-5 w-5 text-gray-500" />
               </Button>
             </div>
-      </div>
 
-              {/* Row 2: "At a Glance" Info */} 
-              <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-gray-600">
-                <div className="flex items-center space-x-1.5">
-                  <span className="font-medium">Status:</span>
-                  {getStatusBadge(selectedTask.status)}
-                </div>
-                <div className="flex items-center space-x-1.5">
-                  <span className="font-medium">Priority:</span>
-                  {getPriorityBadge(selectedTask.priority)}
-                </div>
-                {/* Removed Assignee from header for freelancer */}
-                {/* <div className="flex items-center space-x-1.5">
-                   <User className="h-4 w-4 opacity-70"/>
-                   <span className="font-medium">Assignee:</span>
-                   ...
-                 </div> */}
-                <div className="flex items-center space-x-1.5">
-                   <Calendar className="h-4 w-4 opacity-70"/>
-                   <span className="font-medium">Due:</span>
-                   <span className={`${isOverdue(selectedTask) ? 'text-red-600' : 'text-gray-800'}`}>
-                      {formatDate(selectedTask.dueDate)}
-                      {selectedTask.dueDate && <span className="text-xs text-gray-500 ml-1">({getDaysRemaining(selectedTask.dueDate)})</span>}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Scrollable Content with Tabs */} 
-            <div className="flex-1 overflow-y-auto p-6 space-y-6 pb-20">
-              <Tabs defaultValue="details" variant="folder" className="w-full">
-                <TabsList className="w-full mb-4 grid grid-cols-5">
-                  <TabsTrigger value="details" className="flex items-center gap-2">
-                    <Info className="h-4 w-4" /> Details
-                  </TabsTrigger>
-                  <TabsTrigger value="checklist" className="flex items-center gap-2">
-                    <ListChecks className="h-4 w-4" /> Checklist ({selectedTask.subtasks?.filter(st => st.isCompleted).length || 0}/{selectedTask.subtasks?.length || 0})
-                  </TabsTrigger>
-                  <TabsTrigger value="activity" className="flex items-center gap-2">
-                    <History className="h-4 w-4" /> Activity
-                  </TabsTrigger>
-                  <TabsTrigger value="comments" className="flex items-center gap-2">
-                    <MessageSquare className="h-4 w-4" /> Comments
-                  </TabsTrigger>
-                  <TabsTrigger value="attachments" className="flex items-center gap-2">
-                    <Paperclip className="h-4 w-4" /> Attachments
-                  </TabsTrigger>
-                </TabsList>
-
-                {/* Tab Content: Details */} 
-                <TabsContent value="details" className="space-y-6 mt-0">
-                  {/* Description Section */}
-                  <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-2">Description</h4>
-                    <p className="text-sm text-gray-600 whitespace-pre-wrap">
-                      {selectedTask.description || "No description provided."}
-                    </p>
-                  </div>
-
-                  {/* Details Section */} 
-                  <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-3">Details</h4>
-                    <div className="divide-y divide-gray-100">
-                      {/* Project */} 
-                      <div className="py-2 flex items-center">
-                        <span className="w-1/3 text-sm text-gray-500 flex items-center"><FolderIcon className="h-4 w-4 mr-2 opacity-60"/>Project</span>
-                        <span className="w-2/3 text-sm font-medium text-gray-800 hover:text-blue-600 cursor-pointer">
-                          {getProject(selectedTask.projectId).name}
-                  </span>
-                </div>
-                      {/* Client */} 
-                      <div className="py-2 flex items-center">
-                        <span className="w-1/3 text-sm text-gray-500 flex items-center"><User className="h-4 w-4 mr-2 opacity-60"/>Client</span>
-                        <span className="w-2/3 text-sm font-medium text-gray-800 hover:text-blue-600 cursor-pointer">
-                          {getProject(selectedTask.projectId).client} 
-                        </span>
-                      </div>
-                       {/* Created By - Simplified for freelancer */}
-                      <div className="py-2 flex items-center">
-                        <span className="w-1/3 text-sm text-gray-500 flex items-center"><User className="h-4 w-4 mr-2 opacity-60"/>Created By</span>
-                         <div className="w-2/3 flex items-center space-x-2">
-                          <Avatar className="h-6 w-6"> 
-                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(selectedTask.createdBy).name)}`} alt={getTeamMember(selectedTask.createdBy).name} />
-                            <AvatarFallback className="text-xs">{getTeamMember(selectedTask.createdBy).name.charAt(0)}</AvatarFallback>
-                          </Avatar>
-                          <span className="text-sm font-medium text-gray-800">{getTeamMember(selectedTask.createdBy).name}</span>
-                        </div>
-                      </div>
-                      {/* Created Date */} 
-                      <div className="py-2 flex items-center">
-                        <span className="w-1/3 text-sm text-gray-500 flex items-center"><Plus className="h-4 w-4 mr-2 opacity-60"/>Created Date</span>
-                        <span className="w-2/3 text-sm text-gray-500">{formatDate(selectedTask.createdAt)}</span>
-                      </div>
-                      {/* Updated */} 
-                      <div className="py-2 flex items-center">
-                        <span className="w-1/3 text-sm text-gray-500 flex items-center"><History className="h-4 w-4 mr-2 opacity-60"/>Last Updated</span>
-                        <span className="w-2/3 text-sm text-gray-500">{formatDate(selectedTask.updatedAt)}</span>
-                      </div>
-                      {/* Estimated Time */}
-                      {selectedTask.estimatedHours !== undefined && (
-                        <div className="py-2 flex items-center">
-                          <span className="w-1/3 text-sm text-gray-500 flex items-center"><Clock className="h-4 w-4 mr-2 opacity-60"/>Est. Time</span>
-                          <span className="w-2/3 text-sm text-gray-500">{selectedTask.estimatedHours} hours</span>
-                        </div>
-                      )}
-                      {/* Time Logged */} 
-                      {selectedTask.actualHours !== undefined && (
-                        <div className="py-2 flex items-center">
-                          <span className="w-1/3 text-sm text-gray-500 flex items-center"><Clock className="h-4 w-4 mr-2 opacity-60"/>Time Logged</span>
-                          <span className="w-2/3 text-sm text-gray-500">{selectedTask.actualHours} hours</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Progress Section */} 
-                  <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-2">Progress</h4>
-                    <div className="flex items-center space-x-2" title={`${selectedTask.progress}% complete`}>
-                      <div className="w-full bg-gray-200 rounded-full h-2.5">
-                         <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${selectedTask.progress}%` }}></div>
-                      </div>
-                      <span className="text-sm font-medium text-gray-800 w-12 text-right">{selectedTask.progress}%</span>
-                    </div>
-                  </div>
-                </TabsContent>
-
-                {/* Tab Content: Checklist */}
-                <TabsContent value="checklist" className="mt-0">
-                  <div className="bg-white rounded-lg p-4 border border-gray-200 space-y-4">
-                    <h4 className="text-sm font-medium text-gray-700 flex items-center">
-                      <ListChecks className="h-4 w-4 mr-2 opacity-60"/>Sub-tasks
-                    </h4>
-                    {/* Subtask List */}
-                    <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-2">
-                       {(selectedTask.subtasks && selectedTask.subtasks.length > 0) ? (
-                          selectedTask.subtasks.map(subtask => (
-                             <div key={subtask.id} className="flex items-center space-x-3 group">
-                                <Checkbox
-                                   id={`subtask-${subtask.id}`}
-                                   checked={subtask.isCompleted}
-                                   onCheckedChange={() => handleToggleSubtask(subtask.id)}
-                                   aria-label={`Mark ${subtask.text} as ${subtask.isCompleted ? 'incomplete' : 'complete'}`}
-                                />
-                                <label
-                                  htmlFor={`subtask-${subtask.id}`}
-                                  className={`flex-grow text-sm cursor-pointer ${subtask.isCompleted ? 'line-through text-gray-500' : 'text-gray-800'}`}
-                                >
-                                  {subtask.text}
-                                </label>
-              </div>
-                          ))
-                       ) : (
-                         <p className="text-sm text-gray-400 text-center py-4">No sub-tasks added yet.</p>
-                       )}
-                </div>
-                    {/* Add Subtask Input */}
-                    <div className="flex items-center space-x-2 pt-2 border-t border-gray-100">
-                      <Input
-                        placeholder="Add a new sub-task..."
-                        className="flex-grow h-9 text-sm"
-                        value={newSubtaskText}
-                        onChange={(e) => setNewSubtaskText(e.target.value)}
-                        onKeyDown={handleSubtaskInputKeyDown}
-                      />
-                      <Button size="sm" onClick={handleAddSubtask} disabled={!newSubtaskText.trim()}>
-                        <Plus className="h-4 w-4 mr-1"/> Add
-                      </Button>
-              </div>
-            </div>
-                </TabsContent>
-
-                {/* Tab Content: Activity */} 
-                <TabsContent value="activity" className="mt-0">
-                  <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                      <History className="h-4 w-4 mr-2 opacity-60"/>Activity Log
-                    </h4>
-                    {selectedTask.activities && selectedTask.activities.length > 0 ? (
-                      <ul className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
-                        {selectedTask.activities.map((activity, index) => (
-                          <li key={index} className="flex items-start space-x-3">
-                            <Avatar className="h-6 w-6 mt-0.5"> 
-                               <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(activity.userId).name)}`} alt={getTeamMember(activity.userId).name} />
-                               <AvatarFallback className="text-xs">{getTeamMember(activity.userId).name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <div><p className="text-sm text-gray-600"><span className="font-medium text-gray-800">{getTeamMember(activity.userId).name}</span> {activity.text}</p><p className="text-xs text-gray-400 mt-0.5">{formatRelativeTime(activity.timestamp)}</p></div>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-sm text-gray-400 text-center py-4">No activity yet.</p>
-                    )}
-                </div>
-                </TabsContent>
-
-                {/* Tab Content: Comments */}
-                <TabsContent value="comments" className="mt-0">
-                  <div className="bg-white rounded-lg border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 p-4 border-b border-gray-200 flex items-center">
-                      <MessageSquare className="h-4 w-4 mr-2 opacity-60"/>Comments
-                    </h4>
-                    {/* Existing Comments */} 
-                    <div className="p-4 space-y-4 max-h-60 overflow-y-auto">
-                      {selectedTask.comments && selectedTask.comments.length > 0 ? (
-                        selectedTask.comments.map(comment => (
-                          <div key={comment.id} className="flex items-start space-x-3">
-                            <Avatar className="h-8 w-8 mt-0.5"> 
-                               <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(comment.userId).name)}`} alt={getTeamMember(comment.userId).name} />
-                               <AvatarFallback className="text-xs">{getTeamMember(comment.userId).name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <div className="flex-1 bg-gray-100 rounded-lg p-3">
-                              <div className="flex justify-between items-center mb-1">
-                                <span className="font-medium text-sm text-gray-800">{getTeamMember(comment.userId).name}</span>
-                                <span className="text-xs text-gray-400">{formatRelativeTime(comment.timestamp)}</span>
-                              </div>
-                              <p className="text-sm text-gray-600">{comment.text}</p>
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <p className="text-sm text-gray-400 text-center py-4">No comments yet.</p>
-                      )}
-                    </div>
-                    {/* Add Comment Input */} 
-                    <div className="p-4 border-t border-gray-200 bg-gray-50">
-                       <div className="flex items-start space-x-3">
-                         <Avatar className="h-8 w-8 mt-1"> 
-                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(freelancerId).name)}`} alt={getTeamMember(freelancerId).name} />
-                            <AvatarFallback className="text-xs">{getTeamMember(freelancerId).name.charAt(0)}</AvatarFallback>
-                         </Avatar>
-                         <div className="flex-1 space-y-2">
-                            <Textarea 
-                               placeholder="Add a comment..." 
-                               className="w-full text-sm bg-white"
-                               rows={2}
-                               value={newComment}
-                               onChange={(e) => setNewComment(e.target.value)}
-                            />
-                            <div className="flex justify-end">
-                               <Button size="sm" onClick={handleAddComment} disabled={!newComment.trim()}>
-                                  Comment
-                               </Button>
-              </div>
-                         </div>
-                      </div>
-                    </div>
-                  </div>
-                </TabsContent>
-
-                {/* Tab Content: Attachments */} 
-                <TabsContent value="attachments" className="mt-0">
-                  <div className="bg-white rounded-lg p-4 border border-gray-200">
-                    <div className="flex justify-between items-center mb-3">
-                        <h4 className="text-sm font-medium text-gray-700 flex items-center">
-                            <Paperclip className="h-4 w-4 mr-2 opacity-60"/>Attachments
-                        </h4>
-                        <Button variant="outline" size="sm">
-                            <Plus className="h-4 w-4 mr-1"/> Add File
-                         </Button>
-                      </div>
-                      {selectedTask.attachments && selectedTask.attachments.length > 0 ? (
-                        <ul className="space-y-2 max-h-[60vh] overflow-y-auto pr-2">
-                            {selectedTask.attachments.map(file => (
-                            <li key={file.id} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
-                                <div className="flex items-center space-x-3">
-                                <FolderIcon className="h-5 w-5 text-gray-400 flex-shrink-0" /> 
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {/* Task Overview Information */}
               <div>
-                                    <a href={file.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-blue-600 hover:underline">{file.name}</a>
-                                    <p className="text-xs text-gray-500">{file.type}</p>
-                </div>
-                </div>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-400 hover:text-gray-600" onClick={() => alert('Download triggered')}> 
-                                   <Download className="h-4 w-4"/>
-                                </Button>
-                            </li>
-                            ))}
-                        </ul>
-                     ) : (
-                         <p className="text-sm text-gray-400 text-center py-4">No attachments yet.</p>
-                     )}
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Task Overview</h5>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Project</span>
+                    <span className="text-sm font-medium text-gray-900">{getProject(selectedTask.projectId).title}</span>
                   </div>
-                </TabsContent>
-              </Tabs>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Client</span>
+                    <span className="text-sm font-medium text-gray-900">{getProject(selectedTask.projectId).clientName}</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Due Date</span>
+                    <span className={`text-sm font-medium ${isOverdue(selectedTask) ? 'text-red-600' : 'text-gray-900'}`}>
+                      {formatDate(selectedTask.dueDate) || 'No due date'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Description</h5>
+                <div className="py-3 px-3 bg-gray-50 rounded-lg">
+                  <p className="text-sm text-gray-600 whitespace-pre-wrap">
+                    {selectedTask.description || "No description provided."}
+                  </p>
+                </div>
+              </div>
+              
+              {/* Task Information */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Task Information</h5>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Created By</span>
+                    <div className="flex items-center space-x-2">
+                      <Avatar className="h-6 w-6">
+                        <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getUserInfo(selectedTask.createdBy).name)}`} alt={getUserInfo(selectedTask.createdBy).name} />
+                        <AvatarFallback className="text-xs">{getUserInfo(selectedTask.createdBy).name.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <span className="text-sm font-medium text-gray-900">{getUserInfo(selectedTask.createdBy).name}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Created Date</span>
+                    <span className="text-sm font-medium text-gray-900">{formatDate(selectedTask.createdAt)}</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Last Updated</span>
+                    <span className="text-sm font-medium text-gray-900">{formatDate(selectedTask.updatedAt)}</span>
+                  </div>
+                  {selectedTask.estimatedHours !== undefined && (
+                    <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                      <span className="text-sm text-gray-600">Estimated Time</span>
+                      <span className="text-sm font-medium text-gray-900">{selectedTask.estimatedHours} hours</span>
+                    </div>
+                  )}
+                  {selectedTask.actualHours !== undefined && (
+                    <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                      <span className="text-sm text-gray-600">Time Logged</span>
+                      <span className="text-sm font-medium text-gray-900">{selectedTask.actualHours} hours</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Comments Section */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Comments ({(selectedTask.comments || []).length})</h5>
+                
+                {/* Comments Container */}
+                <div className="space-y-3">
+                  {selectedTask.comments && selectedTask.comments.length > 0 ? (
+                    selectedTask.comments.map(comment => (
+                      <div key={comment.id} className="flex items-start justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                        <div className="flex items-start space-x-3 flex-1">
+                          <Avatar className="h-6 w-6">
+                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getUserInfo(comment.userId).name)}`} alt={getUserInfo(comment.userId).name} />
+                            <AvatarFallback className="text-xs">{getUserInfo(comment.userId).name.charAt(0)}</AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1">
+                            <div className="flex items-center space-x-2 mb-1">
+                              <span className="text-sm font-medium text-gray-900">{getUserInfo(comment.userId).name}</span>
+                              <span className="text-xs text-gray-500">{formatRelativeTime(comment.timestamp)}</span>
+                            </div>
+                            <p className="text-sm text-gray-600">{comment.text}</p>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="py-2 px-3 bg-gray-50 rounded-lg">
+                      <p className="text-sm text-gray-500 text-center">No comments yet</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Add Comment */}
+                <div className="mt-4">
+                  <div className="space-y-3">
+                    <Textarea
+                      placeholder="Add a comment..."
+                      className="w-full text-sm"
+                      rows={3}
+                      value={newComment}
+                      onChange={(e) => setNewComment(e.target.value)}
+                    />
+                    <div className="flex justify-end">
+                      <Button size="sm" onClick={handleAddComment} disabled={!newComment.trim()}>
+                        Add Comment
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
-            
-            {/* Optional Fixed Footer - Example: Mark Complete Button */} 
-            {selectedTask.status !== 'completed' && (
-              <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-3">
-                <Button className="w-full">
+
+            {/* Footer */}
+            <div className="p-4 border-t border-gray-200 bg-gray-50 space-y-3">
+              <Button variant="outline" className="w-full">
+                Edit Task
+              </Button>
+              
+              {selectedTask.status !== 'completed' && (
+                <Button 
+                  className="w-full" 
+                  onClick={() => selectedTask && handleUpdateTaskStatus(selectedTask._id, 'completed')}
+                >
                   <CheckCircle className="h-4 w-4 mr-2" />
                   Mark as Complete
                 </Button>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          </>
         )}
       </div>
 
@@ -1308,7 +949,7 @@ export default function FreelancerTasksPage() {
                    className="w-full justify-between font-normal"
                  >
                    {newTaskProjectId
-                     ? projects.find((p) => p.id === newTaskProjectId)?.name
+                     ? projects.find((p) => p._id === newTaskProjectId)?.title
                      : "Select project..."}
                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                  </Button>
@@ -1320,16 +961,16 @@ export default function FreelancerTasksPage() {
                    <CommandGroup>
                      {projects.map((project) => (
                        <CommandItem
-                         key={project.id}
-                         value={project.name}
+                         key={project._id}
+                         value={project.title}
                          onSelect={() => {
-                           setNewTaskProjectId(project.id);
+                           setNewTaskProjectId(project._id);
                          }}
                        >
                          <CheckIcon
-                           className={`mr-2 h-4 w-4 ${newTaskProjectId === project.id ? "opacity-100" : "opacity-0"}`}
+                           className={`mr-2 h-4 w-4 ${newTaskProjectId === project._id ? "opacity-100" : "opacity-0"}`}
                          />
-                         {project.name} ({project.client})
+                         {project.title} ({project.clientName || 'Unknown Client'})
                        </CommandItem>
                      ))}
                    </CommandGroup>
@@ -1391,8 +1032,8 @@ export default function FreelancerTasksPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="todo">To Do</SelectItem>
-                  <SelectItem value="in-progress">In Progress</SelectItem>
-                  <SelectItem value="review">Review</SelectItem>
+                  <SelectItem value="in_progress">In Progress</SelectItem>
+                  <SelectItem value="blocked">Blocked</SelectItem>
                 </SelectContent>
               </Select>
               </div>

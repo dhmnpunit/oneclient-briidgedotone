@@ -46,6 +46,9 @@ import { Calendar as CalendarLucideIcon, ChevronsUpDown, Check as CheckIcon } fr
 import { Calendar as ShadCalendar } from "@/components/ui/calendar";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
 import { format } from "date-fns";
+import { useQuery } from "convex/react";
+import { api } from "../../../../convex/_generated/api";
+import { useUser } from "@clerk/nextjs";
 
 // Define types
 interface Subtask {
@@ -279,6 +282,14 @@ function formatRelativeTime(dateString: string | undefined) {
 
 // Main component
 export default function TasksTablePage() {
+  // Get current user and their assigned tasks from Convex
+  const { isLoaded } = useUser();
+  const currentUser = useQuery(api.users.getCurrentUser);
+  const assignedTasks = useQuery(
+    api.tasks.getTasksForUser,
+    currentUser?.clerkId ? { userId: currentUser.clerkId } : "skip"
+  );
+
   // Consolidated filter state
   const [filters, setFilters] = useState({
     project: 'all',
@@ -297,17 +308,7 @@ export default function TasksTablePage() {
   const [newSubtaskText, setNewSubtaskText] = useState("");
   const [tasksData, setTasksData] = useState<Task[]>(tasks);
 
-  // State for Add Task Slider
-  const [isAddTaskPanelOpen, setIsAddTaskPanelOpen] = useState(false);
-  const [newTaskTitle, setNewTaskTitle] = useState("");
-  const [newTaskProjectId, setNewTaskProjectId] = useState<string | undefined>(undefined);
-  const [newTaskAssigneeId, setNewTaskAssigneeId] = useState<string | undefined>(undefined);
-  const [newTaskDueDate, setNewTaskDueDate] = useState<Date | undefined>(undefined);
-  const [newTaskPriority, setNewTaskPriority] = useState<Task['priority']>('medium');
-  const [newTaskStatus, setNewTaskStatus] = useState<Task['status']>('todo');
-  const [newTaskDescription, setNewTaskDescription] = useState("");
-  const [newTaskEstHours, setNewTaskEstHours] = useState<number | undefined>(undefined);
-  const [showAddTaskOptionalFields, setShowAddTaskOptionalFields] = useState(false);
+  // Add Task functionality removed - agency members cannot create tasks
 
   // Helper to check if any filters are active (excluding 'all')
   const areFiltersActive = useMemo(() => {
@@ -370,64 +371,71 @@ export default function TasksTablePage() {
     return dueDate < today;
   };
 
-  // --- Calculate Stats (using the full 'tasks' list) ---
-  const ownerId = '3'; // Assuming agency owner is id 3 from mock data
+  // --- Calculate Member-Specific Stats (using assignedTasks from Convex) ---
   const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
   const oneWeekFromNow = useMemo(() => { const d = new Date(today); d.setDate(d.getDate() + 7); return d; }, [today]);
 
-  // Combined Stats Calculation
+  // Member-Specific Stats Calculation
   const openStats = useMemo(() => {
-    const allOpen = tasks.filter(t => t.status !== 'completed');
-    const myOpen = allOpen.filter(t => t.assignedToId === ownerId);
-    return { total: allOpen.length, mine: myOpen.length };
-  }, [ownerId]);
+    if (!assignedTasks) return { total: 0, mine: 0 };
+    const myOpen = assignedTasks.filter(t => t.status !== 'completed');
+    return { total: myOpen.length, mine: myOpen.length };
+  }, [assignedTasks]);
 
   const overdueStats = useMemo(() => {
-    const allOverdue = tasks.filter(t => isOverdue(t));
-    const myOverdue = allOverdue.filter(t => t.assignedToId === ownerId);
-    return { total: allOverdue.length, mine: myOverdue.length };
-  }, [ownerId, isOverdue]);
+    if (!assignedTasks) return { total: 0, mine: 0 };
+    const myOverdue = assignedTasks.filter(t => {
+      if (t.status === 'completed') return false;
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const dueDate = new Date(t.dueDate); dueDate.setHours(0, 0, 0, 0);
+      return dueDate < today;
+    });
+    return { total: myOverdue.length, mine: myOverdue.length };
+  }, [assignedTasks]);
 
   const dueThisWeekStats = useMemo(() => {
-    const allDue = tasks.filter(t => {
+    if (!assignedTasks) return { total: 0, mine: 0 };
+    const myDue = assignedTasks.filter(t => {
       if (t.status === 'completed') return false;
       const dueDate = new Date(t.dueDate); dueDate.setHours(0, 0, 0, 0);
       return dueDate >= today && dueDate < oneWeekFromNow;
     });
-    const myDue = allDue.filter(t => t.assignedToId === ownerId);
-    return { total: allDue.length, mine: myDue.length };
-  }, [ownerId, today, oneWeekFromNow]);
+    return { total: myDue.length, mine: myDue.length };
+  }, [assignedTasks, today, oneWeekFromNow]);
 
   const inReviewStats = useMemo(() => {
-    const allInReview = tasks.filter(t => t.status === 'review');
-    const myInReview = allInReview.filter(t => t.assignedToId === ownerId);
-    return { total: allInReview.length, mine: myInReview.length };
-  }, [ownerId]);
+    if (!assignedTasks) return { total: 0, mine: 0 };
+    const myInReview = assignedTasks.filter(t => t.status === 'review');
+    return { total: myInReview.length, mine: myInReview.length };
+  }, [assignedTasks]);
 
-  // Update Filtering Logic
+  // Update Filtering Logic - use assignedTasks from Convex
   const filteredTasks = useMemo(() => {
-    return tasks.filter(task => {
-      // Active tab filtering still takes priority
-      if (activeTab === 'my-tasks') {
-        if (task.assignedToId !== ownerId) return false;
-        // Apply status filter if needed for 'My Tasks' tab
-        return filters.statuses.size === 0 || filters.statuses.has(task.status);
-      }
+    if (!assignedTasks) return [];
+    
+    return assignedTasks.filter(task => {
+      // Convert Convex task structure to match expected interface
+      const taskWithCorrectIds = {
+        ...task,
+        assignedToId: task.assignedTo,
+        id: task._id
+      };
+      
+      // Active tab filtering
       if (activeTab === 'overdue') {
-        if (!isOverdue(task)) return false;
+        if (!isOverdue(taskWithCorrectIds)) return false;
         // Apply project filter if needed for 'Overdue' tab
         return filters.project === 'all' || task.projectId === filters.project;
       }
 
-      // Default filtering ('All Tasks' tab) using consolidated state
+      // Default filtering using consolidated state
       const matchesProject = filters.project === 'all' || task.projectId === filters.project;
       const matchesStatus = filters.statuses.size === 0 || filters.statuses.has(task.status);
-      const matchesAssignee = filters.assignee === 'all' || task.assignedToId === filters.assignee;
       const matchesPriority = filters.priority === 'all' || task.priority === filters.priority;
 
-      return matchesProject && matchesStatus && matchesAssignee && matchesPriority;
+      return matchesProject && matchesStatus && matchesPriority;
     });
-  }, [filters, activeTab, isOverdue, ownerId]);
+  }, [assignedTasks, filters, activeTab, isOverdue]);
 
   // Group tasks by project
   const tasksByProject = useMemo(() => {
@@ -572,72 +580,31 @@ export default function TasksTablePage() {
     }
   };
 
-  // Add Task Handlers
-  const resetAddTaskForm = () => {
-    setNewTaskTitle("");
-    setNewTaskProjectId(undefined);
-    setNewTaskAssigneeId(undefined);
-    setNewTaskDueDate(undefined);
-    setNewTaskPriority('medium');
-    setNewTaskStatus('todo');
-    setNewTaskDescription("");
-    setNewTaskEstHours(undefined);
-    setShowAddTaskOptionalFields(false);
-  };
+  // Add Task handlers removed - agency members cannot create tasks
 
-  const handleOpenAddTaskPanel = () => {
-    resetAddTaskForm();
-    setIsAddTaskPanelOpen(true);
-  };
-
-  const handleCloseAddTaskPanel = () => {
-    setIsAddTaskPanelOpen(false);
-  };
-
-  const handleCreateTask = useCallback(() => {
-    if (!newTaskTitle.trim() || !newTaskProjectId) {
-      alert("Please provide a Title and select a Project.");
-      return;
-    }
-
-    const newTask: Task = {
-      id: `task-${Date.now()}`,
-      title: newTaskTitle.trim(),
-      projectId: newTaskProjectId,
-      status: newTaskStatus,
-      priority: newTaskPriority,
-      dueDate: newTaskDueDate ? format(newTaskDueDate, 'yyyy-MM-dd') : '',
-      assignedToId: newTaskAssigneeId || '',
-      createdBy: ownerId,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      description: newTaskDescription.trim(),
-      estimatedHours: newTaskEstHours,
-      progress: 0,
-      activities: [{
-          timestamp: new Date().toISOString(),
-          text: 'created the task',
-          userId: ownerId
-      }],
-      comments: [],
-      attachments: [],
-      subtasks: [],
-    };
-
-    setTasksData(prevTasks => [newTask, ...prevTasks]);
-    handleCloseAddTaskPanel();
-  }, [
-    newTaskTitle, newTaskProjectId, newTaskStatus, newTaskPriority, newTaskDueDate,
-    newTaskAssigneeId, newTaskDescription, newTaskEstHours, ownerId
-  ]);
+  // Task creation removed - agency members cannot create tasks
   
+  // Show loading state while data is being fetched
+  if (!isLoaded || !currentUser) {
+    return (
+      <div className="p-6 space-y-6">
+        <div className="flex items-center justify-center min-h-96">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+            <p className="mt-2 text-gray-600">Loading your assigned tasks...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-6 space-y-6">
       {/* Header (Simplified) */}
       <div className="flex justify-between items-center">
         <div>
-        <h1 className="text-2xl font-bold">Tasks</h1>
-          <p className="text-muted-foreground">Manage and track all tasks across your projects</p>
+        <h1 className="text-2xl font-bold">My Tasks</h1>
+          <p className="text-muted-foreground">View and update your assigned tasks</p>
         </div>
       </div>
       
@@ -647,17 +614,17 @@ export default function TasksTablePage() {
           className="bg-white rounded-lg border p-4 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" 
           onClick={() => handleStatCardClick('open')}
         >
-          <div className="text-sm text-muted-foreground">Open Tasks</div>
+          <div className="text-sm text-muted-foreground">My Open Tasks</div>
           <div className="text-2xl font-bold">{openStats.total}</div>
-          <div className="text-xs text-muted-foreground mt-1">Mine: {openStats.mine}</div>
+          <div className="text-xs text-muted-foreground mt-1">Tasks assigned to you</div>
         </button>
         <button 
           className="bg-white rounded-lg border p-4 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" 
           onClick={() => handleStatCardClick('overdue')}
         >
-          <div className="text-sm text-muted-foreground">Overdue</div>
+          <div className="text-sm text-muted-foreground">My Overdue</div>
           <div className="text-2xl font-bold">{overdueStats.total}</div>
-          <div className="text-xs text-muted-foreground mt-1">Mine: {overdueStats.mine}</div>
+          <div className="text-xs text-muted-foreground mt-1">Past due date</div>
         </button>
         <button 
           className="bg-white rounded-lg border p-4 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" 
@@ -665,7 +632,7 @@ export default function TasksTablePage() {
         >
           <div className="text-sm text-muted-foreground">Due This Week</div>
           <div className="text-2xl font-bold">{dueThisWeekStats.total}</div>
-          <div className="text-xs text-muted-foreground mt-1">Mine: {dueThisWeekStats.mine}</div>
+          <div className="text-xs text-muted-foreground mt-1">Next 7 days</div>
         </button>
         <button 
           className="bg-white rounded-lg border p-4 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" 
@@ -673,7 +640,7 @@ export default function TasksTablePage() {
         >
           <div className="text-sm text-muted-foreground">In Review</div>
           <div className="text-2xl font-bold">{inReviewStats.total}</div>
-          <div className="text-xs text-muted-foreground mt-1">Mine: {inReviewStats.mine}</div>
+          <div className="text-xs text-muted-foreground mt-1">Awaiting feedback</div>
         </button>
         </div>
 
@@ -776,11 +743,6 @@ export default function TasksTablePage() {
             </DropdownMenuContent>
           </DropdownMenu>
           
-          {/* Correct Add Task Button - Opens Slider */}
-          <Button size="sm" className="h-9" onClick={handleOpenAddTaskPanel}> 
-            <Plus className="h-4 w-4 mr-2" />
-            Add Task
-          </Button>
         </div>
       </div>
 
@@ -791,7 +753,12 @@ export default function TasksTablePage() {
             <CheckCircle className="h-12 w-12" />
           </div>
           <h3 className="text-lg font-medium">No tasks found</h3>
-          <p className="text-gray-500 mt-1">Try adjusting your filters</p>
+          <p className="text-gray-500 mt-1">
+            {assignedTasks === undefined 
+              ? "Loading tasks..." 
+              : "No tasks assigned to you yet. Contact your agency owner to get task assignments."
+            }
+          </p>
         </div>
       ) : (
         <div className="space-y-8">
@@ -899,12 +866,8 @@ export default function TasksTablePage() {
                                 <DropdownMenuItem onClick={() => handleOpenTaskDetail(task)}>
                                   View Details
               </DropdownMenuItem>
-                                <DropdownMenuItem>Edit Task</DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem>Change Status</DropdownMenuItem>
-                                <DropdownMenuItem>Reassign</DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem className="text-red-600">Delete Task</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleOpenTaskDetail(task)}>Update Status</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleOpenTaskDetail(task)}>Add Comment</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
                           </td>
@@ -953,7 +916,7 @@ export default function TasksTablePage() {
                      <PencilSquareIcon className="h-5 w-5 text-gray-500" />
                   </Button>
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-5 w-5 text-gray-500" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem>Archive Task</DropdownMenuItem><DropdownMenuItem>Duplicate Task</DropdownMenuItem><DropdownMenuItem>Save as Template</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem className="text-red-600">Delete Task</DropdownMenuItem></DropdownMenuContent>
+                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-5 w-5 text-gray-500" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onClick={() => window.location.href = `/agency-member/messages?task=${selectedTask?._id}&help=true`}>Request Help</DropdownMenuItem><DropdownMenuItem onClick={() => window.location.href = `/agency-member/messages?project=${selectedTask?.projectId}`}>Message Team</DropdownMenuItem><DropdownMenuItem onClick={() => window.location.href = `/agency-member/messages?task=${selectedTask?._id}&issue=true`}>Report Issue</DropdownMenuItem></DropdownMenuContent>
                   </DropdownMenu>
                   <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTaskDetailPanelOpen(false)} title="Close Panel">
                     <X className="h-5 w-5 text-gray-500" />
@@ -1023,6 +986,27 @@ export default function TasksTablePage() {
                       {selectedTask.description || "No description provided."}
                     </p>
                       </div>
+
+                  {/* Team Communication */}
+                  <div className="bg-white rounded-lg p-4 border border-gray-200">
+                    <h4 className="text-sm font-medium text-gray-700 mb-3">Team Communication</h4>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-gray-600">Need help or want to discuss this task?</p>
+                        <p className="text-xs text-gray-500">Connect with your project team</p>
+                      </div>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => {
+                          window.location.href = `/agency-member/messages?project=${selectedTask.projectId}`;
+                        }}
+                      >
+                        <MessageSquare className="h-4 w-4 mr-2" />
+                        Message Team
+                      </Button>
+                    </div>
+                  </div>
                       
                   {/* Details Section */} 
                   <div className="bg-white rounded-lg p-4 border border-gray-200">
@@ -1193,8 +1177,8 @@ export default function TasksTablePage() {
                     <div className="p-4 border-t border-gray-200 bg-gray-50">
                        <div className="flex items-start space-x-3">
                          <Avatar className="h-8 w-8 mt-1"> 
-                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(ownerId).name)}`} alt={getTeamMember(ownerId).name} />
-                            <AvatarFallback className="text-xs">{getTeamMember(ownerId).name.charAt(0)}</AvatarFallback>
+                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(currentUser?.name || 'User')}`} alt={currentUser?.name || 'User'} />
+                            <AvatarFallback className="text-xs">{currentUser?.name?.charAt(0) || 'U'}</AvatarFallback>
                          </Avatar>
                          <div className="flex-1 space-y-2">
                             <Textarea 
@@ -1251,12 +1235,22 @@ export default function TasksTablePage() {
               </Tabs>
             </div>
             
-            {/* Optional Fixed Footer - Example: Mark Complete Button */}
+            {/* Fixed Footer - Task Actions */}
             {selectedTask.status !== 'completed' && (
-              <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-3">
+              <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-3 space-y-2">
                 <Button className="w-full">
                   <CheckCircle className="h-4 w-4 mr-2" />
                   Mark as Complete
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="w-full"
+                  onClick={() => {
+                    window.location.href = `/agency-member/messages?task=${selectedTask._id}&help=true`;
+                  }}
+                >
+                  <MessageSquare className="h-4 w-4 mr-2" />
+                  Request Help
                 </Button>
               </div>
                     )}
@@ -1272,255 +1266,13 @@ export default function TasksTablePage() {
         />
       )}
 
-      {/* --- Add Task Slider --- */}
-      <div
-        className={`fixed top-0 right-0 w-full md:w-[500px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 border-l border-gray-200 ${
-          isAddTaskPanelOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
-        {/* Header */} 
-        <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50 flex justify-between items-center">
-          <h3 className="text-lg font-semibold text-gray-900">Add New Task</h3>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleCloseAddTaskPanel} title="Close Panel">
-            <X className="h-5 w-5 text-gray-500" />
-          </Button>
-                  </div>
+      {/* Add Task slider removed - agency members cannot create tasks */}
 
-        {/* Body (Form) */} 
-        <div className="flex-1 overflow-y-auto p-6 space-y-5 pb-20">
-           {/* Task Title (Required) */} 
-                        <div>
-             <label htmlFor="newTaskTitle" className="block text-sm font-medium text-gray-700 mb-1">
-               Task Title <span className="text-red-500">*</span>
-             </label>
-             <Input
-               id="newTaskTitle"
-               value={newTaskTitle}
-               onChange={(e) => setNewTaskTitle(e.target.value)}
-               placeholder="e.g., Draft client proposal"
-               required
-               autoFocus
-             />
-                        </div>
-
-           {/* Project (Required) */} 
-           <div>
-             <label htmlFor="newTaskProject" className="block text-sm font-medium text-gray-700 mb-1">
-               Project <span className="text-red-500">*</span>
-             </label>
-             <Popover>
-               <PopoverTrigger asChild>
-                 <Button
-                   variant="outline"
-                   role="combobox"
-                   className="w-full justify-between font-normal"
-                 >
-                   {newTaskProjectId
-                     ? projects.find((p) => p.id === newTaskProjectId)?.name
-                     : "Select project..."}
-                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                 </Button>
-               </PopoverTrigger>
-               <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                 <Command>
-                   <CommandInput placeholder="Search project..." />
-                   <CommandEmpty>No project found.</CommandEmpty>
-                   <CommandGroup>
-                     {projects.map((project) => (
-                       <CommandItem
-                         key={project.id}
-                         value={project.name}
-                         onSelect={() => {
-                           setNewTaskProjectId(project.id);
-                         }}
-                       >
-                         <CheckIcon
-                           className={`mr-2 h-4 w-4 ${newTaskProjectId === project.id ? "opacity-100" : "opacity-0"}`}
-                         />
-                         {project.name} ({project.client})
-                       </CommandItem>
-                     ))}
-                   </CommandGroup>
-                 </Command>
-               </PopoverContent>
-             </Popover>
-                            </div>
-
-           {/* Assignee (Optional) */} 
-           <div>
-             <label htmlFor="newTaskAssignee" className="block text-sm font-medium text-gray-700 mb-1">
-               Assignee
-             </label>
-              <Popover>
-               <PopoverTrigger asChild>
-                 <Button
-                   variant="outline"
-                   role="combobox"
-                   className="w-full justify-between font-normal"
-                 >
-                   {newTaskAssigneeId
-                     ? teamMembers.find((tm) => tm.id === newTaskAssigneeId)?.name
-                     : "Select assignee..."}
-                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                 </Button>
-               </PopoverTrigger>
-               <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                 <Command>
-                   <CommandInput placeholder="Search team member..." />
-                   <CommandEmpty>No team member found.</CommandEmpty>
-                   <CommandGroup>
-                      <CommandItem value="Unassigned" onSelect={() => setNewTaskAssigneeId(undefined)}>
-                         <CheckIcon className={`mr-2 h-4 w-4 ${!newTaskAssigneeId ? "opacity-100" : "opacity-0"}`} />
-                         Unassigned
-                      </CommandItem>
-                     {teamMembers.map((member) => (
-                       <CommandItem
-                         key={member.id}
-                         value={member.name}
-                         onSelect={() => setNewTaskAssigneeId(member.id)}
-                       >
-                         <CheckIcon
-                           className={`mr-2 h-4 w-4 ${newTaskAssigneeId === member.id ? "opacity-100" : "opacity-0"}`}
-                         />
-                         {member.name}
-                       </CommandItem>
-                     ))}
-                   </CommandGroup>
-                 </Command>
-               </PopoverContent>
-             </Popover>
-           </div>
-
-           {/* Due Date (Optional) */} 
-           <div>
-             <label htmlFor="newTaskDueDate" className="block text-sm font-medium text-gray-700 mb-1">
-               Due Date
-             </label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant={"outline"}
-                    className={`w-full justify-start text-left font-normal ${ !newTaskDueDate && "text-muted-foreground" }`}
-                  >
-                    <CalendarLucideIcon className="mr-2 h-4 w-4" />
-                    {newTaskDueDate ? format(newTaskDueDate, "PPP") : <span>Pick a date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <ShadCalendar
-                    mode="single"
-                    selected={newTaskDueDate}
-                    onSelect={setNewTaskDueDate}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-           </div>
-
-          {/* Priority & Status (Side-by-side) */} 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="newTaskPriority" className="block text-sm font-medium text-gray-700 mb-1">
-                Priority
-              </label>
-              <Select value={newTaskPriority} onValueChange={(value: Task['priority']) => setNewTaskPriority(value)}>
-                <SelectTrigger id="newTaskPriority">
-                  <SelectValue placeholder="Select priority" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="low">Low</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-             <div>
-              <label htmlFor="newTaskStatus" className="block text-sm font-medium text-gray-700 mb-1">
-                Status
-              </label>
-              <Select value={newTaskStatus} onValueChange={(value: Task['status']) => setNewTaskStatus(value)}>
-                <SelectTrigger id="newTaskStatus">
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todo">To Do</SelectItem>
-                  <SelectItem value="in-progress">In Progress</SelectItem>
-                  <SelectItem value="review">Review</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {/* Toggle Optional Fields Button */} 
-          {!showAddTaskOptionalFields && (
-             <Button variant="link" className="p-0 h-auto text-sm" onClick={() => setShowAddTaskOptionalFields(true)}>
-               + Add Description & Estimate
-             </Button>
-          )}
-
-           {/* Optional Fields */} 
-           {showAddTaskOptionalFields && (
-             <>
-                {/* Description (Optional) */} 
-               <div>
-                 <label htmlFor="newTaskDescription" className="block text-sm font-medium text-gray-700 mb-1">
-                   Description
-                 </label>
-                 <Textarea
-                   id="newTaskDescription"
-                   value={newTaskDescription}
-                   onChange={(event) => setNewTaskDescription(event.target.value)}
-                   placeholder="Add details about the task..."
-                   rows={4}
-                 />
-                        </div>
-
-               {/* Estimated Hours (Optional) */} 
-               <div>
-                 <label htmlFor="newTaskEstHours" className="block text-sm font-medium text-gray-700 mb-1">
-                   Estimated Hours
-                 </label>
-                 <Input
-                   id="newTaskEstHours"
-                   type="number"
-                   value={newTaskEstHours ?? ''}
-                   onChange={(event) => setNewTaskEstHours(event.target.value ? parseInt(event.target.value, 10) : undefined)}
-                   placeholder="e.g., 8"
-                   min="0"
-                 />
-               </div>
-               {/* Hide Optional Fields Button */} 
-               <Button variant="link" className="p-0 h-auto text-sm text-gray-500" onClick={() => setShowAddTaskOptionalFields(false)}>
-                 - Hide optional fields
-                          </Button>
-             </>
-           )}
-
-        </div>
-
-        {/* Footer */} 
-        <div className="p-4 border-t border-gray-200 bg-gray-50 absolute bottom-0 left-0 right-0 flex justify-end space-x-3">
-           <Button variant="ghost" onClick={handleCloseAddTaskPanel}>
-             Cancel
-                              </Button>
-           <Button
-             onClick={handleCreateTask}
-             disabled={!newTaskTitle.trim() || !newTaskProjectId}
-           >
-             <CheckIcon className="h-4 w-4 mr-2"/>
-             Create Task
-           </Button>
-                        </div>
-                    </div>
-
-      {/* Overlay for BOTH sliders */} 
-      {(taskDetailPanelOpen || isAddTaskPanelOpen) && (
+      {/* Overlay for task detail panel */} 
+      {taskDetailPanelOpen && (
         <div
           className="fixed inset-0 bg-black/10 z-40"
-          onClick={() => {
-            if (taskDetailPanelOpen) setTaskDetailPanelOpen(false);
-            if (isAddTaskPanelOpen) setIsAddTaskPanelOpen(false);
-          }}
+          onClick={() => setTaskDetailPanelOpen(false)}
         ></div>
       )}
     </div>

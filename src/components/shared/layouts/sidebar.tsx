@@ -16,10 +16,12 @@ import {
   CreditCardIcon,
   Bars3Icon,
   XMarkIcon,
-  DocumentIcon
+  DocumentIcon,
+  UserIcon
 } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
+import { useUser, useClerk } from '@clerk/nextjs';
 
 // Navigation items for each user role
 const navigationItems: Record<UserRole, Array<{
@@ -73,9 +75,27 @@ interface SidebarProps {
   userName: string;
 }
 
+// Helper function to get role display name
+const getRoleDisplayName = (role: UserRole): string => {
+  switch (role) {
+    case 'agency-owner':
+      return 'Agency Owner';
+    case 'agency-member':
+      return 'Agency Member';
+    case 'freelancer':
+      return 'Freelancer';
+    case 'client':
+      return 'Client';
+    default:
+      return 'User';
+  }
+};
+
 export function Sidebar({ userRole, userName }: SidebarProps) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const { user } = useUser();
+  const { openUserProfile } = useClerk();
 
   // Get navigation items for the current user role
   const navItems = navigationItems[userRole];
@@ -123,12 +143,7 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
           <span className="ml-3 font-semibold text-xl">OneClient</span>
         </div>
 
-        <div className="px-2 py-1">
-          <div className="bg-white rounded-md px-4 py-2 mb-4">
-            <div className="text-base">{userName}</div>
-          </div>
-        </div>
-
+        {/* Navigation */}
         <nav className="flex-1 px-2 py-1 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const isActive = pathname === item.href;
@@ -151,6 +166,37 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
             );
           })}
         </nav>
+
+        {/* User Profile Section at Bottom */}
+        <div className="px-2 pb-4">
+          <div className="border-t border-gray-300 pt-4">
+            <button
+              onClick={() => openUserProfile()}
+              className="w-full bg-white rounded-lg p-3 hover:bg-gray-50 transition-colors duration-200 group cursor-pointer"
+            >
+              <div className="flex items-center space-x-3">
+                <div className="flex-shrink-0">
+                  {user?.imageUrl ? (
+                    <img 
+                      src={user.imageUrl} 
+                      alt={userName}
+                      className="h-10 w-10 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="h-10 w-10 rounded-full bg-gray-300 flex items-center justify-center">
+                      <UserIcon className="h-6 w-6 text-gray-600" />
+                    </div>
+                  )}
+                </div>
+                <div className="flex-1 text-left">
+                  <p className="text-sm font-medium text-gray-900 truncate">
+                    {userName}
+                  </p>
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
       </aside>
     </>
   );
