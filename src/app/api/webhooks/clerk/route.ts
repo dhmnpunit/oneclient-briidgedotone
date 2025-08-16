@@ -124,16 +124,35 @@ async function handleUserEvent(userData: any) {
   });
 
   if (existingUser) {
-    // User already exists - don't overwrite their role, just update other fields
-    await callConvexMutation('users:syncUserFromClerk', {
+    // User already exists - preserve their role but update other fields (especially email)
+    const updateData: any = {
       clerkId: userData.id,
-      email: userEmail,
-      name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
-      avatar: userData.image_url,
       businessRole: existingUser.businessRole, // Preserve existing role
-    });
+    };
     
-    console.log(`User ${userData.id} updated in Convex, preserved existing role: ${existingUser.businessRole}`);
+    // Always update email if we have it from user.created webhook
+    if (userEmail && userEmail.trim()) {
+      updateData.email = userEmail;
+    } else if (existingUser.email) {
+      updateData.email = existingUser.email; // Keep existing email
+    } else {
+      updateData.email = ''; // Fallback to empty string to satisfy required field
+    }
+    
+    // Update name if we have it
+    const fullName = `${userData.first_name || ''} ${userData.last_name || ''}`.trim();
+    if (fullName) {
+      updateData.name = fullName;
+    }
+    
+    // Update avatar if we have it
+    if (userData.image_url) {
+      updateData.avatar = userData.image_url;
+    }
+    
+    await callConvexMutation('users:syncUserFromClerk', updateData);
+    
+    console.log(`User ${userData.id} updated in Convex, preserved existing role: ${existingUser.businessRole}, updated email: ${updateData.email}`);
     return;
   }
 
