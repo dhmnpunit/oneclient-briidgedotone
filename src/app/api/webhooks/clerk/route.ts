@@ -147,14 +147,29 @@ async function handleMembershipCreated(membershipData: any) {
   console.log('Extracted email:', email);
   
   // Update user with agency information
-  await callConvexMutation('users:syncUserFromClerk', {
+  const updateArgs: any = {
     clerkId: public_user_data.user_id,
-    email: email,
-    name: `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim(),
-    avatar: public_user_data.image_url,
     businessRole: 'agency_member', // New members are agency_member by default
     agencyId: organization.id,
-  });
+  };
+  
+  // Only include email if we have it
+  if (email && email.trim()) {
+    updateArgs.email = email;
+  }
+  
+  // Only include name if we have it
+  const fullName = `${public_user_data.first_name || ''} ${public_user_data.last_name || ''}`.trim();
+  if (fullName) {
+    updateArgs.name = fullName;
+  }
+  
+  // Only include avatar if we have it
+  if (public_user_data.image_url) {
+    updateArgs.avatar = public_user_data.image_url;
+  }
+  
+  await callConvexMutation('users:syncUserFromClerk', updateArgs);
   
   console.log(`Updated user ${public_user_data.user_id} to agency_member role`);
 }
