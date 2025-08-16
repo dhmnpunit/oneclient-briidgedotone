@@ -50,6 +50,11 @@ export const syncUserFromClerkInternal = internalMutation({
         updateData.agencyId = args.agencyId;
       }
       
+      // Only update customAgencyId if provided AND not null/undefined, otherwise preserve existing
+      if (args.customAgencyId !== undefined && args.customAgencyId !== null) {
+        updateData.customAgencyId = args.customAgencyId;
+      }
+      
       // Only update invitation fields if provided AND not null/undefined, otherwise preserve existing
       if (args.invitedByUserId !== undefined && args.invitedByUserId !== null) {
         updateData.invitedByUserId = args.invitedByUserId;
@@ -209,13 +214,14 @@ export const syncUserFromClerk = mutation({
     email: v.optional(v.string()),
     name: v.optional(v.string()),
     avatar: v.optional(v.string()),
-    businessRole: v.union(
+    businessRole: v.optional(v.union(
       v.literal("agency_owner"),
       v.literal("agency_member"),
       v.literal("freelancer"), 
       v.literal("client")
-    ),
+    )),
     agencyId: v.optional(v.string()),
+    customAgencyId: v.optional(v.string()),
     invitedByUserId: v.optional(v.string()),
     invitedByAgencyId: v.optional(v.string()),
   },
@@ -257,6 +263,11 @@ export const syncUserFromClerk = mutation({
       // Only update agencyId if provided AND not null/undefined, otherwise preserve existing
       if (args.agencyId !== undefined && args.agencyId !== null) {
         updateData.agencyId = args.agencyId;
+      }
+      
+      // Only update customAgencyId if provided AND not null/undefined, otherwise preserve existing
+      if (args.customAgencyId !== undefined && args.customAgencyId !== null) {
+        updateData.customAgencyId = args.customAgencyId;
       }
       
       // Only update invitation fields if provided AND not null/undefined, otherwise preserve existing

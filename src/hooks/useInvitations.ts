@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { useOrganization } from '@clerk/nextjs';
+import { useUser } from '@clerk/nextjs';
+import { useQuery, useMutation } from 'convex/react';
+import { api } from '../../convex/_generated/api';
 
 export interface InvitationFormData {
   name: string;
@@ -14,12 +16,23 @@ export interface InvitationErrors {
 }
 
 export const useInvitations = () => {
-  const { organization, invitations } = useOrganization({
-    invitations: {
-      pageSize: 10,
-      keepPreviousData: true,
-    },
-  });
+  const { user } = useUser();
+  
+  // Get user's agency membership
+  const userMembership = useQuery(
+    api.customAgencies.getUserAgencyMembership,
+    user?.id ? { userId: user.id } : "skip"
+  );
+  
+  // Get pending invitations for the agency
+  const pendingInvitations = useQuery(
+    api.agencyInvitations.getPendingInvitations,
+    userMembership?.agency?.id ? { agencyId: userMembership.agency.id } : "skip"
+  );
+  
+  // Mutations
+  const sendInvitationMutation = useMutation(api.agencyInvitations.sendAgencyInvitation);
+  const cancelInvitationMutation = useMutation(api.agencyInvitations.cancelInvitation);
 
   const [invitationForm, setInvitationForm] = useState<InvitationFormData>({
     name: "",
@@ -74,22 +87,29 @@ export const useInvitations = () => {
   const sendInvitation = async (): Promise<{ success: boolean; error?: string }> => {
     console.log("Send invitation debug:");
     console.log("Form validation result:", validateInvitationForm());
-    console.log("Organization exists:", !!organization);
-    console.log("Organization data:", organization);
+    console.log("Agency exists:", !!userMembership?.agency);
+    console.log("Agency data:", userMembership?.agency);
     
-    if (!validateInvitationForm() || !organization) {
+    if (!validateInvitationForm() || !userMembership?.agency?.id) {
       const errorMessage = !validateInvitationForm() 
         ? "Form validation failed" 
-        : "No organization found";
+        : "No agency found";
       return { success: false, error: errorMessage };
+    }
+
+    // Check if user is agency owner
+    if (userMembership.membership?.role !== "owner") {
+      return { success: false, error: "Only agency owners can send invitations" };
     }
 
     setIsInviting(true);
     
     try {
-      await organization.inviteMember({
-        emailAddress: invitationForm.email,
-        role: "org:agency_member",
+      await sendInvitationMutation({
+        agencyId: userMembership.agency.id,
+        email: invitationForm.email,
+        name: invitationForm.name,
+        personalMessage: invitationForm.message,
       });
       
       // Reset form
@@ -114,15 +134,16 @@ export const useInvitations = () => {
     setFormErrors({ name: "", email: "", message: "" });
   };
 
-  // Cancel invitation (if supported by Clerk)
+  // Cancel invitation
   const cancelInvitation = async (invitationId: string): Promise<{ success: boolean; error?: string }> => {
-    if (!organization) {
-      return { success: false, error: "No organization found" };
+    if (!userMembership?.agency) {
+      return { success: false, error: "No agency found" };
     }
 
     try {
-      // Note: This depends on Clerk's API - may need to be implemented
-      // await organization.cancelInvitation(invitationId);
+      await cancelInvitationMutation({ 
+        invitationId: invitationId as any // Convex ID type
+      });
       return { success: true };
     } catch (error) {
       console.error("Failed to cancel invitation:", error);
@@ -138,8 +159,8 @@ export const useInvitations = () => {
     invitationForm,
     formErrors,
     isInviting,
-    pendingInvitations: invitations?.data || [],
-    organization,
+    pendingInvitations: pendingInvitations || [],
+    organization: userMembership?.agency, // For backward compatibility with UI
     
     // Actions
     handleInvitationInputChange,

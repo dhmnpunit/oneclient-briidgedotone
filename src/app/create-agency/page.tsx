@@ -1,5 +1,5 @@
 "use client";
-import { useUser, useOrganizationList } from "@clerk/nextjs";
+import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useMutation } from "convex/react";
@@ -8,29 +8,24 @@ import { SubscriptionGuard } from "@/components/SubscriptionGuard";
 
 export default function CreateAgencyPage() {
   const { user } = useUser();
-  const { createOrganization, setActive } = useOrganizationList();
   const router = useRouter();
   const [agencyName, setAgencyName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const syncUser = useMutation(api.users.syncUserFromClerk);
-  const syncAgency = useMutation(api.agencies.syncAgencyFromClerk);
+  const createCustomAgency = useMutation(api.customAgencies.createCustomAgency);
 
   const handleCreateAgency = async () => {
-    if (!agencyName || !createOrganization || !user) return;
+    if (!agencyName || !user) return;
 
     setIsLoading(true);
     try {
-      // Create Clerk organization
-      const organization = await createOrganization({ name: agencyName });
-
-      // Sync agency to Convex
-      await syncAgency({
-        clerkOrgId: organization.id,
+      // Create custom agency
+      const result = await createCustomAgency({
         name: agencyName,
         ownerId: user.id,
       });
 
-      // Sync updated user to Convex (preserve existing email)
+      // Update user with agency owner role and custom agency ID
       const userEmail = user.emailAddresses[0]?.emailAddress;
       if (userEmail) {
         await syncUser({
@@ -39,21 +34,12 @@ export default function CreateAgencyPage() {
           name: user.fullName || "",
           avatar: user.imageUrl,
           businessRole: "agency_owner",
-          agencyId: organization.id,
+          customAgencyId: result.customId,
         });
       }
 
-      // Try to set the new organization as active, fallback to reload
-      try {
-        if (setActive) {
-          await setActive({ organization: organization });
-        }
-        router.push("/agency-owner/dashboard");
-      } catch (error) {
-        console.log("setActive failed, using page reload:", error);
-        // Fallback: Force page reload to activate organization
-        window.location.href = "/agency-owner/dashboard";
-      }
+      // Redirect to agency dashboard
+      router.push("/agency-owner/dashboard");
     } catch (error) {
       console.error("Failed to create agency:", error);
       setIsLoading(false);
