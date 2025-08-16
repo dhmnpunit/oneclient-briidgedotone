@@ -23,13 +23,7 @@ export default function CreateAgencyPage() {
       // Create Clerk organization
       const organization = await createOrganization({ name: agencyName });
       
-      // Update user metadata with agency info
-      await user.update({
-        unsafeMetadata: {
-          role: "agency_owner",
-          agencyId: organization.id,
-        },
-      });
+      // Agency created successfully - no need to update metadata
 
       // Sync agency to Convex
       await syncAgency({
