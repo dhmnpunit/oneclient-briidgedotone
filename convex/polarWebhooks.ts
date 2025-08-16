@@ -55,38 +55,52 @@ export const processWebhookEvent = mutation({
 async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
   console.log('Handling subscription created:', JSON.stringify(data, null, 2));
   console.log('Metadata:', data.metadata);
-  console.log('Owner ID:', data.metadata?.owner_id);
-  console.log('Price ID:', data.price_id || data.price?.id);
-  console.log('Product ID:', data.product_id || data.product?.id);
+  console.log('Customer object:', data.customer);
+  console.log('Prices array:', data.prices);
+  console.log('Product object:', data.product);
   
   try {
-    // Since metadata was removed, we need to get the user ID from the customer data
-    // Look for customer information in the webhook data
-    const customerId = data.customer_id || data.customer?.id;
-    const customerEmail = data.customer?.email || data.customer_email;
+    // Get customer information from Polar webhook structure
+    const customerId = data.customerId;
+    const customerEmail = data.customer?.email;
+    
+    // Determine plan type from price ID - Polar sends prices array
+    const priceId = data.prices?.[0]?.id;
     
     console.log('Customer ID:', customerId);
     console.log('Customer Email:', customerEmail);
+    console.log('Price ID:', priceId);
     
-    // Try to find user by email if we have it
-    let ownerId = 'unknown';
-    if (customerEmail) {
-      const user = await ctx.db
-        .query("users")
-        .withIndex("by_email", (q) => q.eq("email", customerEmail))
-        .first();
-      
-      if (user) {
-        ownerId = user.clerkId;
-        console.log('Found user by email:', ownerId);
-      }
+    // Validate required data
+    if (!customerEmail) {
+      console.error('No customer email found in webhook data');
+      return { status: 'error', error: 'Missing customer email' };
     }
     
-    // Determine plan type from price ID instead of metadata
-    const priceId = data.price_id || data.price?.id;
-    const planType = priceId ? getPlanTypeFromPriceId(priceId) : 'freelancer';
+    if (!priceId) {
+      console.error('No price ID found in webhook data');
+      return { status: 'error', error: 'Missing price ID' };
+    }
+    
+    // Try to find user by email
+    let ownerId = 'unknown';
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_email", (q) => q.eq("email", customerEmail))
+      .first();
+    
+    if (user) {
+      ownerId = user.clerkId;
+      console.log('Found user by email:', ownerId);
+    } else {
+      console.error('User not found with email:', customerEmail);
+      return { status: 'error', error: 'User not found' };
+    }
+    
+    const planType = getPlanTypeFromPriceId(priceId);
     
     console.log('Determined plan type:', planType, 'from price ID:', priceId);
+    console.log('Available prices:', data.prices);
     
     // Support all plan types
     const validPlanTypes = ['freelancer', 'team_small', 'team_large'];
@@ -103,15 +117,15 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
     
     const subscriptionId = await ctx.db.insert("polarSubscriptions", {
       polarSubscriptionId: data.id,
-      polarCustomerId: data.customer_id,
+      polarCustomerId: data.customerId,
       ownerId: ownerId,
       organizationId: planType !== 'freelancer' ? data.metadata?.organization_id : undefined,
       planType: planType as "freelancer" | "team_small" | "team_large",
       status: data.status,
-      currentPeriodStart: new Date(data.current_period_start).getTime(),
-      currentPeriodEnd: new Date(data.current_period_end).getTime(),
-      trialEnd: data.trial_end ? new Date(data.trial_end).getTime() : undefined,
-      cancelAtPeriodEnd: data.cancel_at_period_end || false,
+      currentPeriodStart: data.currentPeriodStart instanceof Date ? data.currentPeriodStart.getTime() : new Date(data.currentPeriodStart).getTime(),
+      currentPeriodEnd: data.currentPeriodEnd instanceof Date ? data.currentPeriodEnd.getTime() : new Date(data.currentPeriodEnd).getTime(),
+      trialEnd: data.endsAt ? (data.endsAt instanceof Date ? data.endsAt.getTime() : new Date(data.endsAt).getTime()) : undefined,
+      cancelAtPeriodEnd: data.cancelAtPeriodEnd || false,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     });
@@ -179,10 +193,10 @@ async function handleSubscriptionUpdated(ctx: MutationCtx, data: any) {
     // Update subscription
     await ctx.db.patch(existing._id, {
       status: data.status,
-      currentPeriodStart: new Date(data.current_period_start).getTime(),
-      currentPeriodEnd: new Date(data.current_period_end).getTime(),
-      trialEnd: data.trial_end ? new Date(data.trial_end).getTime() : undefined,
-      cancelAtPeriodEnd: data.cancel_at_period_end || false,
+      currentPeriodStart: data.currentPeriodStart instanceof Date ? data.currentPeriodStart.getTime() : new Date(data.currentPeriodStart).getTime(),
+      currentPeriodEnd: data.currentPeriodEnd instanceof Date ? data.currentPeriodEnd.getTime() : new Date(data.currentPeriodEnd).getTime(),
+      trialEnd: data.endsAt ? (data.endsAt instanceof Date ? data.endsAt.getTime() : new Date(data.endsAt).getTime()) : undefined,
+      cancelAtPeriodEnd: data.cancelAtPeriodEnd || false,
       updatedAt: Date.now(),
     });
 
