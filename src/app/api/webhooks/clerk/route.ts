@@ -55,24 +55,13 @@ export async function POST(req: NextRequest) {
         await handleUserEvent(eventData);
         break;
       
+      // Organization events are no longer processed - using custom agency system
       case 'organizationMembership.created':
-        await handleMembershipCreated(eventData);
-        break;
-      
       case 'organizationMembership.updated':
-        await handleMembershipUpdated(eventData);
-        break;
-      
       case 'organizationMembership.deleted':
-        await handleMembershipDeleted(eventData);
-        break;
-      
       case 'organization.created':
-        await handleOrganizationCreated(eventData);
-        break;
-      
       case 'organization.updated':
-        await handleOrganizationUpdated(eventData);
+        console.log(`Skipping Clerk organization event: ${type} - using custom agency system`);
         break;
       
       default:
@@ -180,16 +169,16 @@ async function handleUserEvent(userData: any) {
     return;
   }
 
-  // New user without invitation - assign default freelancer role
+  // New user without invitation - NO default role (must subscribe or be invited)
   await callConvexMutation('users:syncUserFromClerk', {
     clerkId: userData.id,
     email: userEmail,
     name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
     avatar: userData.image_url,
-    businessRole: 'freelancer', // Default role for new users
+    // businessRole: undefined, // No default role - user must subscribe or be invited
   });
   
-  console.log(`User ${userData.id} synced to Convex with freelancer role`);
+  console.log(`User ${userData.id} synced to Convex with NO default role - must subscribe`);
 }
 
 async function handleMembershipCreated(membershipData: any) {

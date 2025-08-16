@@ -34,7 +34,7 @@ function DashboardRedirectContent() {
         switch (convexUser.businessRole) {
           case 'agency_owner':
             // Check if agency owner has created their agency
-            if (!convexUser.agencyId) {
+            if (!convexUser.customAgencyId && !convexUser.agencyId) {
               router.push('/create-agency');
             } else {
               router.push('/agency-owner/dashboard');

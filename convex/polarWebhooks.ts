@@ -148,13 +148,45 @@ async function assignUserRole(ctx: MutationCtx, userId: string, role: string, pl
       .first();
 
     if (existingUser) {
+      // If it's a team plan, create custom agency
+      let customAgencyId = undefined;
+      if (role === 'agency_owner' && (planType === 'team_small' || planType === 'team_large')) {
+        console.log(`Creating custom agency for team plan user ${userId}`);
+        
+        // Create custom agency using internal function
+        const agencyName = existingUser.name ? `${existingUser.name}'s Agency` : 'My Agency';
+        customAgencyId = `agency_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        
+        await ctx.db.insert("agencies", {
+          id: customAgencyId,
+          name: agencyName,
+          ownerId: userId,
+          createdAt: Date.now(),
+        });
+
+        // Create agency membership for owner
+        await ctx.db.insert("agencyMemberships", {
+          agencyId: customAgencyId,
+          userId: userId,
+          role: "owner",
+          joinedAt: Date.now(),
+        });
+        console.log(`Created custom agency ${customAgencyId} for user ${userId}`);
+      }
+
       // Update existing user with role and plan info
-      await ctx.db.patch(existingUser._id, {
+      const updateData: any = {
         businessRole: role as any,
         planType: planType as "freelancer" | "team_small" | "team_large",
         subscriptionId: subscriptionId,
         updatedAt: Date.now(),
-      });
+      };
+
+      if (customAgencyId) {
+        updateData.customAgencyId = customAgencyId;
+      }
+
+      await ctx.db.patch(existingUser._id, updateData);
       console.log(`Updated existing user ${userId} with role ${role} and plan type ${planType}`);
       return { success: true, userId: existingUser._id };
     } else {
