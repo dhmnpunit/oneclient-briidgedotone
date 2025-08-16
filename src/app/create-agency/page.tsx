@@ -22,13 +22,6 @@ export default function CreateAgencyPage() {
     try {
       // Create Clerk organization
       const organization = await createOrganization({ name: agencyName });
-      
-      // Set the new organization as active for the user
-      if (setActive) {
-        await setActive({ organization: organization.id });
-      }
-      
-      // Agency created successfully - no need to update metadata
 
       // Sync agency to Convex
       await syncAgency({
@@ -37,18 +30,30 @@ export default function CreateAgencyPage() {
         ownerId: user.id,
       });
 
-      // Sync updated user to Convex
-      await syncUser({
-        clerkId: user.id,
-        email: user.emailAddresses[0]?.emailAddress || "",
-        name: user.fullName || "",
-        avatar: user.imageUrl,
-        businessRole: "agency_owner",
-        agencyId: organization.id,
-      });
+      // Sync updated user to Convex (preserve existing email)
+      const userEmail = user.emailAddresses[0]?.emailAddress;
+      if (userEmail) {
+        await syncUser({
+          clerkId: user.id,
+          email: userEmail,
+          name: user.fullName || "",
+          avatar: user.imageUrl,
+          businessRole: "agency_owner",
+          agencyId: organization.id,
+        });
+      }
 
-      // Agency setup complete - redirect to dashboard
-      router.push("/agency-owner/dashboard");
+      // Try to set the new organization as active, fallback to reload
+      try {
+        if (setActive) {
+          await setActive({ organization: organization });
+        }
+        router.push("/agency-owner/dashboard");
+      } catch (error) {
+        console.log("setActive failed, using page reload:", error);
+        // Fallback: Force page reload to activate organization
+        window.location.href = "/agency-owner/dashboard";
+      }
     } catch (error) {
       console.error("Failed to create agency:", error);
       setIsLoading(false);
