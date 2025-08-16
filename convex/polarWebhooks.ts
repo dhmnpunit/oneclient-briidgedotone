@@ -106,7 +106,7 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
       polarCustomerId: data.customer_id,
       ownerId: ownerId,
       organizationId: planType !== 'freelancer' ? data.metadata?.organization_id : undefined,
-      planType: planType as "freelancer" | "agency" | "team_small" | "team_large",
+      planType: planType as "freelancer" | "team_small" | "team_large",
       status: data.status,
       currentPeriodStart: new Date(data.current_period_start).getTime(),
       currentPeriodEnd: new Date(data.current_period_end).getTime(),
@@ -118,7 +118,7 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
 
     // Assign role to user in Convex
     if (ownerId !== 'unknown') {
-      await assignUserRole(ctx, ownerId, userRole, planType);
+      await assignUserRole(ctx, ownerId, userRole, planType, subscriptionId);
     }
 
     return { status: 'processed', subscriptionId, action: 'created', userRole };
@@ -129,8 +129,8 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
 }
 
 // Helper function to assign role to user
-async function assignUserRole(ctx: MutationCtx, userId: string, role: string, planType: string) {
-  console.log(`Assigning role ${role} to user ${userId}`);
+async function assignUserRole(ctx: MutationCtx, userId: string, role: string, planType: string, subscriptionId: any) {
+  console.log(`Assigning role ${role} and plan ${planType} to user ${userId}`);
   
   try {
     // Find user in Convex
@@ -140,10 +140,11 @@ async function assignUserRole(ctx: MutationCtx, userId: string, role: string, pl
       .first();
 
     if (existingUser) {
-      // Update existing user with role and plan type
+      // Update existing user with role and plan info
       await ctx.db.patch(existingUser._id, {
         businessRole: role as any,
-        planType: planType as "freelancer" | "agency" | "team_small" | "team_large",
+        planType: planType as "freelancer" | "team_small" | "team_large",
+        subscriptionId: subscriptionId,
         updatedAt: Date.now(),
       });
       console.log(`Updated existing user ${userId} with role ${role} and plan type ${planType}`);

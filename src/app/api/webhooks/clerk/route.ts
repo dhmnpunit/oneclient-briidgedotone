@@ -124,10 +124,10 @@ async function handleUserEvent(userData: any) {
     email: userEmail,
     name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
     avatar: userData.image_url,
-    businessRole: 'freelancer', // Default role until subscription, required by schema
+    businessRole: 'pending', // No role until subscription
   });
   
-  console.log(`User ${userData.id} synced to Convex with default freelancer role`);
+  console.log(`User ${userData.id} synced to Convex with pending role`);
 }
 
 async function handleMembershipCreated(membershipData: any) {

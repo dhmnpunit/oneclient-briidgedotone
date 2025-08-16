@@ -11,7 +11,8 @@ export const syncUserFromClerkInternal = internalMutation({
       v.literal("agency_owner"),
       v.literal("agency_member"),
       v.literal("freelancer"), 
-      v.literal("client")
+      v.literal("client"),
+      v.literal("pending")
     ),
     agencyId: v.optional(v.string()),
     invitedByUserId: v.optional(v.string()),
@@ -98,7 +99,8 @@ export const updateUserRole = internalMutation({
       v.literal("agency_owner"),
       v.literal("agency_member"),
       v.literal("freelancer"), 
-      v.literal("client")
+      v.literal("client"),
+      v.literal("pending")
     ),
   },
   handler: async (ctx, args) => {
@@ -145,7 +147,8 @@ export const syncUserFromClerk = mutation({
       v.literal("agency_owner"),
       v.literal("agency_member"),
       v.literal("freelancer"), 
-      v.literal("client")
+      v.literal("client"),
+      v.literal("pending")
     ),
     agencyId: v.optional(v.string()),
     invitedByUserId: v.optional(v.string()),
