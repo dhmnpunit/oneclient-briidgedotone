@@ -1,6 +1,26 @@
 import { v } from "convex/values";
 import { mutation, QueryCtx, MutationCtx } from "./_generated/server";
 
+// Price ID to Plan Type mapping
+const PRICE_TO_PLAN_MAP = {
+  // Freelancer plans
+  '9f810ea5-30e6-4f96-9737-f1b2bcea59cd': 'freelancer', // monthly
+  '15a23a55-8249-4f48-8b24-821b56328a90': 'freelancer', // yearly
+  
+  // Team Small plans
+  '014f1b14-954a-4578-9c7d-7866f6e1d0f4': 'team_small', // monthly
+  '79bf3df6-4f90-48a7-9a1d-66851934b661': 'team_small', // yearly
+  
+  // Team Large plans
+  '55e39ced-9899-4bbb-ae4b-133378b77935': 'team_large', // monthly
+  '8986b4bc-1b8a-4df7-9dbd-491603919b0b': 'team_large', // yearly
+} as const;
+
+// Helper function to determine plan type from price ID
+function getPlanTypeFromPriceId(priceId: string): string {
+  return PRICE_TO_PLAN_MAP[priceId as keyof typeof PRICE_TO_PLAN_MAP] || 'freelancer';
+}
+
 // Process Polar webhook events
 export const processWebhookEvent = mutation({
   args: {
@@ -33,9 +53,11 @@ export const processWebhookEvent = mutation({
 
 // Handle subscription created
 async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
-  console.log('Handling subscription created:', data);
+  console.log('Handling subscription created:', JSON.stringify(data, null, 2));
   console.log('Metadata:', data.metadata);
   console.log('Owner ID:', data.metadata?.owner_id);
+  console.log('Price ID:', data.price_id || data.price?.id);
+  console.log('Product ID:', data.product_id || data.product?.id);
   
   try {
     // Since metadata was removed, we need to get the user ID from the customer data
@@ -60,7 +82,11 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
       }
     }
     
-    const planType = data.metadata?.plan_type || 'freelancer';
+    // Determine plan type from price ID instead of metadata
+    const priceId = data.price_id || data.price?.id;
+    const planType = priceId ? getPlanTypeFromPriceId(priceId) : 'freelancer';
+    
+    console.log('Determined plan type:', planType, 'from price ID:', priceId);
     
     // Support all plan types
     const validPlanTypes = ['freelancer', 'team_small', 'team_large'];
@@ -80,7 +106,7 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
       polarCustomerId: data.customer_id,
       ownerId: ownerId,
       organizationId: planType !== 'freelancer' ? data.metadata?.organization_id : undefined,
-      planType: planType,
+      planType: planType as "freelancer" | "agency" | "team_small" | "team_large",
       status: data.status,
       currentPeriodStart: new Date(data.current_period_start).getTime(),
       currentPeriodEnd: new Date(data.current_period_end).getTime(),
