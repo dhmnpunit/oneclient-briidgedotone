@@ -20,10 +20,16 @@ export default function AgencyOwnerDashboard() {
   const currentUser = useQuery(api.users.getCurrentUser);
   // const { usage } = useUsageLimits();
   
-  // Only query agency members if we have an agencyId
+  // Get user's agency membership to get the custom agency
+  const userMembership = useQuery(
+    api.customAgencies.getUserAgencyMembership,
+    user?.id ? { userId: user.id } : "skip"
+  );
+  
+  // Get agency members using custom agency system
   const agencyMembers = useQuery(
-    api.agencies.getAgencyMembers,
-    currentUser?.agencyId ? { agencyId: currentUser.agencyId } : "skip"
+    api.customAgencies.getCustomAgencyMembers,
+    userMembership?.agency?.id ? { agencyId: userMembership.agency.id } : "skip"
   );
 
   // Projects with calculated progress and client names
@@ -205,16 +211,29 @@ export default function AgencyOwnerDashboard() {
         <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)] rounded-md">
           <CardContent>
             <div className="flex flex-col gap-3">
-              <p className="text-xs font-bold text-[#565656] uppercase">Plan Usage</p>
+              <p className="text-xs font-bold text-[#565656] uppercase">Team Members</p>
               <div>
-                <p className="text-2xl font-bold text-[#1b1a1a]">
-                  {teamCount}/10 Team
-                </p>
-                <p className="text-2xl font-bold text-[#1b1a1a]">
-                  {clientCount}/50 Clients
+                <p className="text-3xl font-bold text-[#1b1a1a]">
+                  {teamCount}/10
                 </p>
                 <div className="flex items-center gap-1 text-xs mt-2">
-                  <span className="text-green-600">Slots available</span>
+                  <span className="text-green-600">{10 - teamCount} slots available</span>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)] rounded-md">
+          <CardContent>
+            <div className="flex flex-col gap-3">
+              <p className="text-xs font-bold text-[#565656] uppercase">Clients</p>
+              <div>
+                <p className="text-3xl font-bold text-[#1b1a1a]">
+                  {clientCount}/50
+                </p>
+                <div className="flex items-center gap-1 text-xs mt-2">
+                  <span className="text-green-600">{50 - clientCount} slots available</span>
                 </div>
               </div>
             </div>
@@ -231,24 +250,6 @@ export default function AgencyOwnerDashboard() {
                   <div className="flex items-center text-green-500">
                     <ArrowUp className="h-3 w-3" />
                     <span>{utilizationChangePercent}%</span>
-                  </div>
-                  <span className="text-muted-foreground">from last month</span>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="shadow-[0px_2px_4px_rgba(0,0,0,0.03)] rounded-md">
-          <CardContent>
-            <div className="flex flex-col gap-3">
-              <p className="text-xs font-bold text-[#565656] uppercase">Client Satisfaction</p>
-              <div>
-                <p className="text-3xl font-bold text-[#1b1a1a]">{clientSatisfaction}%</p>
-                <div className="flex items-center gap-1 text-xs mt-2">
-                  <div className="flex items-center text-red-500">
-                    <ArrowDown className="h-3 w-3" />
-                    <span>{Math.abs(satisfactionChangePercent)}%</span>
                   </div>
                   <span className="text-muted-foreground">from last month</span>
                 </div>
