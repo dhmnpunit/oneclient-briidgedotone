@@ -108,3 +108,24 @@ export const getUserAgencyMembership = query({
     };
   },
 });
+
+// Create agency membership (for webhook handling)
+export const createMembership = mutation({
+  args: {
+    agencyId: v.string(),
+    userId: v.string(),
+    role: v.string(),
+    invitedBy: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const membershipId = await ctx.db.insert("agencyMemberships", {
+      agencyId: args.agencyId,
+      userId: args.userId,
+      role: args.role,
+      joinedAt: Date.now(),
+      invitedBy: args.invitedBy,
+    });
+
+    return { membershipId };
+  },
+});

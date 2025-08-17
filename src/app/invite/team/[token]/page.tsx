@@ -271,7 +271,7 @@ export default function TeamInvitationPage() {
                       identityPreviewEditButtonIcon: 'text-gray-400'
                     }
                   }}
-                  routing="hash"
+                  forceRedirectUrl={`/invite/team/${token}`}
                   signInUrl="/sign-in"
                 />
               </div>

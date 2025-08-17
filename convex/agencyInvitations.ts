@@ -226,6 +226,30 @@ export const getPendingInvitations = query({
   },
 });
 
+// Get pending invitations by email (for webhook handling)
+export const getPendingInvitationsByEmail = query({
+  args: { email: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("agencyInvitations")
+      .withIndex("by_email", (q) => q.eq("email", args.email))
+      .filter((q) => q.eq(q.field("status"), "pending"))
+      .collect();
+  },
+});
+
+// Mark invitation as accepted (for webhook handling)
+export const markInvitationAccepted = mutation({
+  args: { invitationId: v.id("agencyInvitations") },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.invitationId, {
+      status: "accepted",
+      acceptedAt: Date.now(),
+    });
+    return { success: true };
+  },
+});
+
 // Cancel invitation
 export const cancelInvitation = mutation({
   args: { invitationId: v.id("agencyInvitations") },

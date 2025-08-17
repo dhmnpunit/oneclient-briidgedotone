@@ -99,12 +99,12 @@ async function handleUserEvent(userData: any) {
   
   // Check for client invitation first
   if (userEmail) {
-    const pendingInvitations = await convex.query(api.clientInvitations.getInvitationsByEmail, {
+    const pendingClientInvitations = await convex.query(api.clientInvitations.getInvitationsByEmail, {
       email: userEmail
     });
 
-    if (pendingInvitations && pendingInvitations.length > 0) {
-      const invitation = pendingInvitations[0];
+    if (pendingClientInvitations && pendingClientInvitations.length > 0) {
+      const invitation = pendingClientInvitations[0];
       console.log(`Creating user with client role via invitation`);
       
       await convex.mutation(api.users.syncUserFromClerk, {
@@ -119,6 +119,41 @@ async function handleUserEvent(userData: any) {
       });
       
       console.log(`User ${userData.id} created as client via invitation`);
+      return;
+    }
+
+    // Check for team invitation
+    const pendingTeamInvitations = await convex.query(api.agencyInvitations.getPendingInvitationsByEmail, {
+      email: userEmail
+    });
+
+    if (pendingTeamInvitations && pendingTeamInvitations.length > 0) {
+      const invitation = pendingTeamInvitations[0];
+      console.log(`Creating user with agency_member role via team invitation`);
+      
+      await convex.mutation(api.users.syncUserFromClerk, {
+        clerkId: userData.id,
+        email: userEmail,
+        name: userName,
+        avatar: userData.image_url,
+        businessRole: 'agency_member',
+        customAgencyId: invitation.agencyId,
+      });
+
+      // Create agency membership
+      await convex.mutation(api.customAgencies.createMembership, {
+        agencyId: invitation.agencyId,
+        userId: userData.id,
+        role: 'member',
+        invitedBy: invitation.inviterUserId,
+      });
+
+      // Mark invitation as accepted
+      await convex.mutation(api.agencyInvitations.markInvitationAccepted, {
+        invitationId: invitation._id,
+      });
+      
+      console.log(`User ${userData.id} created as agency_member via team invitation`);
       return;
     }
   }
