@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { X, Mail, Calendar, Briefcase, Award, Clock, User, AtSign, CheckCircle, UserPlus, MapPin, Building } from "lucide-react";
+import { X, Mail, Calendar, Briefcase, Award, Clock, User, AtSign, CheckCircle, UserPlus, MapPin, Building, Plus } from "lucide-react";
 import Image from 'next/image';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useQuery } from "convex/react";
@@ -234,308 +234,185 @@ export default function TeamPage() {
       
       {/* Team Member Profile Details Slider */}
       <div 
-        className={`fixed top-0 right-0 w-full md:w-[500px] h-full bg-[#EFEFEF] shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
+        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-white shadow-lg transform transition-transform duration-300 ease-in-out z-50 flex flex-col ${
           showProfileDetailSlider ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         {selectedTeamMember && (
-          <div className="p-6 h-full flex flex-col">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold">Team Member Profile</h2>
-              <button onClick={handleCloseProfileSlider} className="text-gray-500 hover:text-gray-700">
-                <X className="h-6 w-6" />
-              </button>
+          <>
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50 flex justify-between items-center">
+              <h3 className="text-lg font-semibold text-gray-900">Team Member Details</h3>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleCloseProfileSlider} title="Close Panel">
+                <X className="h-5 w-5 text-gray-500" />
+              </Button>
             </div>
-            
-            <div className="flex-1 overflow-y-auto">
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {/* Member profile header */}
-              <div className="flex flex-col items-center mb-6">
-                <div className="h-24 w-24 rounded-full overflow-hidden mb-4 bg-white flex items-center justify-center border border-gray-200">
+              <div className="text-center">
+                <div className="inline-flex h-20 w-20 rounded-full overflow-hidden mb-4 bg-gradient-to-br from-blue-50 to-indigo-100 border-2 border-gray-200 shadow-sm">
                   <Image 
                     src={getAvatarUrl(selectedTeamMember.name || selectedTeamMember.email)} 
                     alt={selectedTeamMember.name || selectedTeamMember.email}
-                    width={96}
-                    height={96}
+                    width={80}
+                    height={80}
                     style={{ width: '100%', height: 'auto' }}
                     className="object-cover"
                     onError={(e) => {
                       // Fallback to first letter of name if image fails
                       const target = e.target as HTMLImageElement;
                       target.style.display = 'none';
-                      target.parentElement!.innerHTML = `<div class="flex items-center justify-center w-full h-full text-lg font-semibold">${(selectedTeamMember.name || selectedTeamMember.email).charAt(0)}</div>`;
+                      target.parentElement!.innerHTML = `<div class="flex items-center justify-center w-full h-full text-xl font-semibold text-indigo-600">${(selectedTeamMember.name || selectedTeamMember.email).charAt(0)}</div>`;
                     }}
                   />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900">{selectedTeamMember.name || selectedTeamMember.email}</h3>
-                <p className="text-sm text-gray-500 mb-2">{selectedTeamMember.jobTitle || selectedTeamMember.businessRole}</p>
-                
-                {/* Status badge */}
-                <div className="mb-3">
-                  <span className="px-3 py-1 text-sm rounded-full bg-green-100 text-green-800 font-medium">
-                    Active
-                  </span>
-                </div>
-                
-                <div className="flex items-center space-x-1 text-amber-500">
-                  {[...Array(5)].map((_, i) => (
-                    <span key={i} className="text-lg text-gray-300">
-                      ★
-                    </span>
-                  ))}
-                  <span className="text-sm text-gray-700 ml-1">(Rating not available)</span>
+                <h4 className="text-lg font-semibold text-gray-900 mb-2">{selectedTeamMember.name || selectedTeamMember.email}</h4>
+                <span className="inline-flex px-3 py-1 text-xs font-medium rounded-full bg-green-100 text-green-700">
+                  Active
+                </span>
+              </div>
+
+              {/* Contact Information */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Contact Information</h5>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Email</span>
+                    <span className="text-sm font-medium text-gray-900">{selectedTeamMember.email}</span>
+                  </div>
+                  {selectedTeamMember.phone && (
+                    <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                      <span className="text-sm text-gray-600">Phone</span>
+                      <span className="text-sm font-medium text-gray-900">{selectedTeamMember.phone}</span>
+                    </div>
+                  )}
+                  {selectedTeamMember.location && (
+                    <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                      <span className="text-sm text-gray-600">Location</span>
+                      <span className="text-sm font-medium text-gray-900">{selectedTeamMember.location}</span>
+                    </div>
+                  )}
                 </div>
               </div>
               
-              {/* Tabbed content */}
-              <Tabs defaultValue="info" className="w-full">
-                <TabsList className="grid grid-cols-3 mb-4">
-                  <TabsTrigger value="info" className="text-xs py-2">Basic Info</TabsTrigger>
-                  <TabsTrigger value="performance" className="text-xs py-2">Performance</TabsTrigger>
-                  <TabsTrigger value="projects" className="text-xs py-2">Projects</TabsTrigger>
-                </TabsList>
-                
-                {/* Basic Info Tab */}
-                <TabsContent value="info" className="space-y-4">
-                  {/* Personal Information */}
-                  <div className="bg-white rounded-lg p-4 border border-[#E0E0E0]">
-                    <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                      <Briefcase className="h-4 w-4 mr-2 text-gray-500" />
-                      Basic Information
-                    </h4>
-                    
-                    <div className="divide-y divide-gray-100">
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Full Name</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.name || selectedTeamMember.email}</span>
-                      </div>
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Position</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.jobTitle || selectedTeamMember.businessRole}</span>
-                      </div>
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Department</span>
-                        <span className="w-2/3 text-sm font-medium">
-                          {(selectedTeamMember.jobTitle || selectedTeamMember.businessRole || "").includes("Developer") || 
-                           (selectedTeamMember.jobTitle || selectedTeamMember.businessRole || "").includes("Engineer") 
-                            ? "Engineering" 
-                            : (selectedTeamMember.jobTitle || selectedTeamMember.businessRole || "").includes("Designer") 
-                              ? "Design" 
-                              : "Operations"}
-                        </span>
-                      </div>
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Join Date</span>
-                        <span className="w-2/3 text-sm font-medium">{new Date(selectedTeamMember.joinedAt || selectedTeamMember.createdAt).toLocaleDateString()}</span>
-                      </div>
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Status</span>
-                        <span className="w-2/3 text-sm font-medium">Full-time</span>
-                      </div>
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Employee ID</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.clerkId}</span>
-                      </div>
+              {/* Team Member Information */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Member Information</h5>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Role</span>
+                    <span className="text-sm font-medium text-gray-900">{formatRole(selectedTeamMember.jobTitle || selectedTeamMember.businessRole)}</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Date Joined</span>
+                    <span className="text-sm font-medium text-gray-900">{new Date(selectedTeamMember.joinedAt || selectedTeamMember.createdAt).toLocaleDateString()}</span>
+                  </div>
+                  {selectedTeamMember.company && (
+                    <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                      <span className="text-sm text-gray-600">Company</span>
+                      <span className="text-sm font-medium text-gray-900">{selectedTeamMember.company}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Current Work */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Current Work</h5>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Active Projects</span>
+                    <span className="text-sm font-medium text-gray-900">0</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Current Tasks</span>
+                    <span className="text-sm font-medium text-gray-900">0</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Shared Projects */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Shared Projects</h5>
+                <div className="space-y-3">
+                  <div className="py-3 px-3 bg-gray-50 rounded-lg text-center">
+                    <span className="text-sm text-gray-500">No shared projects</span>
+                    <p className="text-xs text-gray-400 mt-1">Projects you both work on will appear here</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Collaboration */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Collaboration</h5>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Shared Clients</span>
+                    <span className="text-sm font-medium text-gray-900">0</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Team Projects</span>
+                    <span className="text-sm font-medium text-gray-900">0</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Skills & Expertise */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Skills & Expertise</h5>
+                <div className="space-y-3">
+                  <div className="py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600 block mb-2">Primary Role</span>
+                    <span className="text-sm font-medium text-gray-900">{formatRole(selectedTeamMember.jobTitle || selectedTeamMember.businessRole)}</span>
+                  </div>
+                  <div className="py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600 block mb-2">Specializations</span>
+                    <div className="flex flex-wrap gap-2">
+                      <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                        Team Collaboration
+                      </span>
+                      <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                        Client Communication
+                      </span>
                     </div>
                   </div>
-                  
-                  {/* Contact Information */}
-                  <div className="bg-white rounded-lg p-4 border border-[#E0E0E0]">
-                    <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                      <Mail className="h-4 w-4 mr-2 text-gray-500" />
-                      Contact Information
-                    </h4>
-                    
-                    <div className="divide-y divide-gray-100">
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Email</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.email}</span>
-                      </div>
-                      {selectedTeamMember.phone && (
-                        <div className="py-2 flex">
-                          <span className="w-1/3 text-sm text-gray-500">Phone</span>
-                          <span className="w-2/3 text-sm font-medium">{selectedTeamMember.phone}</span>
-                        </div>
-                      )}
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Slack</span>
-                        <span className="w-2/3 text-sm font-medium">@{(selectedTeamMember.name || selectedTeamMember.email).split(' ')[0].toLowerCase()}</span>
-                      </div>
-                      {selectedTeamMember.location && (
-                        <div className="py-2 flex">
-                          <span className="w-1/3 text-sm text-gray-500">Location</span>
-                          <span className="w-2/3 text-sm font-medium">{selectedTeamMember.location}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  
-                  {/* Availability */}
-                  <div className="bg-white rounded-lg p-4 border border-[#E0E0E0]">
-                    <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                      <Clock className="h-4 w-4 mr-2 text-gray-500" />
-                      Availability & Schedule
-                    </h4>
-                    
-                    <div className="divide-y divide-gray-100">
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Status</span>
-                        <span className="w-2/3">
-                          <span className="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Available</span>
-                        </span>
-                      </div>
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Work Hours</span>
-                        <span className="w-2/3 text-sm font-medium">9:00 AM - 6:00 PM (GMT+3)</span>
-                      </div>
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Time Zone</span>
-                        <span className="w-2/3 text-sm font-medium">Istanbul (GMT+3)</span>
-                      </div>
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Next Time Off</span>
-                        <span className="w-2/3 text-sm font-medium">No scheduled time off</span>
-                      </div>
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Capacity</span>
-                        <span className="w-2/3 text-sm font-medium">
-                          Available for new assignments
-                        </span>
-                      </div>
-                    </div>
-                    
-                    {/* Weekly availability visualization */}
-                    <div className="mt-3">
-                      <h5 className="text-xs font-medium text-gray-500 mb-2">Weekly Availability</h5>
-                      <div className="grid grid-cols-5 gap-1 text-center">
-                        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((day) => (
-                          <div key={day} className="text-xs">
-                            <div className="mb-1 font-medium">{day}</div>
-                            <div className="h-6 bg-green-100 text-green-800 rounded text-[10px] flex items-center justify-center">
-                              Available
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </TabsContent>
-                
-                {/* Performance Tab */}
-                <TabsContent value="performance" className="space-y-4">
-                  {/* Performance Metrics */}
-                  <div className="bg-white rounded-lg p-4 border border-[#E0E0E0]">
-                    <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                      <Award className="h-4 w-4 mr-2 text-gray-500" />
-                      Performance Metrics
-                    </h4>
-                    
-                    <div className="divide-y divide-gray-100">
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Status</span>
-                        <span className="w-2/3 text-sm font-medium">Active Team Member</span>
-                      </div>
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Role</span>
-                        <span className="w-2/3 text-sm font-medium">{selectedTeamMember.jobTitle || selectedTeamMember.businessRole}</span>
-                      </div>
-                      <div className="py-2 flex">
-                        <span className="w-1/3 text-sm text-gray-500">Department</span>
-                        <span className="w-2/3 text-sm font-medium">
-                          {(selectedTeamMember.jobTitle || selectedTeamMember.businessRole || "").includes("Developer") || 
-                           (selectedTeamMember.jobTitle || selectedTeamMember.businessRole || "").includes("Engineer") 
-                            ? "Engineering" 
-                            : (selectedTeamMember.jobTitle || selectedTeamMember.businessRole || "").includes("Designer") 
-                              ? "Design" 
-                              : "Operations"}
-                        </span>
-                      </div>
-                    </div>
-                    
-                    {/* Performance Chart - Simplified version */}
-                    <div className="mt-4">
-                      <h5 className="text-xs font-medium text-gray-500 mb-2">Monthly Task Completion</h5>
-                      <div className="h-[100px] flex items-end space-x-2">
-                        {[65, 80, 45, 90, 75, 60].map((height, i) => (
-                          <div key={i} className="flex-1 flex flex-col items-center">
-                            <div
-                              className="w-full bg-blue-500 rounded-t"
-                              style={{ height: `${height}%` }}
-                            ></div>
-                            <span className="text-xs mt-1">{['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'][i]}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    
-                    {/* Skills Assessment Visualization */}
-                    <div className="mt-5">
-                      <h5 className="text-xs font-medium text-gray-500 mb-3">Skills Assessment</h5>
-                      <div className="space-y-3">
-                        <div>
-                          <div className="flex justify-between text-xs mb-1">
-                            <span>Technical Skills</span>
-                            <span>85%</span>
-                          </div>
-                          <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                            <div className="h-full bg-indigo-500" style={{ width: '85%' }}></div>
-                          </div>
-                        </div>
-                        <div>
-                          <div className="flex justify-between text-xs mb-1">
-                            <span>Communication</span>
-                            <span>90%</span>
-                          </div>
-                          <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                            <div className="h-full bg-indigo-500" style={{ width: '90%' }}></div>
-                          </div>
-                        </div>
-                        <div>
-                          <div className="flex justify-between text-xs mb-1">
-                            <span>Problem Solving</span>
-                            <span>78%</span>
-                          </div>
-                          <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                            <div className="h-full bg-indigo-500" style={{ width: '78%' }}></div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </TabsContent>
-                
-                {/* Projects Tab */}
-                <TabsContent value="projects" className="space-y-4">
-                  {/* Projects Assignments */}
-                  <div className="bg-white rounded-lg p-4 border border-[#E0E0E0]">
-                    <h4 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                      <Calendar className="h-4 w-4 mr-2 text-gray-500" />
-                      Project Assignments
-                    </h4>
-                    
-                    <div className="space-y-3">
-                      <p className="text-sm text-gray-500 text-center py-4">
-                        Project assignments are managed by agency owners.
-                        <br />
-                        Contact your agency owner to view project details.
-                      </p>
-                    </div>
-                  </div>
-                </TabsContent>
-              </Tabs>
+                </div>
+              </div>
             </div>
-            
-            {/* Action buttons - View only for agency members */}
-            <div className="mt-6">
+
+            {/* Footer */}
+            <div className="p-4 border-t border-gray-200 bg-gray-50 space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <Button 
+                  variant="outline"
+                  onClick={() => {
+                    alert('View shared projects functionality coming soon');
+                  }}
+                >
+                  <Calendar className="h-4 w-4 mr-1" />
+                  Projects
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => {
+                    alert('Request collaboration functionality coming soon');
+                  }}
+                >
+                  <Plus className="h-4 w-4 mr-1" />
+                  Collaborate
+                </Button>
+              </div>
               <Button 
-                variant="outline" 
-                className="w-full h-10 cursor-pointer"
+                className="w-full bg-black hover:bg-gray-800 text-white"
                 onClick={() => window.location.href = `/agency-member/messages?user=${selectedTeamMember.clerkId}`}
               >
                 <Mail className="h-4 w-4 mr-2" />
                 Send Message
               </Button>
             </div>
-          </div>
+          </>
         )}
       </div>
       
