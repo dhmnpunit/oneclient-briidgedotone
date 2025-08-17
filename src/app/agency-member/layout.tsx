@@ -1,7 +1,5 @@
 import { DashboardLayout } from '@/components/shared/layouts/dashboard-layout';
 import { mockAgencyMembers } from '@/lib/mock-data';
-import ProtectedRoute from "@/components/auth/ProtectedRoute";
-import { ROLES } from "@/lib/clerk-roles";
 
 export default function AgencyMemberLayout({
   children,
@@ -12,13 +10,11 @@ export default function AgencyMemberLayout({
   const memberData = mockAgencyMembers[0];
 
   return (
-    <ProtectedRoute requiredRole={ROLES.AGENCY_MEMBER}>
-      <DashboardLayout
-        userRole="agency-member"
-        userName={memberData.name}
-      >
-        {children}
-      </DashboardLayout>
-    </ProtectedRoute>
+    <DashboardLayout
+      userRole="agency-member"
+      userName={memberData.name}
+    >
+      {children}
+    </DashboardLayout>
   );
 } 

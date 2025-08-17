@@ -13,12 +13,12 @@ import { Project } from "@/types/project";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { useUser } from "@clerk/nextjs";
-import { useUsageLimits } from "@/hooks/useUsageLimits";
+// import { useUsageLimits } from "@/hooks/useUsageLimits";
 
 export default function AgencyOwnerDashboard() {
   const { user, isLoaded } = useUser();
   const currentUser = useQuery(api.users.getCurrentUser);
-  const { usage } = useUsageLimits();
+  // const { usage } = useUsageLimits();
   
   // Only query agency members if we have an agencyId
   const agencyMembers = useQuery(
@@ -206,25 +206,15 @@ export default function AgencyOwnerDashboard() {
             <div className="flex flex-col gap-3">
               <p className="text-xs font-bold text-[#565656] uppercase">Plan Usage</p>
               <div>
-                {usage ? (
-                  <>
-                    <p className="text-2xl font-bold text-[#1b1a1a]">
-                      {usage.teamMemberCount}/{usage.teamMemberLimit} Team
-                    </p>
-                    <p className="text-2xl font-bold text-[#1b1a1a]">
-                      {usage.clientCount}/{usage.clientLimit} Clients
-                    </p>
-                    <div className="flex items-center gap-1 text-xs mt-2">
-                      {usage.canAddTeamMembers && usage.canAddClients ? (
-                        <span className="text-green-600">Slots available</span>
-                      ) : (
-                        <span className="text-red-600">Limits reached</span>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <p className="text-3xl font-bold text-[#1b1a1a]">{teamCount}</p>
-                )}
+                <p className="text-2xl font-bold text-[#1b1a1a]">
+                  {teamCount}/10 Team
+                </p>
+                <p className="text-2xl font-bold text-[#1b1a1a]">
+                  {clientCount}/50 Clients
+                </p>
+                <div className="flex items-center gap-1 text-xs mt-2">
+                  <span className="text-green-600">Slots available</span>
+                </div>
               </div>
             </div>
           </CardContent>

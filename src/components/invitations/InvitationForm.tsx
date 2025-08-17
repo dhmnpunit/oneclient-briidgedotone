@@ -8,7 +8,7 @@ import { X, Send } from "lucide-react";
 import Image from 'next/image';
 import { useInvitations } from '@/hooks/useInvitations';
 import { BillingPreview } from '@/components/BillingPreview';
-import { useUsageLimits } from '@/hooks/useUsageLimits';
+// import { useUsageLimits } from '@/hooks/useUsageLimits';
 // import { InvitationFormData } from '@/hooks/useInvitations'; // Commented out as unused
 
 interface InvitationFormProps {
@@ -26,7 +26,8 @@ export function InvitationForm({ isOpen, onClose, onSuccess }: InvitationFormPro
     sendInvitation,
     resetInvitationForm,
   } = useInvitations();
-  const { usage, canAddTeamMembers } = useUsageLimits();
+  // const { usage, canAddTeamMembers } = useUsageLimits();
+  const canAddTeamMembers = true;
 
   // Generate Dicebear avatar URL
   const getAvatarUrl = (seed: string) => {

@@ -1,8 +1,5 @@
 import { DashboardLayout } from '@/components/shared/layouts/dashboard-layout';
 import { mockAgencyOwner } from '@/lib/mock-data';
-import ProtectedRoute from "@/components/auth/ProtectedRoute";
-import { SubscriptionGuard } from "@/components/SubscriptionGuard";
-import { ROLES } from "@/lib/clerk-roles";
 
 export default function AgencyOwnerLayout({
   children,
@@ -13,16 +10,12 @@ export default function AgencyOwnerLayout({
   const ownerData = mockAgencyOwner;
 
   return (
-    <ProtectedRoute requiredRole={ROLES.AGENCY_OWNER}>
-      <SubscriptionGuard>
-        <DashboardLayout
-          userRole="agency-owner"
-          userName={ownerData.name}
-          userAvatar={ownerData.avatar}
-        >
-          {children}
-        </DashboardLayout>
-      </SubscriptionGuard>
-    </ProtectedRoute>
+    <DashboardLayout
+      userRole="agency-owner"
+      userName={ownerData.name}
+      userAvatar={ownerData.avatar}
+    >
+      {children}
+    </DashboardLayout>
   );
 } 

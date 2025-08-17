@@ -28,7 +28,7 @@ import { useUser, useSessionList, useClerk } from '@clerk/nextjs';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { POLAR_PLANS } from '@/lib/polar-config';
-import { useUsageLimits } from '@/hooks/useUsageLimits';
+// import { useUsageLimits } from '@/hooks/useUsageLimits';
 import { 
   Table, 
   TableBody, 
@@ -147,7 +147,7 @@ export default function SettingsPage() {
   );
   
   // Get usage limits
-  const { usage } = useUsageLimits();
+  // const { usage } = useUsageLimits();
   
   // Local state for form editing
   const [profile, setProfile] = useState({

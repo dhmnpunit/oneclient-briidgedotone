@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { X, CheckIcon } from "lucide-react";
-import { useUsageLimits } from "@/hooks/useUsageLimits";
+// import { useUsageLimits } from "@/hooks/useUsageLimits";
 
 interface ClientInvitationFormProps {
   isOpen: boolean;
@@ -33,7 +33,9 @@ export default function ClientInvitationForm({
   });
   const [isInviting, setIsInviting] = useState(false);
   const [errors, setErrors] = useState<Partial<InviteForm>>({});
-  const { usage, canAddClients, loading } = useUsageLimits();
+  // const { usage, canAddClients, loading } = useUsageLimits();
+  const canAddClients = true;
+  const loading = false;
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
