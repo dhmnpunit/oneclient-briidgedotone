@@ -44,15 +44,6 @@ export async function POST(req: NextRequest) {
         await handleUserEvent(eventData);
         break;
       
-      // Organization events are no longer processed - using custom agency system
-      case 'organizationMembership.created':
-      case 'organizationMembership.updated':
-      case 'organizationMembership.deleted':
-      case 'organization.created':
-      case 'organization.updated':
-        console.log(`Skipping Clerk organization event: ${type} - using custom agency system`);
-        break;
-      
       default:
         console.log(`Unhandled webhook event type: ${type}`);
     }
@@ -170,23 +161,3 @@ async function handleUserEvent(userData: any) {
   console.log(`User ${userData.id} created successfully with ID: ${result} - NO role assigned`);
 }
 
-// These functions are no longer used but kept for backward compatibility
-async function handleMembershipCreated(membershipData: any) {
-  console.log('Skipping membership created - using custom agency system');
-}
-
-async function handleMembershipUpdated(membershipData: any) {
-  console.log('Skipping membership updated - using custom agency system');
-}
-
-async function handleMembershipDeleted(membershipData: any) {
-  console.log('Skipping membership deleted - using custom agency system');
-}
-
-async function handleOrganizationCreated(organizationData: any) {
-  console.log('Skipping organization created - using custom agency system');
-}
-
-async function handleOrganizationUpdated(organizationData: any) {
-  console.log('Skipping organization updated - using custom agency system');
-}
