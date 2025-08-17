@@ -3,7 +3,6 @@
 import React from 'react';
 import { Button } from "@/components/ui/button";
 import { X, AlertTriangle } from "lucide-react";
-import { BillingPreview } from './BillingPreview';
 
 interface RemoveMemberModalProps {
   isOpen: boolean;
@@ -39,8 +38,6 @@ export function RemoveMemberModal({ isOpen, memberName, onConfirm, onCancel }: R
               This action cannot be undone.
             </p>
             
-            {/* Billing Preview */}
-            <BillingPreview type="remove" memberName={memberName} />
             
             <div className="flex gap-3">
               <Button 
