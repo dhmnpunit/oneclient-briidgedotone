@@ -5,7 +5,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { X, Mail, Calendar, Briefcase, Award, Clock } from "lucide-react";
 import Image from 'next/image';
-import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
@@ -33,8 +32,6 @@ interface TeamMember {
 
 
 
-// Team role types for filtering
-type Role = "All" | "Designers" | "Developers" | "Managers";
 
 export default function TeamPage() {
   const { user, isLoaded } = useUser();
@@ -51,7 +48,6 @@ export default function TeamPage() {
     userMembership?.agency?.id ? { agencyId: userMembership.agency.id } : "skip"
   );
 
-  const [filter, setFilter] = useState<Role>("All");
   const [showProfileDetailSlider, setShowProfileDetailSlider] = useState(false);
   const [selectedTeamMember, setSelectedTeamMember] = useState<TeamMember | null>(null);
 
@@ -61,16 +57,8 @@ export default function TeamPage() {
   };
 
 
-  // Filter team members using real Convex data
-  const filteredTeamMembers = (agencyMembers || [])
-    .filter(member => {
-      // Apply role filter - using jobTitle and businessRole fields from Convex
-      if (filter === "All") return true;
-      if (filter === "Designers") return member.jobTitle?.includes("Designer") || member.businessRole?.includes("Designer") || false;
-      if (filter === "Developers") return member.jobTitle?.includes("Developer") || member.jobTitle?.includes("Engineer") || member.businessRole?.includes("Engineer") || false;
-      if (filter === "Managers") return member.jobTitle?.includes("Manager") || member.businessRole?.includes("Manager") || false;
-      return true;
-    });
+  // Get all team members without filtering
+  const teamMembers = agencyMembers || [];
 
   // Add a new function to handle opening the team member profile details slider
   const handleViewMemberProfile = (member: TeamMember) => {
@@ -108,36 +96,15 @@ export default function TeamPage() {
         </div>
       </div>
 
-      {/* Filter tabs */}
-      <div className="mb-6 flex flex-col md:flex-row justify-between gap-4">
-        <div className="border-b w-full md:w-auto">
-          <div className="flex -mb-px">
-            {(["All", "Designers", "Developers", "Managers"] as Role[]).map((role) => (
-              <button
-                key={role}
-                onClick={() => setFilter(role)}
-                className={cn(
-                  "py-2 px-4 text-sm font-medium transition-colors",
-                  filter === role
-                    ? "border-b-2 border-primary text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {role}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
 
       {/* Team members grid */}
-      {filteredTeamMembers.length === 0 ? (
+      {teamMembers.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground">
-          No team members found matching your criteria. Try adjusting your filters.
+          No team members found.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredTeamMembers.map((member) => (
+          {teamMembers.map((member) => (
             <Card key={member._id} className="overflow-hidden">
               <CardContent>
                 <div className="flex items-start justify-between mb-6">
