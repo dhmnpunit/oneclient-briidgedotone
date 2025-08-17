@@ -18,32 +18,25 @@ export async function GET(req: NextRequest) {
       token
     });
 
-    if (!invitation) {
+    console.log('Invitation validation result:', invitation);
+
+    if (!invitation || !invitation.valid) {
       return NextResponse.json({ 
-        error: 'Invalid or expired invitation',
+        error: invitation?.error || 'Invalid or expired invitation',
         valid: false 
       }, { status: 404 });
     }
 
-    // Get agency details
-    const agency = await convex.query(api.customAgencies.getAgencyByCustomId, {
-      customId: invitation.agencyId
-    });
-
-    // Get inviter details
-    const inviter = await convex.query(api.users.getUserByClerkId, {
-      clerkId: invitation.inviterUserId
-    });
-
+    // The Convex function already returns agency and inviter details
     return NextResponse.json({
       valid: true,
       invitation: {
-        agencyName: agency?.name || 'Unknown Agency',
-        inviterName: inviter?.name || 'Team Member',
-        email: invitation.email,
-        name: invitation.name,
-        personalMessage: invitation.personalMessage,
-        expiresAt: invitation.expiresAt
+        agencyName: invitation.agency?.name || 'Unknown Agency',
+        inviterName: invitation.inviter?.name || 'Team Member',
+        email: invitation.invitation.email,
+        name: invitation.invitation.name,
+        personalMessage: invitation.invitation.personalMessage,
+        expiresAt: invitation.invitation.expiresAt
       }
     });
 
