@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { X, Mail, Calendar, Briefcase, Award, Clock } from "lucide-react";
+import { X, Mail, Calendar, Briefcase, Award, Clock, User, AtSign, CheckCircle, UserPlus, MapPin, Building } from "lucide-react";
 import Image from 'next/image';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useQuery } from "convex/react";
@@ -29,6 +29,28 @@ interface TeamMember {
   joinedAt?: number;
   invitedBy?: string;
 }
+
+// Helper function to format role labels
+const formatRole = (role?: string) => {
+  if (!role) return 'Team Member';
+  
+  const roleMap: { [key: string]: string } = {
+    'agency_owner': 'Agency Owner',
+    'agency_member': 'Team Member',
+    'UI/UX Designer': 'UI/UX Designer',
+    'Frontend Developer': 'Frontend Developer',
+    'Backend Developer': 'Backend Developer',
+    'Full Stack Developer': 'Full Stack Developer',
+    'QA Engineer': 'QA Engineer',
+    'DevOps Engineer': 'DevOps Engineer',
+    'Project Manager': 'Project Manager',
+    'Product Manager': 'Product Manager',
+    'Technical Writer': 'Technical Writer'
+  };
+  
+  return roleMap[role] || role;
+};
+
 
 
 
@@ -99,22 +121,26 @@ export default function TeamPage() {
 
       {/* Team members grid */}
       {teamMembers.length === 0 ? (
-        <div className="text-center py-8 text-muted-foreground">
-          No team members found.
+        <div className="text-center py-12">
+          <div className="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
+            <User className="w-8 h-8 text-gray-400" />
+          </div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">No team members found</h3>
+          <p className="text-gray-500">Your team directory will appear here once members join.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {teamMembers.map((member) => (
-            <Card key={member._id} className="overflow-hidden">
+            <Card key={member._id} className="overflow-hidden border-gray-200">
               <CardContent>
-                <div className="flex items-start justify-between mb-6">
+                <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center">
-                    <div className="w-12 h-12 rounded-full overflow-hidden mr-3 bg-muted flex items-center justify-center">
+                    <div className="w-14 h-14 rounded-full overflow-hidden mr-3 bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center border-2 border-white shadow-sm">
                       <Image 
                         src={getAvatarUrl(member.name || member.email)} 
                         alt={member.name || member.email}
-                        width={48}
-                        height={48}
+                        width={56}
+                        height={56}
                         style={{ width: '100%', height: 'auto' }}
                         className="object-cover"
                         onError={(e) => {
@@ -122,57 +148,81 @@ export default function TeamPage() {
                           const target = e.target as HTMLImageElement;
                           target.style.display = 'none';
                           const fallbackLetter = (member.name || member.email).charAt(0).toUpperCase();
-                          target.parentElement!.innerHTML = `<div class="flex items-center justify-center w-full h-full text-lg font-semibold">${fallbackLetter}</div>`;
+                          target.parentElement!.innerHTML = `<div class="flex items-center justify-center w-full h-full text-lg font-semibold text-indigo-600">${fallbackLetter}</div>`;
                         }}
                       />
                     </div>
-                    <div>
-                      <h3 className="font-semibold text-base">{member.name || member.email}</h3>
-                      <p className="text-sm text-muted-foreground">{member.jobTitle || member.businessRole}</p>
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-base text-gray-900 mb-1">{member.name || member.email}</h3>
+                      <p className="text-sm text-muted-foreground">{formatRole(member.jobTitle || member.businessRole)}</p>
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Email</span>
-                    <span className="text-sm">{member.email}</span>
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center py-1">
+                    <div className="flex items-center">
+                      <AtSign className="w-4 h-4 text-gray-400 mr-2" />
+                      <span className="text-sm text-gray-500 font-medium">Email</span>
+                    </div>
+                    <span className="text-sm text-gray-900 font-medium truncate max-w-[180px]" title={member.email}>{member.email}</span>
                   </div>
 
                   {member.company && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Company</span>
-                      <span className="text-sm">{member.company}</span>
+                    <div className="flex justify-between items-center py-1">
+                      <div className="flex items-center">
+                        <Building className="w-4 h-4 text-gray-400 mr-2" />
+                        <span className="text-sm text-gray-500 font-medium">Company</span>
+                      </div>
+                      <span className="text-sm text-gray-900 font-medium">{member.company}</span>
                     </div>
                   )}
 
                   {member.location && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Location</span>
-                      <span className="text-sm">{member.location}</span>
+                    <div className="flex justify-between items-center py-1">
+                      <div className="flex items-center">
+                        <MapPin className="w-4 h-4 text-gray-400 mr-2" />
+                        <span className="text-sm text-gray-500 font-medium">Location</span>
+                      </div>
+                      <span className="text-sm text-gray-900 font-medium">{member.location}</span>
                     </div>
                   )}
 
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Member Since</span>
-                    <span className="text-sm">{new Date(member.joinedAt || member.createdAt).toLocaleDateString()}</span>
+                  <div className="flex justify-between items-center py-1">
+                    <div className="flex items-center">
+                      <UserPlus className="w-4 h-4 text-gray-400 mr-2" />
+                      <span className="text-sm text-gray-500 font-medium">Member Since</span>
+                    </div>
+                    <span className="text-sm text-gray-900 font-medium">{new Date(member.joinedAt || member.createdAt).toLocaleDateString()}</span>
                   </div>
 
-                  <div className="flex gap-2">
-                    <Button 
-                      variant="outline" 
-                      className="flex-1 cursor-pointer"
-                      onClick={() => handleViewMemberProfile(member)}
-                    >
-                      View Profile
-                    </Button>
-                    <Button 
-                      variant="secondary" 
-                      className="flex-1 cursor-pointer"
-                      onClick={() => window.location.href = `/agency-member/messages?user=${member.clerkId}`}
-                    >
-                      Send Message
-                    </Button>
+                  <div className="flex justify-between items-center py-1">
+                    <div className="flex items-center">
+                      <CheckCircle className="w-4 h-4 text-gray-400 mr-2" />
+                      <span className="text-sm text-gray-500 font-medium">Status</span>
+                    </div>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-200">
+                      <div className="w-1.5 h-1.5 bg-green-500 rounded-full mr-1.5"></div>
+                      Active
+                    </span>
+                  </div>
+
+                  <div className="pt-2">
+                    <div className="flex gap-2">
+                      <Button 
+                        variant="outline" 
+                        className="flex-1 cursor-pointer hover:bg-gray-50 transition-colors"
+                        onClick={() => handleViewMemberProfile(member)}
+                      >
+                        View Profile
+                      </Button>
+                      <Button 
+                        className="flex-1 cursor-pointer bg-black hover:bg-gray-800 text-white transition-colors"
+                        onClick={() => window.location.href = `/agency-member/messages?user=${member.clerkId}`}
+                      >
+                        Send Message
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </CardContent>
