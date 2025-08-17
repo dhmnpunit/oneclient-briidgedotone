@@ -9,7 +9,7 @@
  */
 
 "use client";
-import { useUser, useOrganizationList } from "@clerk/nextjs";
+import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { ROLES } from "@/lib/clerk-roles";
@@ -18,9 +18,6 @@ import { api } from "../../../convex/_generated/api";
 
 export default function OnboardingPage() {
   const { user, isLoaded: clerkLoaded } = useUser();
-  const { organizationList, isLoaded: orgsLoaded } = useOrganizationList({
-    userMemberships: true,
-  });
   const router = useRouter();
   const [selectedRole, setSelectedRole] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
@@ -30,29 +27,8 @@ export default function OnboardingPage() {
 
   // Check if user already has a role
   useEffect(() => {
-    if (!clerkLoaded || !user || !orgsLoaded) {
+    if (!clerkLoaded || !user) {
       setCheckingRole(false);
-      return;
-    }
-
-    // Check if user is part of an organization (agency member)
-    if (organizationList && organizationList.length > 0) {
-      // User is part of an organization - they're an agency member
-      console.log("User is part of organization(s), treating as agency member");
-      
-      // Sync user as agency member
-      const firstOrg = organizationList[0];
-      syncUser({
-        clerkId: user.id,
-        email: user.emailAddresses[0]?.emailAddress || "",
-        name: user.fullName || "",
-        avatar: user.imageUrl,
-        businessRole: 'agency_member',
-        agencyId: firstOrg.organization.id,
-      }).then(() => {
-        // Redirect to dashboard
-        router.push('/agency-member/dashboard');
-      });
       return;
     }
 
@@ -90,7 +66,7 @@ export default function OnboardingPage() {
       setCheckingRole(false);
     }
     // If convexUser is undefined, still loading
-  }, [clerkLoaded, user, convexUser, router, orgsLoaded, organizationList, syncUser]);
+  }, [clerkLoaded, user, convexUser, router, syncUser]);
 
   // Show loading while checking for existing role
   if (checkingRole) {
