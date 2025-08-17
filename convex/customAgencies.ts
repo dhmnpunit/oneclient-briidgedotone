@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { internalMutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 
 // Helper function to generate custom agency ID
 function generateCustomAgencyId(): string {
@@ -9,12 +9,20 @@ function generateCustomAgencyId(): string {
 // === CUSTOM AGENCY MANAGEMENT FUNCTIONS ===
 
 // Create new agency with custom ID
-export const createCustomAgency = internalMutation({
+export const createCustomAgency = mutation({
   args: {
     name: v.string(),
     ownerId: v.string(), // Clerk user ID
   },
   handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+    
+    // Verify the user is creating agency for themselves
+    if (identity.subject !== args.ownerId) {
+      throw new Error("Can only create agency for yourself");
+    }
+    
     const customId = generateCustomAgencyId();
     
     // Create agency

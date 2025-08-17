@@ -7,7 +7,7 @@ import { useUserRole } from '@/hooks/useUserRole';
 export default function DashboardPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { role, loading } = useUserRole();
+  const { role, loading, hasAgency } = useUserRole();
   const [retryCount, setRetryCount] = useState(0);
   
   const isPostCheckout = searchParams.get('checkout') === 'success';
@@ -18,7 +18,12 @@ export default function DashboardPage() {
     if (role === 'freelancer') {
       router.push('/freelancer/dashboard');
     } else if (role === 'agency_owner') {
-      router.push('/agency-owner/dashboard');
+      // Check if agency owner has created their agency
+      if (!hasAgency) {
+        router.push('/create-agency');
+      } else {
+        router.push('/agency-owner/dashboard');
+      }
     } else if (role === 'agency_member') {
       router.push('/agency-member/dashboard');
     } else if (role === 'client') {
@@ -33,7 +38,7 @@ export default function DashboardPage() {
       }
       router.push('/subscribe');
     }
-  }, [role, loading, router, isPostCheckout, retryCount]);
+  }, [role, loading, hasAgency, router, isPostCheckout, retryCount]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -42,6 +47,8 @@ export default function DashboardPage() {
         <p className="mt-4 text-gray-600">
           {isPostCheckout && retryCount > 0 
             ? `Processing payment... (${retryCount}/5)`
+            : role === 'agency_owner' && !hasAgency
+            ? 'Setting up your agency...'
             : 'Redirecting to your dashboard...'
           }
         </p>
