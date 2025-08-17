@@ -73,14 +73,12 @@ export function InvitationForm({ isOpen, onClose, onSuccess }: InvitationFormPro
               <X className="h-6 w-6" />
             </button>
           </div>
-          {usage && (
-            <div className="mt-2 text-sm text-gray-600">
-              {usage.teamMemberCount} of {usage.teamMemberLimit} team members
-              {!canAddTeamMembers && (
-                <span className="ml-2 text-red-600 font-medium">• Limit reached</span>
-              )}
-            </div>
-          )}
+          <div className="mt-2 text-sm text-gray-600">
+            Team member invitations available
+            {!canAddTeamMembers && (
+              <span className="ml-2 text-red-600 font-medium">• Limit reached</span>
+            )}
+          </div>
         </div>
         
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">

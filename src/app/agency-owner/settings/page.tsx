@@ -148,6 +148,16 @@ export default function SettingsPage() {
   
   // Get usage limits
   // const { usage } = useUsageLimits();
+  // Mock usage data for now
+  const usage = {
+    planType: 'team_small',
+    teamMemberCount: 3,
+    teamMemberLimit: 5,
+    clientCount: 12,
+    clientLimit: 75,
+    canAddTeamMembers: true,
+    canAddClients: true,
+  };
   
   // Local state for form editing
   const [profile, setProfile] = useState({

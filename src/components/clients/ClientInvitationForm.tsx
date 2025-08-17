@@ -152,14 +152,12 @@ export default function ClientInvitationForm({
               <X className="h-5 w-5 text-gray-500" />
             </Button>
           </div>
-          {usage && (
-            <div className="mt-2 text-sm text-gray-600">
-              {usage.clientCount} of {usage.clientLimit} clients used
-              {!canAddClients && (
-                <span className="ml-2 text-red-600 font-medium">• Limit reached</span>
-              )}
-            </div>
-          )}
+          <div className="mt-2 text-sm text-gray-600">
+            Client invitations available
+            {!canAddClients && (
+              <span className="ml-2 text-red-600 font-medium">• Limit reached</span>
+            )}
+          </div>
         </div>
 
         {/* Body (Form) */}
