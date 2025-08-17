@@ -31,7 +31,6 @@ export const useInvitations = () => {
   );
   
   // Mutations
-  const sendInvitationMutation = useMutation(api.agencyInvitations.sendAgencyInvitation);
   const cancelInvitationMutation = useMutation(api.agencyInvitations.cancelInvitation);
 
   const [invitationForm, setInvitationForm] = useState<InvitationFormData>({
@@ -105,12 +104,22 @@ export const useInvitations = () => {
     setIsInviting(true);
     
     try {
-      await sendInvitationMutation({
-        agencyId: userMembership.agency.id,
-        email: invitationForm.email,
-        name: invitationForm.name,
-        personalMessage: invitationForm.message,
+      // Call API route which creates invitation AND sends email
+      const response = await fetch('/api/invitations/team/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: invitationForm.email,
+          name: invitationForm.name,
+          personalMessage: invitationForm.message,
+        }),
       });
+
+      const result = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to send invitation');
+      }
       
       // Reset form
       resetInvitationForm();

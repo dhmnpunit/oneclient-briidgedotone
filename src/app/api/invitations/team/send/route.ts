@@ -38,25 +38,42 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Only agency owners can send invitations' }, { status: 403 });
     }
 
-    // Send invitation using Convex
-    const result = await convex.mutation(api.agencyInvitations.sendAgencyInvitation, {
+    // Send invitation using Convex internal mutation
+    console.log('Calling internal mutation with:', {
+      agencyId: userMembership.agency.id,
+      email,
+      name,
+      inviterUserId: authenticatedUserId
+    });
+    
+    const result = await convex.mutation(api.agencyInvitations.sendAgencyInvitationViaAPI, {
       agencyId: userMembership.agency.id!,
       email,
       name,
-      personalMessage
+      personalMessage,
+      inviterUserId: authenticatedUserId
     });
 
     // Send email
-    await sendTeamInvitationEmail({
-      recipientEmail: email,
-      recipientName: name || email,
-      inviterName: user?.firstName && user?.lastName 
-        ? `${user.firstName} ${user.lastName}` 
-        : user?.emailAddresses?.[0]?.emailAddress || 'Team Member',
-      agencyName: userMembership.agency.name,
-      personalMessage,
-      invitationToken: result.token
-    });
+    console.log('Sending team invitation email to:', email);
+    console.log('Invitation token:', result.token);
+    
+    try {
+      await sendTeamInvitationEmail({
+        recipientEmail: email,
+        recipientName: name || email,
+        inviterName: user?.firstName && user?.lastName 
+          ? `${user.firstName} ${user.lastName}` 
+          : user?.emailAddresses?.[0]?.emailAddress || 'Team Member',
+        agencyName: userMembership.agency.name,
+        personalMessage,
+        invitationToken: result.token
+      });
+      console.log('Team invitation email sent successfully');
+    } catch (emailError) {
+      console.error('Failed to send team invitation email:', emailError);
+      // Don't fail the API call if email fails
+    }
 
     return NextResponse.json({ 
       success: true, 
