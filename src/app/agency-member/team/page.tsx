@@ -161,14 +161,14 @@ export default function TeamPage() {
                   <div className="flex gap-2">
                     <Button 
                       variant="outline" 
-                      className="flex-1"
+                      className="flex-1 cursor-pointer"
                       onClick={() => handleViewMemberProfile(member)}
                     >
                       View Profile
                     </Button>
                     <Button 
                       variant="secondary" 
-                      className="flex-1"
+                      className="flex-1 cursor-pointer"
                       onClick={() => window.location.href = `/agency-member/messages?user=${member.clerkId}`}
                     >
                       Send Message
@@ -478,7 +478,7 @@ export default function TeamPage() {
             <div className="mt-6">
               <Button 
                 variant="outline" 
-                className="w-full h-10"
+                className="w-full h-10 cursor-pointer"
                 onClick={() => window.location.href = `/agency-member/messages?user=${selectedTeamMember.clerkId}`}
               >
                 <Mail className="h-4 w-4 mr-2" />

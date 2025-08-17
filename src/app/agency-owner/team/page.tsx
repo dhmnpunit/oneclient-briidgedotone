@@ -5,6 +5,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MoreHorizontal, Plus, X, Briefcase, Mail, Clock, Award, Calendar, Download } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { InvitationForm, PendingInvitations } from '@/components/invitations';
@@ -48,7 +55,6 @@ export default function TeamPage() {
     currentUser?.customAgencyId ? { agencyId: currentUser.customAgencyId } : "skip"
   );
 
-  const [showActionMenu, setShowActionMenu] = useState<string | null>(null);
   const [showInvitationForm, setShowInvitationForm] = useState(false);
   const [showProfileDetailSlider, setShowProfileDetailSlider] = useState(false);
   const [selectedTeamMember, setSelectedTeamMember] = useState<TeamMember | null>(null);
@@ -79,7 +85,6 @@ export default function TeamPage() {
   const handleRemoveMember = (member: TeamMember) => {
     setMemberToRemove(member);
     setShowRemoveModal(true);
-    setShowActionMenu(null);
   };
 
   const confirmRemoveMember = () => {
@@ -168,47 +173,42 @@ export default function TeamPage() {
                       <p className="text-sm text-muted-foreground">{member.businessRole || 'Team Member'}</p>
                     </div>
                   </div>
-                  <div className="relative">
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      className="h-8 w-8"
-                      onClick={() => setShowActionMenu(showActionMenu === member._id ? null : member._id)}
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                    
-                    {showActionMenu === member._id && (
-                      <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-10 border">
-                        <div className="py-1">
-                          <button 
-                            className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                            onClick={() => {
-                              alert(`Edit ${member.name}`);
-                              setShowActionMenu(null);
-                            }}
-                          >
-                            Edit
-                          </button>
-                          <button 
-                            className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                            onClick={() => handleRemoveMember(member)}
-                          >
-                            Delete
-                          </button>
-                          <button 
-                            className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                            onClick={() => {
-                              alert(`Change role for ${member.name}`);
-                              setShowActionMenu(null);
-                            }}
-                          >
-                            Change role
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8 cursor-pointer"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                      <DropdownMenuItem 
+                        className="cursor-pointer"
+                        onClick={() => {
+                          alert(`Edit ${member.name}`);
+                        }}
+                      >
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        className="cursor-pointer"
+                        onClick={() => {
+                          alert(`Change role for ${member.name}`);
+                        }}
+                      >
+                        Change role
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem 
+                        className="cursor-pointer text-red-600 focus:text-red-600"
+                        onClick={() => handleRemoveMember(member)}
+                      >
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
 
                 <div className="space-y-4">
@@ -235,14 +235,14 @@ export default function TeamPage() {
                   <div className="flex gap-2">
                     <Button 
                       variant="outline" 
-                      className="flex-1"
+                      className="flex-1 cursor-pointer"
                       onClick={() => handleViewMemberProfile(member)}
                     >
                       View Profile
                     </Button>
                     <Button 
                       variant="secondary" 
-                      className="flex-1"
+                      className="flex-1 cursor-pointer"
                       onClick={() => window.location.href = `/agency-owner/messages?user=${member._id}`}
                     >
                       Send Message
