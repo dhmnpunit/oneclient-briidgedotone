@@ -23,9 +23,12 @@ interface TeamMember {
   company?: string;
   location?: string;
   phone?: string;
-  agencyId?: string;
+  customAgencyId?: string;
   createdAt: number;
-  updatedAt: number;
+  updatedAt?: number;
+  membershipRole?: string;
+  joinedAt?: number;
+  invitedBy?: string;
 }
 
 
@@ -34,11 +37,18 @@ interface TeamMember {
 type Role = "All" | "Designers" | "Developers" | "Managers";
 
 export default function TeamPage() {
-  const { isLoaded } = useUser();
-  const currentUser = useQuery(api.users.getCurrentUser);
+  const { user, isLoaded } = useUser();
+  
+  // Get user's agency membership to get the custom agency
+  const userMembership = useQuery(
+    api.customAgencies.getUserAgencyMembership,
+    user?.id ? { userId: user.id } : "skip"
+  );
+  
+  // Get agency members using custom agency system
   const agencyMembers = useQuery(
-    api.agencies.getAgencyMembers,
-    currentUser?.agencyId ? { agencyId: currentUser.agencyId } : "skip"
+    api.customAgencies.getCustomAgencyMembers,
+    userMembership?.agency?.id ? { agencyId: userMembership.agency.id } : "skip"
   );
 
   const [filter, setFilter] = useState<Role>("All");
@@ -74,7 +84,7 @@ export default function TeamPage() {
   };
 
   // Show loading state while data is being fetched
-  if (!isLoaded || !currentUser) {
+  if (!isLoaded || !user || userMembership === undefined) {
     return (
       <div className="p-6">
         <div className="flex items-center justify-center min-h-96">
@@ -178,7 +188,7 @@ export default function TeamPage() {
 
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-muted-foreground">Member Since</span>
-                    <span className="text-sm">{new Date(member.createdAt).toLocaleDateString()}</span>
+                    <span className="text-sm">{new Date(member.joinedAt || member.createdAt).toLocaleDateString()}</span>
                   </div>
 
                   <div className="flex gap-2">
@@ -298,7 +308,7 @@ export default function TeamPage() {
                       </div>
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Join Date</span>
-                        <span className="w-2/3 text-sm font-medium">{new Date(selectedTeamMember.createdAt).toLocaleDateString()}</span>
+                        <span className="w-2/3 text-sm font-medium">{new Date(selectedTeamMember.joinedAt || selectedTeamMember.createdAt).toLocaleDateString()}</span>
                       </div>
                       <div className="py-2 flex">
                         <span className="w-1/3 text-sm text-gray-500">Status</span>
