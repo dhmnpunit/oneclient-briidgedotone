@@ -54,29 +54,40 @@ export const getCurrentAgencyBilling = query({
       .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
       .first();
 
-    console.log('Current user for billing:', user?.clerkId, 'Role:', user?.businessRole, 'AgencyId:', user?.agencyId);
+    console.log('Current user for billing:', user?.clerkId, 'Role:', user?.businessRole, 'CustomAgencyId:', user?.customAgencyId);
 
-    if (!user?.agencyId) {
-      console.log('User has no agencyId, returning null for billing');
+    if (!user?.customAgencyId) {
+      console.log('User has no customAgencyId, returning null for billing');
       return null;
     }
 
-    // Count all active members in this agency (duplicated logic to avoid circular import)
-    const members = await ctx.db
-      .query("users")
-      .withIndex("by_agency", (q) => q.eq("agencyId", user.agencyId!))
-      .filter((q) => q.eq(q.field("businessRole"), "agency_member"))
+    // Get agency members using custom agency system
+    const agencyMemberships = await ctx.db
+      .query("agencyMemberships")
+      .withIndex("by_agency", (q) => q.eq("agencyId", user.customAgencyId!))
       .collect();
 
-    // Count agency owner
-    const owner = await ctx.db
-      .query("users")
-      .withIndex("by_agency", (q) => q.eq("agencyId", user.agencyId!))
-      .filter((q) => q.eq(q.field("businessRole"), "agency_owner"))
-      .first();
+    // Get user details for each member
+    const members = [];
+    let owner = null;
+    
+    for (const membership of agencyMemberships) {
+      const memberUser = await ctx.db
+        .query("users")
+        .withIndex("by_clerk_id", (q) => q.eq("clerkId", membership.userId))
+        .first();
+      
+      if (memberUser) {
+        if (membership.role === "owner") {
+          owner = memberUser;
+        } else {
+          members.push(memberUser);
+        }
+      }
+    }
 
     console.log('Agency billing calculation:', {
-      agencyId: user.agencyId,
+      customAgencyId: user.customAgencyId,
       membersFound: members.length,
       ownerFound: !!owner,
       ownerRole: owner?.businessRole
@@ -94,7 +105,7 @@ export const getCurrentAgencyBilling = query({
     });
 
     return {
-      agencyId: user.agencyId,
+      agencyId: user.customAgencyId,
       memberCount: memberCount,
       ownerCount: owner ? 1 : 0,
       totalCount: totalCount,
