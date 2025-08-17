@@ -179,6 +179,14 @@ export const getCurrentUser = query({
   },
 });
 
+// Debug query to get all users
+export const getAllUsers = query({
+  args: {},
+  handler: async (ctx) => {
+    return await ctx.db.query("users").collect();
+  },
+});
+
 // Simple email update mutation for webhooks
 export const updateUserEmail = mutation({
   args: {

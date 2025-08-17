@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useUserRole } from '@/hooks/useUserRole';
 
 export default function DashboardPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { role, loading } = useUserRole();
+  const [retryCount, setRetryCount] = useState(0);
+  
+  const isPostCheckout = searchParams.get('checkout') === 'success';
 
   useEffect(() => {
     if (loading) return;
@@ -20,15 +24,27 @@ export default function DashboardPage() {
     } else if (role === 'client') {
       router.push('/client/dashboard');
     } else {
+      // No role found - if post-checkout, wait and retry
+      if (isPostCheckout && retryCount < 5) {
+        setTimeout(() => {
+          setRetryCount(prev => prev + 1);
+        }, 3000);
+        return;
+      }
       router.push('/subscribe');
     }
-  }, [role, loading, router]);
+  }, [role, loading, router, isPostCheckout, retryCount]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
       <div className="text-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-        <p className="mt-4 text-gray-600">Redirecting to your dashboard...</p>
+        <p className="mt-4 text-gray-600">
+          {isPostCheckout && retryCount > 0 
+            ? `Processing payment... (${retryCount}/5)`
+            : 'Redirecting to your dashboard...'
+          }
+        </p>
       </div>
     </div>
   );
