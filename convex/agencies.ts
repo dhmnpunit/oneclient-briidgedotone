@@ -6,34 +6,6 @@ function generateCustomAgencyId(): string {
   return `agency_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 }
 
-export const syncAgencyFromClerkInternal = internalMutation({
-  args: {
-    clerkOrgId: v.string(),
-    name: v.string(),
-    ownerId: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const existingAgency = await ctx.db
-      .query("agencies")
-      .withIndex("by_clerk_org_id", (q) => q.eq("clerkOrgId", args.clerkOrgId))
-      .first();
-
-    if (existingAgency) {
-      await ctx.db.patch(existingAgency._id, {
-        name: args.name,
-        ownerId: args.ownerId,
-      });
-      return existingAgency._id;
-    } else {
-      return await ctx.db.insert("agencies", {
-        clerkOrgId: args.clerkOrgId,
-        name: args.name,
-        ownerId: args.ownerId,
-        createdAt: Date.now(),
-      });
-    }
-  },
-});
 
 // Public version for client use
 export const getAgencyMembers = query({
@@ -57,15 +29,6 @@ export const getAgencyMembersInternal = internalQuery({
   },
 });
 
-export const getAgencyByClerkOrgId = internalQuery({
-  args: { clerkOrgId: v.string() },
-  handler: async (ctx, args) => {
-    return await ctx.db
-      .query("agencies")
-      .withIndex("by_clerk_org_id", (q) => q.eq("clerkOrgId", args.clerkOrgId))
-      .first();
-  },
-});
 
 export const getCurrentUserAgency = internalQuery({
   args: {},
@@ -124,31 +87,3 @@ export const updateAgencyName = internalMutation({
 });
 
 // Public version for webhooks
-export const syncAgencyFromClerk = mutation({
-  args: {
-    clerkOrgId: v.string(),
-    name: v.string(),
-    ownerId: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const existingAgency = await ctx.db
-      .query("agencies")
-      .withIndex("by_clerk_org_id", (q) => q.eq("clerkOrgId", args.clerkOrgId))
-      .first();
-
-    if (existingAgency) {
-      await ctx.db.patch(existingAgency._id, {
-        name: args.name,
-        ownerId: args.ownerId,
-      });
-      return existingAgency._id;
-    } else {
-      return await ctx.db.insert("agencies", {
-        clerkOrgId: args.clerkOrgId,
-        name: args.name,
-        ownerId: args.ownerId,
-        createdAt: Date.now(),
-      });
-    }
-  },
-});

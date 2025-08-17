@@ -10,11 +10,10 @@ export async function POST(req: NextRequest) {
   try {
     // Check authentication using currentUser
     const user = await currentUser();
-    const { userId, orgId } = auth();
+    const { userId } = auth();
     
     console.log('Auth check:', { 
       userId, 
-      orgId, 
       hasUserId: !!userId, 
       currentUserId: user?.id,
       hasCurrentUser: !!user 
@@ -39,23 +38,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 });
     }
 
+    // Get user's agency membership to determine agency context
+    const userMembership = await convex.query(api.customAgencies.getUserAgencyMembership, {
+      userId: authenticatedUserId
+    });
+    
     // Send invitation via Convex
     const result = await convex.mutation(api.clientInvitations.sendClientInvitation, {
       name: name.trim(),
       email,
       phone: phone?.trim() || undefined,
       inviterUserId: authenticatedUserId,
-      inviterAgencyId: orgId || undefined,
+      inviterAgencyId: userMembership?.agency?.id || undefined,
       personalMessage: personalMessage || undefined,
     });
 
     // Get inviter details for email using their Clerk ID
     const inviter = await convex.query(api.users.getUserByClerkId, { clerkId: authenticatedUserId });
-    let agencyName = null;
-    if (orgId) {
-      const agency = await convex.query(api.agencies.getAgencyByClerkOrgId, { clerkOrgId: orgId });
-      agencyName = agency?.name;
-    }
+    const agencyName = userMembership?.agency?.name || null;
 
     // Send invitation email
     try {
