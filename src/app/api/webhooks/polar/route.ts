@@ -3,7 +3,11 @@ import { NextResponse } from 'next/server';
 
 // Helper function to call Convex mutations via HTTP
 async function callConvexMutation(functionName: string, args: any) {
-  const url = `https://necessary-bat-506.convex.cloud/api/mutation`;
+  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
+  if (!convexUrl) {
+    throw new Error('NEXT_PUBLIC_CONVEX_URL is not set');
+  }
+  const url = `${convexUrl}/api/mutation`;
   
   const response = await fetch(url, {
     method: 'POST',

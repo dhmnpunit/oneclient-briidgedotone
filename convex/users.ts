@@ -7,13 +7,14 @@ export const syncUserFromClerkInternal = internalMutation({
     email: v.string(),
     name: v.optional(v.string()),
     avatar: v.optional(v.string()),
-    businessRole: v.union(
+    businessRole: v.optional(v.union(
       v.literal("agency_owner"),
       v.literal("agency_member"),
       v.literal("freelancer"), 
       v.literal("client")
-    ),
+    )),
     agencyId: v.optional(v.string()),
+    customAgencyId: v.optional(v.string()),
     invitedByUserId: v.optional(v.string()),
     invitedByAgencyId: v.optional(v.string()),
   },
@@ -68,18 +69,33 @@ export const syncUserFromClerkInternal = internalMutation({
       return existingUser._id;
     } else {
       // Create new user
-      return await ctx.db.insert("users", {
+      const userData: any = {
         clerkId: args.clerkId,
         email: args.email,
         name: args.name,
         avatar: args.avatar,
-        businessRole: args.businessRole,
-        agencyId: args.agencyId,
-        invitedByUserId: args.invitedByUserId,
-        invitedByAgencyId: args.invitedByAgencyId,
         createdAt: Date.now(),
         updatedAt: Date.now(),
-      });
+      };
+
+      // Only add optional fields if they are provided
+      if (args.businessRole !== undefined) {
+        userData.businessRole = args.businessRole;
+      }
+      if (args.agencyId !== undefined) {
+        userData.agencyId = args.agencyId;
+      }
+      if (args.customAgencyId !== undefined) {
+        userData.customAgencyId = args.customAgencyId;
+      }
+      if (args.invitedByUserId !== undefined) {
+        userData.invitedByUserId = args.invitedByUserId;
+      }
+      if (args.invitedByAgencyId !== undefined) {
+        userData.invitedByAgencyId = args.invitedByAgencyId;
+      }
+
+      return await ctx.db.insert("users", userData);
     }
   },
 });
@@ -283,18 +299,33 @@ export const syncUserFromClerk = mutation({
       return existingUser._id;
     } else {
       // Create new user
-      const newUserId = await ctx.db.insert("users", {
+      const userData: any = {
         clerkId: args.clerkId,
         email: args.email || '',
         name: args.name,
         avatar: args.avatar,
-        businessRole: args.businessRole,
-        agencyId: args.agencyId,
-        invitedByUserId: args.invitedByUserId,
-        invitedByAgencyId: args.invitedByAgencyId,
         createdAt: Date.now(),
         updatedAt: Date.now(),
-      });
+      };
+
+      // Only add optional fields if they are provided
+      if (args.businessRole !== undefined) {
+        userData.businessRole = args.businessRole;
+      }
+      if (args.agencyId !== undefined) {
+        userData.agencyId = args.agencyId;
+      }
+      if (args.customAgencyId !== undefined) {
+        userData.customAgencyId = args.customAgencyId;
+      }
+      if (args.invitedByUserId !== undefined) {
+        userData.invitedByUserId = args.invitedByUserId;
+      }
+      if (args.invitedByAgencyId !== undefined) {
+        userData.invitedByAgencyId = args.invitedByAgencyId;
+      }
+
+      const newUserId = await ctx.db.insert("users", userData);
       return newUserId;
     }
   },
