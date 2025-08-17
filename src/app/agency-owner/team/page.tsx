@@ -49,8 +49,8 @@ export default function TeamPage() {
   const { isLoaded } = useUser();
   const currentUser = useQuery(api.users.getCurrentUser);
   const agencyMembers = useQuery(
-    api.agencies.getAgencyMembers,
-    currentUser?.agencyId ? { agencyId: currentUser.agencyId } : "skip"
+    api.customAgencies.getCustomAgencyMembers,
+    currentUser?.customAgencyId ? { agencyId: currentUser.customAgencyId } : "skip"
   );
 
   const [filter, setFilter] = useState<Role>("All");
