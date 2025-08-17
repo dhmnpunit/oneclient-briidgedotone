@@ -15,6 +15,15 @@ interface InvitationEmailData {
   invitationToken: string;
 }
 
+interface TeamInvitationEmailData {
+  recipientEmail: string;
+  recipientName?: string;
+  inviterName: string;
+  agencyName: string;
+  personalMessage?: string;
+  invitationToken: string;
+}
+
 export async function sendClientInvitationEmail(data: InvitationEmailData) {
   const {
     recipientEmail,
@@ -135,6 +144,123 @@ The OneClient Team
     return { success: true, emailId: emailData?.id };
   } catch (error) {
     console.error('Email sending failed:', error);
+    throw error;
+  }
+}
+
+export async function sendTeamInvitationEmail(data: TeamInvitationEmailData) {
+  const {
+    recipientEmail,
+    recipientName,
+    inviterName,
+    agencyName,
+    personalMessage,
+    invitationToken,
+  } = data;
+
+  // Create invitation URL
+  const invitationUrl = `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/invite/team/${invitationToken}`;
+
+  // Email subject
+  const subject = `Join ${agencyName} - Team Invitation`;
+
+  // Email HTML content
+  const html = `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Team Invitation</title>
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { text-align: center; margin-bottom: 30px; }
+          .logo { font-size: 24px; font-weight: bold; color: #2563eb; margin-bottom: 10px; }
+          .content { background: #f9fafb; padding: 30px; border-radius: 8px; margin-bottom: 20px; }
+          .button { display: inline-block; background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 500; margin: 20px 0; }
+          .button:hover { background: #1d4ed8; }
+          .message { background: white; padding: 20px; border-radius: 6px; border-left: 4px solid #2563eb; margin: 20px 0; font-style: italic; }
+          .footer { text-align: center; color: #6b7280; font-size: 14px; margin-top: 30px; }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div class="logo">OneClient</div>
+          <p>Professional Team Collaboration</p>
+        </div>
+        
+        <div class="content">
+          <h2>You're invited to join ${agencyName}!</h2>
+          
+          <p>Hi ${recipientName || 'there'},</p>
+          
+          <p><strong>${inviterName}</strong> has invited you to join their team at <strong>${agencyName}</strong> on OneClient.</p>
+          
+          ${personalMessage ? `<div class="message">"${personalMessage}"</div>` : ''}
+          
+          <p>As a team member, you'll be able to:</p>
+          <ul>
+            <li>Collaborate on assigned projects</li>
+            <li>Communicate with team members and clients</li>
+            <li>Manage tasks and track progress</li>
+            <li>Access project documents and deliverables</li>
+          </ul>
+          
+          <div style="text-align: center;">
+            <a href="${invitationUrl}" class="button">Join Team →</a>
+          </div>
+          
+          <p><small>This invitation expires in 7 days. If you have any questions, please contact ${inviterName}.</small></p>
+        </div>
+        
+        <div class="footer">
+          <p>This invitation was sent through OneClient</p>
+          <p>If you have any questions, please don't hesitate to reach out.</p>
+        </div>
+      </body>
+    </html>
+  `;
+
+  // Plain text version
+  const text = `
+You're invited to join ${agencyName}!
+
+Hi ${recipientName || 'there'},
+
+${inviterName} has invited you to join their team at ${agencyName} on OneClient.
+
+${personalMessage ? `Personal message: "${personalMessage}"` : ''}
+
+As a team member, you'll be able to collaborate on projects, communicate with team members and clients, manage tasks, and access project documents.
+
+Click this link to join the team: ${invitationUrl}
+
+This invitation expires in 7 days.
+
+Best regards,
+The OneClient Team
+  `;
+
+  try {
+    const { data: emailData, error } = await resend.emails.send({
+      from: 'OneClient <noreply@oneclient.live>',
+      to: [recipientEmail],
+      subject,
+      html,
+      text,
+    });
+
+    if (error) {
+      console.error('Resend team invitation email error:', error);
+      const errorMessage = typeof error === 'object' && error !== null 
+        ? (error as any).error || (error as any).message || JSON.stringify(error)
+        : String(error);
+      throw new Error(`Failed to send team invitation email: ${errorMessage}`);
+    }
+
+    return { success: true, emailId: emailData?.id };
+  } catch (error) {
+    console.error('Team invitation email sending failed:', error);
     throw error;
   }
 }

@@ -75,6 +75,7 @@ export default function AgencyOwnerDashboard() {
   
   // Team utilization (calculated from real data)
   const teamCount = agencyMembers?.length ?? 0;
+  const clientCount = mockClients.length; // Mock for now - replace with real client count
   const teamUtilization = 87; // Keep mock for now
   const utilizationChangePercent = 3.1;
   

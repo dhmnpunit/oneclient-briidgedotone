@@ -39,7 +39,7 @@ export function InvitationForm({ isOpen, onClose, onSuccess }: InvitationFormPro
     
     // Check team member limit
     if (!canAddTeamMembers) {
-      alert(`You've reached your team member limit (${usage?.teamMemberLimit || 0} members). Please upgrade your plan to invite more team members.`);
+      alert(`You've reached your team member limit. Please upgrade your plan to invite more team members.`);
       return;
     }
     
