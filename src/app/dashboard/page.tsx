@@ -17,12 +17,30 @@ function DashboardRedirectContent() {
   const isSetupComplete = searchParams.get('setup') === 'complete';
 
   useEffect(() => {
+    console.log('Dashboard Debug:', {
+      clerkLoaded,
+      user: user?.id,
+      convexUser: convexUser ? { id: convexUser._id, role: convexUser.businessRole } : convexUser,
+      isPostCheckout
+    });
+
     // Wait for Clerk to load
     if (!clerkLoaded) return;
     
     // If no Clerk user, redirect to sign-in
     if (!user) {
       router.push('/sign-in');
+      return;
+    }
+
+    // Special case: If this is a post-checkout redirect and user has no role yet,
+    // wait a bit for the webhook to process
+    if (isPostCheckout && convexUser && !convexUser.businessRole) {
+      console.log('Post-checkout: User has no role yet, waiting 3 seconds for webhook...');
+      setTimeout(() => {
+        // Force a page refresh to get updated user data
+        window.location.reload();
+      }, 3000);
       return;
     }
 
