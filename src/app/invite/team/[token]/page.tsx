@@ -33,8 +33,12 @@ export default function TeamInvitationPage() {
   }, [token]);
 
   useEffect(() => {
+    console.log('Team invitation effect:', { isLoaded, hasUser: !!user, hasInvitation: !!invitation, isAccepting });
+    
     // If user is already signed in and we have a valid invitation, accept it
     if (isLoaded && user && invitation && !isAccepting) {
+      console.log('Auto-accepting team invitation for user:', user.id);
+      
       // Add delay to ensure Clerk's server-side auth is synchronized
       const timer = setTimeout(() => {
         handleAcceptInvitation();
@@ -63,10 +67,16 @@ export default function TeamInvitationPage() {
   };
 
   const handleAcceptInvitation = async () => {
-    if (!user || !token) return;
+    console.log('handleAcceptInvitation called:', { user: user?.id, token });
+    
+    if (!user || !token) {
+      console.log('Missing user or token, cannot accept invitation');
+      return;
+    }
     
     setIsAccepting(true);
     try {
+      console.log('Sending invitation acceptance request...');
       const response = await fetch('/api/invitations/team/accept', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
