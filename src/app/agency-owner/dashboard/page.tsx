@@ -1,18 +1,17 @@
 "use client"
 
 import { Card, CardContent } from "@/components/ui/card";
-import { mockClients, mockProjects } from "@/lib/mock-data";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowDown, ArrowUp, MoreHorizontal, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Progress } from "@/components/ui/progress";
-import { useState, useEffect } from "react";
-import { Project } from "@/types/project";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { useUser } from "@clerk/nextjs";
+import { useProjects } from "@/hooks/useProjects";
+import { StatusBadge } from "@/components/projects/StatusBadge";
+import { TeamAvatars } from "@/components/projects/TeamAvatars";
+import { ProgressBar } from "@/components/projects/ProgressBar";
+import BoringAvatar from "boring-avatars";
 // import { useUsageLimits } from "@/hooks/useUsageLimits";
 
 export default function AgencyOwnerDashboard() {
@@ -32,32 +31,15 @@ export default function AgencyOwnerDashboard() {
     userMembership?.agency?.id ? { agencyId: userMembership.agency.id } : "skip"
   );
 
-  // Projects with calculated progress and client names
-  const [projectsWithProgress, setProjectsWithProgress] = useState<Array<Project & { progress: number; clientName: string; teamMembers: TeamMember[] }>>([]);
-  
-  useEffect(() => {
-    const enhancedProjects = mockProjects.slice(0, 5).map(project => {
-      const client = mockClients.find(c => c.id === project.clientId);
-      
-      const teamMembers: TeamMember[] = Array(3).fill(0).map((_, i) => ({
-        id: `member-${i}`,
-        name: `Team Member ${i + 1}`,
-        avatar: `/avatars/placeholder.svg`
-      }));
-      
-      return {
-        ...project,
-        createdBy: project.assignedToId, 
-        createdAt: new Date(), 
-        updatedAt: new Date(), 
-        progress: Math.floor(Math.random() * 100),
-        clientName: client?.company || 'Unknown Client',
-        teamMembers
-      };
-    });
-    
-    setProjectsWithProgress(enhancedProjects);
-  }, []);
+  // Use the same project hook as the projects page
+  const {
+    projects,
+    getClientName,
+    getProjectTeamMembers,
+  } = useProjects();
+
+  // Get recent projects (last 5)
+  const recentProjects = projects?.slice(0, 5) || [];
 
   // Show loading state
   if (!isLoaded || !user) {
@@ -81,7 +63,7 @@ export default function AgencyOwnerDashboard() {
   
   // Team utilization (calculated from real data)
   const teamCount = agencyMembers?.length ?? 0;
-  const clientCount = mockClients.length; // Mock for now - replace with real client count
+  const clientCount = projects?.length ? new Set(projects.map(p => p.clientId)).size : 0; // Unique clients from projects
   const teamUtilization = 87; // Keep mock for now
   const utilizationChangePercent = 3.1;
   
@@ -122,59 +104,12 @@ export default function AgencyOwnerDashboard() {
     { name: "Branding", value: 12, color: "#A9B0BC" }
   ];
   
-  // Define a more specific type for team members
-  interface TeamMember {
-    id: string;
-    name: string;
-    avatar: string;
-  }
-  
-  // Define a more specific type for the project in handleOpenDrawer
-  const handleOpenDrawer = (project: Project & { progress: number; clientName: string; teamMembers: TeamMember[] }) => {
-    console.log("Opening project details:", project);
+  // Handle opening project details - navigate to projects page
+  const handleOpenProjectDetail = (project: any) => {
+    // Navigate to projects page with the specific project
+    window.location.href = '/agency-owner/projects';
   };
   
-  // Status badge component
-  const StatusBadge = ({ status }: { status: string }) => {
-    switch (status.toLowerCase()) {
-      case 'completed':
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-200">Completed</Badge>;
-      case 'in-progress':
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">In Progress</Badge>;
-      case 'not-started':
-        return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-200">Not Started</Badge>;
-      case 'on-hold':
-        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-200">On Hold</Badge>;
-      default:
-        return <Badge>{status}</Badge>;
-    }
-  };
-  
-  // Team avatars component
-  const TeamAvatars = ({ members }: { members: TeamMember[] }) => {
-    return (
-      <div className="flex -space-x-2 overflow-hidden">
-        {members.map((member, index) => (
-          <Avatar key={index} className="inline-block h-6 w-6 rounded-full border-2 border-white">
-            <AvatarImage src={member.avatar} alt={member.name} />
-            <AvatarFallback>{member.name?.charAt(0) || 'U'}</AvatarFallback>
-          </Avatar>
-        ))}
-      </div>
-    );
-  };
-  
-  // Progress bar component
-  const ProgressBar = ({ percentage }: { percentage: number }) => {
-    return (
-      <div className="w-full">
-        <div className="flex justify-between text-xs mb-1">
-          <span className="text-gray-600">{percentage}%</span>
-        </div>
-        <Progress value={percentage} className="h-2" />
-      </div>
-    );
-  };
 
   return (
     <div className="flex flex-col gap-4 p-6">
@@ -364,82 +299,119 @@ export default function AgencyOwnerDashboard() {
       </div>
 
       {/* Recent Projects */}
-      <div className="bg-white overflow-hidden border border-gray-200 rounded-lg">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
-            <tr>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Project Name
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Client
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Status
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Deadline
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Team
-              </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Progress
-              </th>
-              <th scope="col" className="relative px-6 py-3">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {projectsWithProgress.map((project) => (
-              <tr 
-                key={project.id} 
-                className="hover:bg-gray-50 cursor-pointer"
-                onClick={() => handleOpenDrawer(project)}
-              >
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex items-center">
-                    <div>
-                      <div className="text-sm font-medium text-gray-900">{project.name}</div>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {project.clientName}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <StatusBadge status={project.status} />
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {project.dueDate ? new Date(project.dueDate).toLocaleDateString('en-US', { 
-                    month: 'short', 
-                    day: 'numeric', 
-                    year: 'numeric' 
-                  }) : 'No deadline'}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <TeamAvatars members={project.teamMembers} />
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <ProgressBar percentage={project.progress} />
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <button 
-                    onClick={(e) => {
-                      e.stopPropagation(); // Prevent triggering the row's onClick
-                      handleOpenDrawer(project);
-                    }}
-                    className="text-gray-400 hover:text-gray-500"
-                  >
-                    <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="text-lg font-semibold text-gray-900">Recent Projects</h3>
+        <Button 
+          variant="outline" 
+          size="sm"
+          onClick={() => window.location.href = '/agency-owner/projects'}
+        >
+          View All
+        </Button>
       </div>
+      
+      {recentProjects.length === 0 ? (
+        <div className="text-center py-8 text-gray-500">
+          <p>No projects yet</p>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="mt-2"
+            onClick={() => window.location.href = '/agency-owner/projects'}
+          >
+            Create Your First Project
+          </Button>
+        </div>
+      ) : (
+        <div className="bg-white overflow-hidden border border-gray-200 rounded-lg">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Project Name
+                </th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Client
+                </th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Status
+                </th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Deadline
+                </th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Team
+                </th>
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Progress
+                </th>
+                <th scope="col" className="relative px-6 py-3">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {recentProjects.map((project) => (
+                <tr 
+                  key={project._id} 
+                  className="hover:bg-gray-50 cursor-pointer"
+                  onClick={() => handleOpenProjectDetail(project)}
+                >
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center">
+                      <div>
+                        <div className="text-sm font-medium text-gray-900">{project.title}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center">
+                      <div className="h-8 w-8 rounded-full overflow-hidden mr-3">
+                        <BoringAvatar 
+                          name={getClientName(project.clientId)}
+                          variant="beam"
+                          colors={["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"]}
+                          size={32}
+                        />
+                      </div>
+                      <div className="text-sm text-gray-900">
+                        {getClientName(project.clientId)}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <StatusBadge status={project.status} />
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {project.dueDate ? new Date(project.dueDate).toLocaleDateString('en-US', { 
+                      month: 'short', 
+                      day: 'numeric', 
+                      year: 'numeric' 
+                    }) : 'No due date'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <TeamAvatars members={getProjectTeamMembers(project._id).map(m => m.name)} />
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <ProgressBar percentage={project.progress} />
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                    <button 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenProjectDetail(project);
+                      }}
+                      className="text-gray-400 hover:text-gray-500"
+                    >
+                      <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       
       {/* Add more bottom padding for the page */}
       <div className="h-6"></div>
