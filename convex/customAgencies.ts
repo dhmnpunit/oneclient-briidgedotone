@@ -129,3 +129,41 @@ export const createMembership = mutation({
     return { membershipId };
   },
 });
+
+// Update agency name
+export const updateAgencyName = mutation({
+  args: {
+    agencyId: v.string(),
+    name: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    // Verify user is owner of this agency
+    const membership = await ctx.db
+      .query("agencyMemberships")
+      .withIndex("by_agency_user", (q) => 
+        q.eq("agencyId", args.agencyId).eq("userId", identity.subject)
+      )
+      .first();
+
+    if (!membership || membership.role !== "owner") {
+      throw new Error("Only agency owners can update agency name");
+    }
+
+    // Update agency name
+    const agency = await ctx.db
+      .query("agencies")
+      .withIndex("by_custom_id", (q) => q.eq("id", args.agencyId))
+      .first();
+
+    if (!agency) throw new Error("Agency not found");
+
+    await ctx.db.patch(agency._id, {
+      name: args.name,
+    });
+
+    return { success: true };
+  },
+});

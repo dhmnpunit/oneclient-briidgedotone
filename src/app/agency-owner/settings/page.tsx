@@ -136,9 +136,13 @@ export default function SettingsPage() {
     isLoading 
   } = useSettings();
   
-  // Get agency data
-  const agency = useQuery(api.agencies.getCurrentUserAgency);
-  const updateAgencyMutation = useMutation(api.agencies.updateAgencyName);
+  // Get agency data using custom agency system
+  const userMembership = useQuery(
+    api.customAgencies.getUserAgencyMembership,
+    user?.id ? { userId: user.id } : "skip"
+  );
+  const agency = userMembership?.agency;
+  const updateAgencyMutation = useMutation(api.customAgencies.updateAgencyName);
   
   // Get real subscription data
   const subscription = useQuery(
@@ -438,8 +442,8 @@ export default function SettingsPage() {
   const handleSaveProfile = async () => {
     setIsSaving(true);
     try {
-      if (agencyName && agencyName !== agency?.name) {
-        await updateAgencyMutation({ name: agencyName });
+      if (agencyName && agencyName !== agency?.name && agency?.id) {
+        await updateAgencyMutation({ agencyId: agency.id, name: agencyName });
       }
       // Success feedback could be added here
     } catch (error) {
