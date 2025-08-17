@@ -1,7 +1,6 @@
 import { DashboardLayout } from '@/components/shared/layouts/dashboard-layout';
 import { mockClients } from '@/lib/mock-data'; // Using mockClients[0] as placeholder
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
-import { ROLES } from "@/lib/clerk-roles";
 
 export default function ClientLayout({
   children,
@@ -12,7 +11,7 @@ export default function ClientLayout({
   const clientData = mockClients[0]; // Using the first client as a placeholder
 
   return (
-    <ProtectedRoute requiredRole={ROLES.CLIENT}>
+    <ProtectedRoute requiredRole="client">
       <DashboardLayout
         userRole="client"
         userName={clientData.name}

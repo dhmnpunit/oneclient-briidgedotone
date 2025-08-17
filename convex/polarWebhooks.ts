@@ -4,16 +4,18 @@ import { mutation, QueryCtx, MutationCtx } from "./_generated/server";
 // Price ID to Plan Type mapping
 const PRICE_TO_PLAN_MAP = {
   // Freelancer plans
-  '9f810ea5-30e6-4f96-9737-f1b2bcea59cd': 'freelancer', // monthly
-  '15a23a55-8249-4f48-8b24-821b56328a90': 'freelancer', // yearly
+  '9f810ea5-30e6-4f96-9737-f1b2bcea59cd': 'freelancer', // monthly (product ID)
+  '15a23a55-8249-4f48-8b24-821b56328a90': 'freelancer', // yearly (product ID)
+  'ae0415b6-6226-4b00-9de7-7707d2508545': 'freelancer', // monthly (actual price ID)
   
   // Team Small plans
-  'ee03e2ff-53a0-4d5c-954b-942f667cef56': 'team_small', // monthly (REAL PRICE ID)
-  '79bf3df6-4f90-48a7-9a1d-66851934b661': 'team_small', // yearly (UPDATE THIS TOO)
+  '014f1b14-954a-4578-9c7d-7866f6e1d0f4': 'team_small', // monthly (product ID)
+  'ee03e2ff-53a0-4d5c-954b-942f667cef56': 'team_small', // monthly (actual price ID)
+  '79bf3df6-4f90-48a7-9a1d-66851934b661': 'team_small', // yearly
   
   // Team Large plans
-  '55e39ced-9899-4bbb-ae4b-133378b77935': 'team_large', // monthly (UPDATE THIS TOO)
-  '8986b4bc-1b8a-4df7-9dbd-491603919b0b': 'team_large', // yearly (UPDATE THIS TOO)
+  '55e39ced-9899-4bbb-ae4b-133378b77935': 'team_large', // monthly
+  '8986b4bc-1b8a-4df7-9dbd-491603919b0b': 'team_large', // yearly
 } as const;
 
 // Helper function to determine plan type from price ID
@@ -160,12 +162,15 @@ async function assignUserRole(ctx: MutationCtx, userId: string, role: string, pl
 
     if (existingUser) {
       // Update existing user with role and plan info
-      await ctx.db.patch(existingUser._id, {
+      // NOTE: For agency owners, they will create their agency manually via /create-agency
+      const updateData: any = {
         businessRole: role as any,
         planType: planType as "freelancer" | "team_small" | "team_large",
         subscriptionId: subscriptionId,
         updatedAt: Date.now(),
-      });
+      };
+
+      await ctx.db.patch(existingUser._id, updateData);
       console.log(`Updated existing user ${userId} with role ${role} and plan type ${planType}`);
       return { success: true, userId: existingUser._id };
     } else {

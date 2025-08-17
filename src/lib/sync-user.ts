@@ -18,14 +18,3 @@ export async function syncUserToConvex(userData: {
   }
 }
 
-export async function syncAgencyToConvex(agencyData: {
-  clerkOrgId: string;
-  name: string;
-  ownerId: string;
-}) {
-  try {
-    await convex.mutation(api.agencies.syncAgencyFromClerk, agencyData);
-  } catch (error) {
-    console.error("Failed to sync agency to Convex:", error);
-  }
-}

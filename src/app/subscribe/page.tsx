@@ -1,32 +1,21 @@
 'use client';
 
-import { useUser } from '@clerk/nextjs';
-import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useUserRole } from '@/hooks/useUserRole';
 import PricingSection from '../../components/landing/PricingSection';
-import { useSubscription } from '@/hooks/useSubscription';
 
 export default function SubscribePage() {
-  const { user, isLoaded } = useUser();
   const router = useRouter();
-  const { hasSubscription, isActive, requiresSubscription, loading: subscriptionLoading } = useSubscription();
+  const { isPaid, loading } = useUserRole();
 
   useEffect(() => {
-    // Redirect non-authenticated users to sign-up
-    if (isLoaded && !user) {
-      router.push('/sign-up');
-      return;
-    }
-
-    // Redirect users with active subscriptions to dashboard
-    if (isLoaded && user && !subscriptionLoading && hasSubscription && isActive) {
+    if (!loading && isPaid) {
       router.push('/dashboard');
-      return;
     }
-  }, [isLoaded, user, router, hasSubscription, isActive, subscriptionLoading]);
+  }, [isPaid, loading, router]);
 
-  // Loading state
-  if (!isLoaded || subscriptionLoading) {
+  if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
@@ -37,9 +26,14 @@ export default function SubscribePage() {
     );
   }
 
-  // Not authenticated
-  if (!user) {
-    return null; // Will redirect via useEffect
+  if (isPaid) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <p className="text-gray-600">Redirecting to your dashboard...</p>
+        </div>
+      </div>
+    );
   }
 
   return (

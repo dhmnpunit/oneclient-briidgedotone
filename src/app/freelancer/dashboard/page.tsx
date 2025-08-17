@@ -13,11 +13,11 @@ import { Project } from "@/types/project";
 import { useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { useUser } from '@clerk/nextjs';
-import { useUsageLimits } from '@/hooks/useUsageLimits';
+// import { useUsageLimits } from '@/hooks/useUsageLimits';
 
 export default function FreelancerDashboard() {
   const { user } = useUser();
-  const { usage } = useUsageLimits();
+  // const { usage } = useUsageLimits();
   
   // Get real data from Convex
   const projects = useQuery(
@@ -32,10 +32,10 @@ export default function FreelancerDashboard() {
     user?.id ? { userId: user.id } : "skip"
   ) || [];
   
-  const subscription = useQuery(
-    api.subscriptions.getCurrentSubscription,
-    user?.id ? { ownerId: user.id } : "skip"
-  ) || null;
+  // const subscription = useQuery(
+  //   api.subscriptions.getCurrentSubscription,
+  //   user?.id ? { ownerId: user.id } : "skip"
+  // ) || null;
   
   // Calculate stats from real projects and tasks
   const totalClients = new Set(projects.map(p => p.clientId)).size;
@@ -169,20 +169,7 @@ export default function FreelancerDashboard() {
 
   return (
     <div className="flex flex-col gap-4 p-6">
-      {/* Subscription Status - Only show if there are issues */}
-      {subscription && subscription.status !== 'active' && (
-        <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-orange-800">Subscription Status: {subscription.status}</p>
-              <p className="text-xs text-orange-600">Please update your payment method</p>
-            </div>
-            <a href="/subscription" className="bg-orange-600 text-white px-4 py-2 rounded text-sm hover:bg-orange-700">
-              Manage Subscription
-            </a>
-          </div>
-        </div>
-      )}
+      {/* Subscription Status - Removed subscription checks */}
       
       <div className="flex justify-between items-center mb-2">
         <div>
@@ -210,26 +197,18 @@ export default function FreelancerDashboard() {
             <div>
               <p className="text-sm text-[#707070]">Client Usage</p>
               <p className="text-3xl font-medium text-[#333333]">
-                {usage ? `${usage.clientCount}/${usage.clientLimit}` : `${totalClients}/10`}
+{totalClients}/10
               </p>
             </div>
             <div className="bg-[#F5F5F5] p-3 rounded-full">
               <UserGroupIcon className="w-6 h-6 text-[#333333]" />
             </div>
           </div>
-          {usage && (
-            <div className="mt-2 flex items-center text-xs">
-              {usage.canAddClients ? (
-                <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">
-                  {usage.clientLimit - usage.clientCount} slots available
-                </span>
-              ) : (
-                <span className="bg-red-50 text-red-700 px-2 py-1 rounded-full border border-red-100">
-                  Limit reached
-                </span>
-              )}
-            </div>
-          )}
+          <div className="mt-2 flex items-center text-xs">
+            <span className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">
+              {10 - totalClients} slots available
+            </span>
+          </div>
         </div>
         
         {/* Card 2: Active Projects */}

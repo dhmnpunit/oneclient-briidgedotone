@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { X, CheckIcon } from "lucide-react";
-import { useUsageLimits } from "@/hooks/useUsageLimits";
+// import { useUsageLimits } from "@/hooks/useUsageLimits";
 
 interface ClientInvitationFormProps {
   isOpen: boolean;
@@ -33,7 +33,9 @@ export default function ClientInvitationForm({
   });
   const [isInviting, setIsInviting] = useState(false);
   const [errors, setErrors] = useState<Partial<InviteForm>>({});
-  const { usage, canAddClients, loading } = useUsageLimits();
+  // const { usage, canAddClients, loading } = useUsageLimits();
+  const canAddClients = true;
+  const loading = false;
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -150,14 +152,12 @@ export default function ClientInvitationForm({
               <X className="h-5 w-5 text-gray-500" />
             </Button>
           </div>
-          {usage && (
-            <div className="mt-2 text-sm text-gray-600">
-              {usage.clientCount} of {usage.clientLimit} clients used
-              {!canAddClients && (
-                <span className="ml-2 text-red-600 font-medium">• Limit reached</span>
-              )}
-            </div>
-          )}
+          <div className="mt-2 text-sm text-gray-600">
+            Client invitations available
+            {!canAddClients && (
+              <span className="ml-2 text-red-600 font-medium">• Limit reached</span>
+            )}
+          </div>
         </div>
 
         {/* Body (Form) */}

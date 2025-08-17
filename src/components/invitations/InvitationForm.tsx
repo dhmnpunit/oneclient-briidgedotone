@@ -8,7 +8,7 @@ import { X, Send } from "lucide-react";
 import Image from 'next/image';
 import { useInvitations } from '@/hooks/useInvitations';
 import { BillingPreview } from '@/components/BillingPreview';
-import { useUsageLimits } from '@/hooks/useUsageLimits';
+// import { useUsageLimits } from '@/hooks/useUsageLimits';
 // import { InvitationFormData } from '@/hooks/useInvitations'; // Commented out as unused
 
 interface InvitationFormProps {
@@ -26,7 +26,8 @@ export function InvitationForm({ isOpen, onClose, onSuccess }: InvitationFormPro
     sendInvitation,
     resetInvitationForm,
   } = useInvitations();
-  const { usage, canAddTeamMembers } = useUsageLimits();
+  // const { usage, canAddTeamMembers } = useUsageLimits();
+  const canAddTeamMembers = true;
 
   // Generate Dicebear avatar URL
   const getAvatarUrl = (seed: string) => {
@@ -38,7 +39,7 @@ export function InvitationForm({ isOpen, onClose, onSuccess }: InvitationFormPro
     
     // Check team member limit
     if (!canAddTeamMembers) {
-      alert(`You've reached your team member limit (${usage?.teamMemberLimit || 0} members). Please upgrade your plan to invite more team members.`);
+      alert(`You've reached your team member limit. Please upgrade your plan to invite more team members.`);
       return;
     }
     
@@ -72,14 +73,12 @@ export function InvitationForm({ isOpen, onClose, onSuccess }: InvitationFormPro
               <X className="h-6 w-6" />
             </button>
           </div>
-          {usage && (
-            <div className="mt-2 text-sm text-gray-600">
-              {usage.teamMemberCount} of {usage.teamMemberLimit} team members
-              {!canAddTeamMembers && (
-                <span className="ml-2 text-red-600 font-medium">• Limit reached</span>
-              )}
-            </div>
-          )}
+          <div className="mt-2 text-sm text-gray-600">
+            Team member invitations available
+            {!canAddTeamMembers && (
+              <span className="ml-2 text-red-600 font-medium">• Limit reached</span>
+            )}
+          </div>
         </div>
         
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">

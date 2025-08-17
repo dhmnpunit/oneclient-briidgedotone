@@ -7,6 +7,7 @@ export default clerkMiddleware({
     '/sign-up(.*)',
     '/api/webhooks(.*)',
     '/invite/client/(.*)',
+    '/invite/team/(.*)',
   ]
 })
 

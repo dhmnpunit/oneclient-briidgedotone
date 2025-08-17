@@ -28,7 +28,7 @@ import { useUser, useSessionList, useClerk } from '@clerk/nextjs';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { POLAR_PLANS } from '@/lib/polar-config';
-import { useUsageLimits } from '@/hooks/useUsageLimits';
+// import { useUsageLimits } from '@/hooks/useUsageLimits';
 import { 
   Table, 
   TableBody, 
@@ -136,9 +136,13 @@ export default function SettingsPage() {
     isLoading 
   } = useSettings();
   
-  // Get agency data
-  const agency = useQuery(api.agencies.getCurrentUserAgency);
-  const updateAgencyMutation = useMutation(api.agencies.updateAgencyName);
+  // Get agency data using custom agency system
+  const userMembership = useQuery(
+    api.customAgencies.getUserAgencyMembership,
+    user?.id ? { userId: user.id } : "skip"
+  );
+  const agency = userMembership?.agency;
+  const updateAgencyMutation = useMutation(api.customAgencies.updateAgencyName);
   
   // Get real subscription data
   const subscription = useQuery(
@@ -147,7 +151,17 @@ export default function SettingsPage() {
   );
   
   // Get usage limits
-  const { usage } = useUsageLimits();
+  // const { usage } = useUsageLimits();
+  // Mock usage data for now
+  const usage = {
+    planType: 'team_small',
+    teamMemberCount: 3,
+    teamMemberLimit: 5,
+    clientCount: 12,
+    clientLimit: 75,
+    canAddTeamMembers: true,
+    canAddClients: true,
+  };
   
   // Local state for form editing
   const [profile, setProfile] = useState({
@@ -428,8 +442,8 @@ export default function SettingsPage() {
   const handleSaveProfile = async () => {
     setIsSaving(true);
     try {
-      if (agencyName && agencyName !== agency?.name) {
-        await updateAgencyMutation({ name: agencyName });
+      if (agencyName && agencyName !== agency?.name && agency?.id) {
+        await updateAgencyMutation({ agencyId: agency.id, name: agencyName });
       }
       // Success feedback could be added here
     } catch (error) {
