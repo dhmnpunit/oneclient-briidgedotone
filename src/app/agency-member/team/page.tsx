@@ -359,27 +359,6 @@ export default function TeamPage() {
                 </div>
               </div>
 
-              {/* Skills & Expertise */}
-              <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Skills & Expertise</h5>
-                <div className="space-y-3">
-                  <div className="py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600 block mb-2">Primary Role</span>
-                    <span className="text-sm font-medium text-gray-900">{formatRole(selectedTeamMember.jobTitle || selectedTeamMember.businessRole)}</span>
-                  </div>
-                  <div className="py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600 block mb-2">Specializations</span>
-                    <div className="flex flex-wrap gap-2">
-                      <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                        Team Collaboration
-                      </span>
-                      <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                        Client Communication
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
             </div>
 
             {/* Footer */}

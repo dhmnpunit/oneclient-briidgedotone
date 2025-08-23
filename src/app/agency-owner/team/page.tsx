@@ -386,13 +386,10 @@ export default function TeamPage() {
                     </div>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Weekly Capacity</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-gray-900">0/40h</span>
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
-                        Available
-                      </span>
-                    </div>
+                    <span className="text-sm text-gray-600">Availability Status</span>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                      Available
+                    </span>
                   </div>
                 </div>
               </div>
@@ -404,6 +401,17 @@ export default function TeamPage() {
                   <div className="py-3 px-3 bg-gray-50 rounded-lg text-center">
                     <span className="text-sm text-gray-500">No active project assignments</span>
                     <p className="text-xs text-gray-400 mt-1">Ready for new project assignments</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Client Relationships */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Client Relationships</h5>
+                <div className="space-y-3">
+                  <div className="py-3 px-3 bg-gray-50 rounded-lg text-center">
+                    <span className="text-sm text-gray-500">No client assignments yet</span>
+                    <p className="text-xs text-gray-400 mt-1">Client relationships will appear here</p>
                   </div>
                 </div>
               </div>
@@ -427,42 +435,6 @@ export default function TeamPage() {
                 </div>
               </div>
 
-              {/* Client Relationships */}
-              <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Client Relationships</h5>
-                <div className="space-y-3">
-                  <div className="py-3 px-3 bg-gray-50 rounded-lg text-center">
-                    <span className="text-sm text-gray-500">No client assignments yet</span>
-                    <p className="text-xs text-gray-400 mt-1">Client relationships will appear here</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Skills & Specializations */}
-              <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Skills & Specializations</h5>
-                <div className="space-y-3">
-                  <div className="py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600 block mb-2">Primary Role</span>
-                    <span className="text-sm font-medium text-gray-900">{formatRole(selectedTeamMember.businessRole)}</span>
-                  </div>
-                  <div className="py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600 block mb-2">Specializations</span>
-                    <div className="flex flex-wrap gap-2">
-                      <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                        Team Collaboration
-                      </span>
-                      <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                        New Projects
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Experience Level</span>
-                    <span className="text-sm font-medium text-gray-900">Getting Started</span>
-                  </div>
-                </div>
-              </div>
 
             </div>
 
