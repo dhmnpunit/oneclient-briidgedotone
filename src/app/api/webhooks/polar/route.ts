@@ -46,20 +46,18 @@ export async function POST(req: Request) {
                      
     console.log('🔐 Signature found:', signature ? 'YES' : 'NO');
     
-    // Temporarily disable signature verification until we understand Polar's format
-    // TODO: Re-enable proper signature verification once we know Polar's signature format
-    console.log('⚠️  SIGNATURE VERIFICATION TEMPORARILY DISABLED');
+    // Signature verification re-enabled for production security
     
-    // Verify webhook signature (skip for now)
-    if (false && process.env.NODE_ENV === 'production' && !signature) {
+    // Verify webhook signature
+    if (process.env.NODE_ENV === 'production' && !signature) {
       return NextResponse.json(
         { error: 'Missing webhook signature' },
         { status: 400 }
       );
     }
 
-    // Verify Polar webhook signature (disabled temporarily)
-    if (false && signature && process.env.POLAR_WEBHOOK_SECRET) {
+    // Verify Polar webhook signature
+    if (signature && process.env.POLAR_WEBHOOK_SECRET) {
       const crypto = require('crypto');
       const expectedSignature = crypto
         .createHmac('sha256', process.env.POLAR_WEBHOOK_SECRET)
