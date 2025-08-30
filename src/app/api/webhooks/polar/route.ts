@@ -58,10 +58,14 @@ export async function POST(req: Request) {
         .update(body)
         .digest('hex');
       
-      // Handle signature with or without sha256= prefix
-      const providedSignature = signature.startsWith('sha256=') 
-        ? signature.replace('sha256=', '')
-        : signature;
+      // Handle Polar signature format: "v1,signature_here"
+      let providedSignature = signature;
+      if (signature.includes(',')) {
+        const parts = signature.split(',');
+        providedSignature = parts[1]; // Get the actual signature after the comma
+      } else if (signature.startsWith('sha256=')) {
+        providedSignature = signature.replace('sha256=', '');
+      }
       
       try {
         // Ensure both signatures are valid hex strings and same length
