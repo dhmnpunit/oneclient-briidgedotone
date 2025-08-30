@@ -31,22 +31,18 @@ async function callConvexMutation(functionName: string, args: any) {
 }
 
 export async function POST(req: Request) {
-  console.log('🚀 Polar webhook received at:', new Date().toISOString());
-  
   try {
     const body = await req.text();
     const headerPayload = await headers();
-    
-    console.log('📋 Headers available:', Array.from(headerPayload.keys()));
     
     // Get webhook signature from headers (Polar uses different header names)
     const signature = headerPayload.get('polar-webhook-signature') || 
                      headerPayload.get('webhook-signature') ||
                      headerPayload.get('x-polar-signature');
-                     
-    console.log('🔐 Signature found:', signature ? 'YES' : 'NO');
     
-    // Verify webhook signature (skip in development if no signature)
+    // Signature verification re-enabled for production security
+    
+    // Verify webhook signature
     if (process.env.NODE_ENV === 'production' && !signature) {
       return NextResponse.json(
         { error: 'Missing webhook signature' },
@@ -68,10 +64,32 @@ export async function POST(req: Request) {
         : signature;
       
       try {
-        if (!crypto.timingSafeEqual(
-          Buffer.from(expectedSignature, 'hex'), 
-          Buffer.from(providedSignature, 'hex')
-        )) {
+        // Ensure both signatures are valid hex strings and same length
+        const expectedBuffer = Buffer.from(expectedSignature, 'hex');
+        let providedBuffer;
+        
+        try {
+          providedBuffer = Buffer.from(providedSignature, 'hex');
+        } catch (hexError) {
+          console.error('Provided signature is not valid hex:', providedSignature);
+          return NextResponse.json(
+            { error: 'Invalid signature format' },
+            { status: 401 }
+          );
+        }
+        
+        // Check if buffers have same length before comparison
+        if (expectedBuffer.length !== providedBuffer.length) {
+          console.error('Signature length mismatch:');
+          console.error('Expected length:', expectedBuffer.length, 'signature:', expectedSignature);
+          console.error('Provided length:', providedBuffer.length, 'signature:', providedSignature);
+          return NextResponse.json(
+            { error: 'Invalid signature' },
+            { status: 401 }
+          );
+        }
+        
+        if (!crypto.timingSafeEqual(expectedBuffer, providedBuffer)) {
           console.error('Webhook signature verification failed');
           console.error('Expected:', expectedSignature);
           console.error('Provided:', providedSignature);
@@ -82,6 +100,8 @@ export async function POST(req: Request) {
         }
       } catch (sigError) {
         console.error('Signature verification error:', sigError);
+        console.error('Expected signature:', expectedSignature);
+        console.error('Provided signature:', providedSignature);
         return NextResponse.json(
           { error: 'Signature verification failed' },
           { status: 401 }

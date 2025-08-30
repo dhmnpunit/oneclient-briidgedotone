@@ -89,7 +89,7 @@ export const getUserMetrics = query({
           .collect();
         
         for (const task of tasks) {
-          if (task.status === "pending" || task.status === "in_progress") {
+          if (task.status === "todo" || task.status === "in_progress") {
             pendingTasks++;
             // Check if overdue
             if (task.dueDate && task.dueDate < Date.now()) {
@@ -110,11 +110,11 @@ export const getUserMetrics = query({
       // For agency members, get assigned tasks
       const tasks = await ctx.db
         .query("tasks")
-        .withIndex("by_assignee", (q) => q.eq("assigneeId", args.userId))
+        .withIndex("by_assigned_to", (q) => q.eq("assignedTo", args.userId))
         .collect();
       
       for (const task of tasks) {
-        if (task.status === "pending" || task.status === "in_progress") {
+        if (task.status === "todo" || task.status === "in_progress") {
           pendingTasks++;
           if (task.dueDate && task.dueDate < Date.now()) {
             overdueTasks++;
