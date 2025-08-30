@@ -17,7 +17,8 @@ export function useUserRole() {
   const loading = !isLoaded || convexUser === undefined;
   const role = convexUser?.businessRole || null;
   const hasRole = !!role;
-  const isPaid = role === 'freelancer' || role === 'agency_owner';
+  const hasAccess = role === 'freelancer' || role === 'agency_owner' || role === 'agency_member' || role === 'client';
+  const isPaid = hasAccess; // Backward compatibility
   
   // For agency owners, check if they have an agency
   const hasAgency = role === 'agency_owner' ? !!userMembership?.agency : true;
@@ -27,6 +28,7 @@ export function useUserRole() {
     loading,
     hasRole,
     isPaid,
+    hasAccess,
     hasAgency
   };
 }

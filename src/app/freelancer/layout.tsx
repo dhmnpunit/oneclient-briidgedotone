@@ -1,20 +1,21 @@
+"use client";
+
 import { DashboardLayout } from "@/components/shared/layouts/dashboard-layout";
-import { mockFreelancer } from "@/lib/mock-data";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import { useUser } from '@clerk/nextjs';
 
 export default function FreelancerLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const freelancerData = mockFreelancer;
+  const { user } = useUser();
 
   return (
     <ProtectedRoute requiredRole="freelancer">
       <DashboardLayout
         userRole="freelancer"
-        userName={freelancerData.name}
-        userAvatar={freelancerData.avatar}
+        userName={user?.fullName || user?.firstName || 'User'}
       >
         {children}
       </DashboardLayout>
