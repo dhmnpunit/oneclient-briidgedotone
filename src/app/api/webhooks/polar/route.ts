@@ -8,12 +8,15 @@ async function callConvexMutation(functionName: string, args: any) {
   if (!convexUrl) {
     throw new Error('NEXT_PUBLIC_CONVEX_URL is not set');
   }
+  
+  // Use the correct Convex HTTP API format
   const url = `${convexUrl}/api/mutation`;
   
   const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      'Convex-Client': 'webhook-client-0.1.0',
     },
     body: JSON.stringify({
       path: functionName,
@@ -24,6 +27,7 @@ async function callConvexMutation(functionName: string, args: any) {
 
   if (!response.ok) {
     const errorText = await response.text();
+    console.error('Convex API response:', response.status, errorText);
     throw new Error(`Convex mutation failed: ${response.status} ${errorText}`);
   }
 

@@ -23,7 +23,8 @@ function getPlanTypeFromPriceId(priceId: string): string {
   return PRICE_TO_PLAN_MAP[priceId as keyof typeof PRICE_TO_PLAN_MAP] || 'freelancer';
 }
 
-// Process Polar webhook events
+
+// Process Polar webhook events (public mutation - for backward compatibility)
 export const processWebhookEvent = mutation({
   args: {
     eventType: v.string(),
@@ -40,11 +41,34 @@ export const processWebhookEvent = mutation({
       case 'subscription.updated':
         return await handleSubscriptionUpdated(ctx, args.eventData);
       
+      case 'subscription.active':
+        return await handleSubscriptionActive(ctx, args.eventData);
+      
       case 'subscription.cancelled':
+      case 'subscription.canceled':
         return await handleSubscriptionCancelled(ctx, args.eventData);
+      
+      case 'subscription.revoked':
+        return await handleSubscriptionRevoked(ctx, args.eventData);
       
       case 'customer.created':
         return await handleCustomerCreated(ctx, args.eventData);
+      
+      case 'customer.updated':
+      case 'customer.state_changed':
+        return await handleCustomerUpdated(ctx, args.eventData);
+      
+      case 'customer.deleted':
+        return await handleCustomerDeleted(ctx, args.eventData);
+      
+      case 'order.created':
+      case 'order.updated':
+      case 'order.paid':
+        return await handleOrderEvent(ctx, args.eventData);
+      
+      case 'checkout.created':
+      case 'checkout.updated':
+        return await handleCheckoutEvent(ctx, args.eventData);
       
       default:
         console.log(`Unhandled webhook event type: ${args.eventType}`);
@@ -242,11 +266,83 @@ async function handleSubscriptionCancelled(ctx: MutationCtx, data: any) {
   }
 }
 
+// Handle subscription active - this is when subscription becomes active and user should get access
+async function handleSubscriptionActive(ctx: MutationCtx, data: any) {
+  console.log('Handling subscription active:', data);
+  
+  try {
+    // Find existing subscription and make sure it's marked as active
+    const existing = await ctx.db
+      .query("polarSubscriptions")
+      .withIndex("by_polar_subscription", (q) => q.eq("polarSubscriptionId", data.id))
+      .first();
+
+    if (!existing) {
+      console.log('Subscription not found for activation, creating new one');
+      // If subscription doesn't exist, create it (sometimes active comes before created)
+      return await handleSubscriptionCreated(ctx, data);
+    }
+
+    // Update subscription to active
+    await ctx.db.patch(existing._id, {
+      status: 'active',
+      updatedAt: Date.now(),
+    });
+
+    // Make sure user has proper role assigned (critical for access)
+    const ownerId = data.metadata?.owner_id;
+    if (ownerId) {
+      const planType = existing.planType;
+      const userRole = planType === 'freelancer' ? 'freelancer' : 'agency_owner';
+      await assignUserRole(ctx, ownerId, userRole, planType, existing._id);
+    }
+
+    return { status: 'processed', subscriptionId: existing._id, action: 'activated' };
+  } catch (error) {
+    console.error('Error handling subscription active:', error);
+    return { status: 'error', error: String(error) };
+  }
+}
+
+// Handle subscription revoked
+async function handleSubscriptionRevoked(ctx: MutationCtx, data: any) {
+  console.log('Handling subscription revoked:', data);
+  return await handleSubscriptionCancelled(ctx, data);
+}
+
 // Handle customer created (optional)
 async function handleCustomerCreated(ctx: MutationCtx, data: any) {
   console.log('Handling customer created:', data);
   // For now, just acknowledge - we might sync customer data later
   return { status: 'processed', action: 'customer_created' };
+}
+
+// Handle customer updated/state changed
+async function handleCustomerUpdated(ctx: MutationCtx, data: any) {
+  console.log('Handling customer updated/state changed:', data);
+  // Just acknowledge for now - customer data is managed separately
+  return { status: 'processed', action: 'customer_updated' };
+}
+
+// Handle customer deleted
+async function handleCustomerDeleted(ctx: MutationCtx, data: any) {
+  console.log('Handling customer deleted:', data);
+  // Just acknowledge for now - we don't need to do anything special
+  return { status: 'processed', action: 'customer_deleted' };
+}
+
+// Handle order events
+async function handleOrderEvent(ctx: MutationCtx, data: any) {
+  console.log('Handling order event:', data);
+  // Orders are handled by subscription events, so just acknowledge
+  return { status: 'processed', action: 'order_event' };
+}
+
+// Handle checkout events
+async function handleCheckoutEvent(ctx: MutationCtx, data: any) {
+  console.log('Handling checkout event:', data);
+  // Checkout events are informational, just acknowledge
+  return { status: 'processed', action: 'checkout_event' };
 }
 
 
