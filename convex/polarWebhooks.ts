@@ -57,19 +57,29 @@ export const processWebhookEvent = mutation({
 async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
   console.log('Handling subscription created:', JSON.stringify(data, null, 2));
   console.log('Metadata:', data.metadata);
-  console.log('Owner ID:', data.metadata?.owner_id);
-  console.log('Price ID:', data.price_id || data.price?.id);
-  console.log('Product ID:', data.product_id || data.product?.id);
+  console.log('Customer object:', data.customer);
+  console.log('Prices array:', data.prices);
+  console.log('Product object:', data.product);
   
   try {
-    // Since metadata was removed, we need to get the user ID from the customer data
-    // Look for customer information in the webhook data
-    const customerId = data.customer_id || data.customer?.id;
-    const customerEmail = data.customer?.email || data.customer_email;
+    // Get customer information from Polar webhook structure
+    const customerId = data.customerId;
+    const customerEmail = data.customer?.email;
+    
+    // Determine plan type from price ID - Polar sends prices array
+    const priceId = data.prices?.[0]?.id;
     
     console.log('Customer ID:', customerId);
     console.log('Customer Email:', customerEmail);
+    console.log('Price ID:', priceId);
     
+    // Validate required data
+    if (!customerEmail) {
+      console.error('No customer email found in webhook data');
+      return { status: 'error', error: 'Missing customer email' };
+    }
+    
+
     // Try to get user ID from metadata first, then fall back to email lookup
     let ownerId = data.metadata?.owner_id || 'unknown';
     
@@ -87,6 +97,7 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
     
     console.log('Final ownerId:', ownerId);
     
+
     // Determine plan type from price ID instead of metadata
     const priceId = data.price_id || data.price?.id;
     console.log('RAW WEBHOOK DATA - price_id:', data.price_id, 'price.id:', data.price?.id, 'product_id:', data.product_id);
@@ -113,15 +124,15 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
     
     const subscriptionId = await ctx.db.insert("polarSubscriptions", {
       polarSubscriptionId: data.id,
-      polarCustomerId: data.customer_id,
+      polarCustomerId: data.customerId,
       ownerId: ownerId,
       organizationId: planType !== 'freelancer' ? data.metadata?.organization_id : undefined,
       planType: planType as "freelancer" | "team_small" | "team_large",
       status: data.status,
-      currentPeriodStart: new Date(data.current_period_start).getTime(),
-      currentPeriodEnd: new Date(data.current_period_end).getTime(),
-      trialEnd: data.trial_end ? new Date(data.trial_end).getTime() : undefined,
-      cancelAtPeriodEnd: data.cancel_at_period_end || false,
+      currentPeriodStart: data.currentPeriodStart instanceof Date ? data.currentPeriodStart.getTime() : new Date(data.currentPeriodStart).getTime(),
+      currentPeriodEnd: data.currentPeriodEnd instanceof Date ? data.currentPeriodEnd.getTime() : new Date(data.currentPeriodEnd).getTime(),
+      trialEnd: data.endsAt ? (data.endsAt instanceof Date ? data.endsAt.getTime() : new Date(data.endsAt).getTime()) : undefined,
+      cancelAtPeriodEnd: data.cancelAtPeriodEnd || false,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     });
@@ -192,10 +203,10 @@ async function handleSubscriptionUpdated(ctx: MutationCtx, data: any) {
     // Update subscription
     await ctx.db.patch(existing._id, {
       status: data.status,
-      currentPeriodStart: new Date(data.current_period_start).getTime(),
-      currentPeriodEnd: new Date(data.current_period_end).getTime(),
-      trialEnd: data.trial_end ? new Date(data.trial_end).getTime() : undefined,
-      cancelAtPeriodEnd: data.cancel_at_period_end || false,
+      currentPeriodStart: data.currentPeriodStart instanceof Date ? data.currentPeriodStart.getTime() : new Date(data.currentPeriodStart).getTime(),
+      currentPeriodEnd: data.currentPeriodEnd instanceof Date ? data.currentPeriodEnd.getTime() : new Date(data.currentPeriodEnd).getTime(),
+      trialEnd: data.endsAt ? (data.endsAt instanceof Date ? data.endsAt.getTime() : new Date(data.endsAt).getTime()) : undefined,
+      cancelAtPeriodEnd: data.cancelAtPeriodEnd || false,
       updatedAt: Date.now(),
     });
 
