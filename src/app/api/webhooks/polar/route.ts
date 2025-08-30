@@ -31,20 +31,14 @@ async function callConvexMutation(functionName: string, args: any) {
 }
 
 export async function POST(req: Request) {
-  console.log('🚀 Polar webhook received at:', new Date().toISOString());
-  
   try {
     const body = await req.text();
     const headerPayload = await headers();
-    
-    console.log('📋 Headers available:', Array.from(headerPayload.keys()));
     
     // Get webhook signature from headers (Polar uses different header names)
     const signature = headerPayload.get('polar-webhook-signature') || 
                      headerPayload.get('webhook-signature') ||
                      headerPayload.get('x-polar-signature');
-                     
-    console.log('🔐 Signature found:', signature ? 'YES' : 'NO');
     
     // Signature verification re-enabled for production security
     
