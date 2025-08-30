@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { validateEvent, WebhookVerificationError } from '@polar-sh/sdk/webhooks';
 
 // Helper function to call Convex mutations via HTTP
 async function callConvexMutation(functionName: string, args: any) {
@@ -35,91 +36,31 @@ export async function POST(req: Request) {
     const body = await req.text();
     const headerPayload = await headers();
     
-    // Get webhook signature from headers (Polar uses different header names)
-    const signature = headerPayload.get('polar-webhook-signature') || 
-                     headerPayload.get('webhook-signature') ||
-                     headerPayload.get('x-polar-signature');
-    
-    // Signature verification re-enabled for production security
-    
-    // Verify webhook signature
-    if (process.env.NODE_ENV === 'production' && !signature) {
-      return NextResponse.json(
-        { error: 'Missing webhook signature' },
-        { status: 400 }
-      );
-    }
+    // Convert headers to plain object for Polar SDK
+    const headersObj: Record<string, string> = {};
+    headerPayload.forEach((value, key) => {
+      headersObj[key] = value;
+    });
 
-    // Verify Polar webhook signature
-    if (signature && process.env.POLAR_WEBHOOK_SECRET) {
-      const crypto = require('crypto');
-      const expectedSignature = crypto
-        .createHmac('sha256', process.env.POLAR_WEBHOOK_SECRET)
-        .update(body)
-        .digest('hex');
-      
-      // Handle Polar signature format: "v1,signature_here"
-      let providedSignature = signature;
-      if (signature.includes(',')) {
-        const parts = signature.split(',');
-        providedSignature = parts[1]; // Get the actual signature after the comma
-      } else if (signature.startsWith('sha256=')) {
-        providedSignature = signature.replace('sha256=', '');
-      }
-      
-      try {
-        // Ensure both signatures are valid hex strings and same length
-        const expectedBuffer = Buffer.from(expectedSignature, 'hex');
-        let providedBuffer;
-        
-        try {
-          providedBuffer = Buffer.from(providedSignature, 'hex');
-        } catch (hexError) {
-          console.error('Provided signature is not valid hex:', providedSignature);
-          return NextResponse.json(
-            { error: 'Invalid signature format' },
-            { status: 401 }
-          );
-        }
-        
-        // Check if buffers have same length before comparison
-        if (expectedBuffer.length !== providedBuffer.length) {
-          console.error('Signature length mismatch:');
-          console.error('Expected length:', expectedBuffer.length, 'signature:', expectedSignature);
-          console.error('Provided length:', providedBuffer.length, 'signature:', providedSignature);
-          return NextResponse.json(
-            { error: 'Invalid signature' },
-            { status: 401 }
-          );
-        }
-        
-        if (!crypto.timingSafeEqual(expectedBuffer, providedBuffer)) {
-          console.error('Webhook signature verification failed');
-          console.error('Expected:', expectedSignature);
-          console.error('Provided:', providedSignature);
-          return NextResponse.json(
-            { error: 'Invalid signature' },
-            { status: 401 }
-          );
-        }
-      } catch (sigError) {
-        console.error('Signature verification error:', sigError);
-        console.error('Expected signature:', expectedSignature);
-        console.error('Provided signature:', providedSignature);
+    // Use Polar's official webhook validation
+    let event;
+    try {
+      event = validateEvent(
+        body,
+        headersObj,
+        process.env.POLAR_WEBHOOK_SECRET!
+      );
+    } catch (error) {
+      if (error instanceof WebhookVerificationError) {
+        console.error('Polar webhook signature verification failed:', error.message);
         return NextResponse.json(
-          { error: 'Signature verification failed' },
+          { error: 'Invalid webhook signature' },
           { status: 401 }
         );
       }
-    }
-
-    // Parse the webhook payload
-    let event;
-    try {
-      event = JSON.parse(body);
-    } catch (error) {
+      console.error('Webhook validation error:', error);
       return NextResponse.json(
-        { error: 'Invalid JSON payload' },
+        { error: 'Webhook validation failed' },
         { status: 400 }
       );
     }
@@ -130,10 +71,9 @@ export async function POST(req: Request) {
     try {
 
       const result = await callConvexMutation('polarWebhooks.processWebhookEvent', {
-        eventType: event.type || event.eventType || 'unknown',
-        eventId: event.id || event.eventId || `webhook_${Date.now()}`,
-        eventData: event.data || event,
-
+        eventType: event.type || 'unknown',
+        eventId: `webhook_${Date.now()}`,
+        eventData: event,
       });
 
       // Webhook processed successfully
