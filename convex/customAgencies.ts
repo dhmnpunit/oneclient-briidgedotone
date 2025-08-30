@@ -114,7 +114,7 @@ export const createMembership = mutation({
   args: {
     agencyId: v.string(),
     userId: v.string(),
-    role: v.string(),
+    role: v.union(v.literal("owner"), v.literal("member")),
     invitedBy: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
