@@ -23,7 +23,6 @@ async function callConvexMutation(functionName: string, args: any) {
 
   if (!response.ok) {
     const errorText = await response.text();
-    console.error(`Convex mutation failed: ${response.status} ${errorText}`);
     throw new Error(`Convex mutation failed: ${response.status} ${errorText}`);
   }
 
@@ -43,18 +42,31 @@ export async function POST(req: Request) {
     
     // Verify webhook signature (skip in development if no signature)
     if (process.env.NODE_ENV === 'production' && !signature) {
-      console.error('No webhook signature found in production');
       return NextResponse.json(
         { error: 'Missing webhook signature' },
         { status: 400 }
       );
     }
 
-    // Basic signature verification (Polar-specific verification would go here)
+    // Verify Polar webhook signature
     if (signature && process.env.POLAR_WEBHOOK_SECRET) {
-      console.log('Webhook signature verification enabled');
-      // TODO: Implement Polar's specific signature verification
-      // For now, just verify the signature exists
+      const crypto = require('crypto');
+      const expectedSignature = crypto
+        .createHmac('sha256', process.env.POLAR_WEBHOOK_SECRET)
+        .update(body)
+        .digest('hex');
+      
+      const providedSignature = signature.replace('sha256=', '');
+      
+      if (!crypto.timingSafeEqual(
+        Buffer.from(expectedSignature, 'hex'), 
+        Buffer.from(providedSignature, 'hex')
+      )) {
+        return NextResponse.json(
+          { error: 'Invalid signature' },
+          { status: 401 }
+        );
+      }
     }
 
     // Parse the webhook payload
@@ -62,18 +74,13 @@ export async function POST(req: Request) {
     try {
       event = JSON.parse(body);
     } catch (error) {
-      console.error('Invalid JSON payload:', error);
       return NextResponse.json(
         { error: 'Invalid JSON payload' },
         { status: 400 }
       );
     }
 
-    console.log('Received Polar webhook:', {
-      type: event.type,
-      id: event.id,
-      timestamp: new Date().toISOString()
-    });
+    // Webhook received and verified
 
     // Process the event using Convex via HTTP
     try {
@@ -83,7 +90,7 @@ export async function POST(req: Request) {
         eventData: event.data,
       });
 
-      console.log('Webhook processing result:', result);
+      // Webhook processed successfully
 
       return NextResponse.json({ 
         received: true, 
@@ -91,7 +98,6 @@ export async function POST(req: Request) {
         result: result
       });
     } catch (convexError) {
-      console.error('Convex processing error:', convexError);
       return NextResponse.json(
         { error: 'Event processing failed', details: String(convexError) },
         { status: 500 }
@@ -99,7 +105,6 @@ export async function POST(req: Request) {
     }
 
   } catch (error) {
-    console.error('Webhook processing error:', error);
     return NextResponse.json(
       { error: 'Webhook processing failed' },
       { status: 500 }

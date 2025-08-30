@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
@@ -103,7 +103,7 @@ const formatDate = (dateString: string | undefined) => {
 };
 
 
-export default function ClientProjectsPage() {
+function ClientProjectsContent() {
   const { user } = useUser();
   const [projectDetailPanelOpen, setProjectDetailPanelOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<ClientProject | null>(null);
@@ -386,5 +386,24 @@ export default function ClientProjectsPage() {
  
 
     </div>
+  );
+}
+
+function LoadingFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+        <p className="mt-4 text-gray-600">Loading projects...</p>
+      </div>
+    </div>
+  );
+}
+
+export default function ClientProjectsPage() {
+  return (
+    <Suspense fallback={<LoadingFallback />}>
+      <ClientProjectsContent />
+    </Suspense>
   );
 } 

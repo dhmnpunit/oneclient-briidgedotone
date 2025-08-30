@@ -285,7 +285,7 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
 
   const handleCheckout = async (planType: 'freelancer' | 'team_small' | 'team_large', billing: 'monthly' | 'yearly') => {
     if (!user) {
-      alert('Please sign in to continue')
+      // TODO: Show toast notification instead
       return
     }
 
@@ -312,11 +312,10 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
       if (data.checkoutUrl) {
         window.location.href = data.checkoutUrl
       } else {
-        alert('Failed to create checkout session')
+        // TODO: Show error toast
       }
     } catch (error) {
-      console.error('Checkout error:', error)
-      alert('Failed to start checkout')
+      // TODO: Show error toast
     } finally {
       setLoading(null)
     }

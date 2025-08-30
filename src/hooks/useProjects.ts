@@ -109,8 +109,7 @@ export const useProjects = () => {
       setIsEditMode(false);
       return true;
     } catch (error) {
-      console.error("Failed to update project:", error);
-      alert("Failed to update project");
+      // TODO: Add proper error handling
       return false;
     }
   };
@@ -124,8 +123,7 @@ export const useProjects = () => {
       await deleteProject({ projectId });
       return true;
     } catch (error) {
-      console.error("Failed to delete project:", error);
-      alert("Failed to delete project");
+      // TODO: Add proper error handling
       return false;
     }
   };
@@ -142,8 +140,7 @@ export const useProjects = () => {
       });
       return true;
     } catch (error) {
-      console.error("Failed to assign team member:", error);
-      alert("Failed to assign team member");
+      // TODO: Add proper error handling
       return false;
     }
   };
@@ -153,8 +150,7 @@ export const useProjects = () => {
       await removeTeamMember({ assignmentId });
       return true;
     } catch (error) {
-      console.error("Failed to remove team member:", error);
-      alert("Failed to remove team member");
+      // TODO: Add proper error handling
       return false;
     }
   };
@@ -184,7 +180,7 @@ export const useProjects = () => {
     e.preventDefault();
     
     if (!user?.id || !newProject.title || !newProject.clientId || newProject.clientId === "no-clients") {
-      alert("Please fill in all required fields");
+      // TODO: Add proper form validation feedback
       return false;
     }
     
@@ -213,8 +209,7 @@ export const useProjects = () => {
       });
       return true;
     } catch (error) {
-      console.error("Failed to create project:", error);
-      alert("Failed to create project");
+      // TODO: Add proper error handling
       return false;
     }
   };

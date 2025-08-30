@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { 
@@ -91,7 +91,7 @@ const getClientAvatarColors = (name: string) => {
   return avatarColorPalettes[paletteIndex];
 };
 
-export default function MessagesPage() {
+function MessagesContent() {
   const { user } = useUser();
   const searchParams = useSearchParams();
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
@@ -737,5 +737,24 @@ export default function MessagesPage() {
         )}
       </div>
     </div>
+  );
+}
+
+function LoadingFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+        <p className="mt-4 text-gray-600">Loading messages...</p>
+      </div>
+    </div>
+  );
+}
+
+export default function MessagesPage() {
+  return (
+    <Suspense fallback={<LoadingFallback />}>
+      <MessagesContent />
+    </Suspense>
   );
 } 
