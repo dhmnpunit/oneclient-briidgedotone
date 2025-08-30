@@ -31,14 +31,20 @@ async function callConvexMutation(functionName: string, args: any) {
 }
 
 export async function POST(req: Request) {
+  console.log('🚀 Polar webhook received at:', new Date().toISOString());
+  
   try {
     const body = await req.text();
     const headerPayload = await headers();
+    
+    console.log('📋 Headers available:', Array.from(headerPayload.keys()));
     
     // Get webhook signature from headers (Polar uses different header names)
     const signature = headerPayload.get('polar-webhook-signature') || 
                      headerPayload.get('webhook-signature') ||
                      headerPayload.get('x-polar-signature');
+                     
+    console.log('🔐 Signature found:', signature ? 'YES' : 'NO');
     
     // Verify webhook signature (skip in development if no signature)
     if (process.env.NODE_ENV === 'production' && !signature) {
@@ -56,14 +62,28 @@ export async function POST(req: Request) {
         .update(body)
         .digest('hex');
       
-      const providedSignature = signature.replace('sha256=', '');
+      // Handle signature with or without sha256= prefix
+      const providedSignature = signature.startsWith('sha256=') 
+        ? signature.replace('sha256=', '')
+        : signature;
       
-      if (!crypto.timingSafeEqual(
-        Buffer.from(expectedSignature, 'hex'), 
-        Buffer.from(providedSignature, 'hex')
-      )) {
+      try {
+        if (!crypto.timingSafeEqual(
+          Buffer.from(expectedSignature, 'hex'), 
+          Buffer.from(providedSignature, 'hex')
+        )) {
+          console.error('Webhook signature verification failed');
+          console.error('Expected:', expectedSignature);
+          console.error('Provided:', providedSignature);
+          return NextResponse.json(
+            { error: 'Invalid signature' },
+            { status: 401 }
+          );
+        }
+      } catch (sigError) {
+        console.error('Signature verification error:', sigError);
         return NextResponse.json(
-          { error: 'Invalid signature' },
+          { error: 'Signature verification failed' },
           { status: 401 }
         );
       }
@@ -84,7 +104,7 @@ export async function POST(req: Request) {
 
     // Process the event using Convex via HTTP
     try {
-      const result = await callConvexMutation('polarWebhooks:processWebhookEvent', {
+      const result = await callConvexMutation('polarWebhooks.processWebhookEvent', {
         eventType: event.type || event.eventType || 'unknown',
         eventId: event.id || event.eventId || `webhook_${Date.now()}`,
         eventData: event.data || event,
@@ -98,6 +118,8 @@ export async function POST(req: Request) {
         result: result
       });
     } catch (convexError) {
+      console.error('Convex mutation failed:', convexError);
+      console.error('Event data:', JSON.stringify(event, null, 2));
       return NextResponse.json(
         { error: 'Event processing failed', details: String(convexError) },
         { status: 500 }
@@ -105,8 +127,9 @@ export async function POST(req: Request) {
     }
 
   } catch (error) {
+    console.error('General webhook processing failed:', error);
     return NextResponse.json(
-      { error: 'Webhook processing failed' },
+      { error: 'Webhook processing failed', details: String(error) },
       { status: 500 }
     );
   }
