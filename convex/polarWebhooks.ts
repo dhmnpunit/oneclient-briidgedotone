@@ -66,8 +66,8 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
     const customerId = data.customerId;
     const customerEmail = data.customer?.email;
     
-    // Determine plan type from price ID - Polar sends prices array
-    const priceId = data.prices?.[0]?.id;
+    // Determine plan type from price ID - try multiple sources
+    const priceId = data.prices?.[0]?.id || data.price_id || data.price?.id;
     
     console.log('Customer ID:', customerId);
     console.log('Customer Email:', customerEmail);
@@ -96,10 +96,6 @@ async function handleSubscriptionCreated(ctx: MutationCtx, data: any) {
     }
     
     console.log('Final ownerId:', ownerId);
-    
-
-    // Determine plan type from price ID instead of metadata
-    const priceId = data.price_id || data.price?.id;
     console.log('RAW WEBHOOK DATA - price_id:', data.price_id, 'price.id:', data.price?.id, 'product_id:', data.product_id);
     console.log('FINAL PRICE ID USED:', priceId);
     console.log('AVAILABLE MAPPING KEYS:', Object.keys(PRICE_TO_PLAN_MAP));
