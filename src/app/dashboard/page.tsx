@@ -11,9 +11,15 @@ function DashboardContent() {
   const [retryCount, setRetryCount] = useState(0);
   
   const isPostCheckout = searchParams.get('checkout') === 'success';
+  const provider = searchParams.get('provider'); // 'dodo' or 'polar' or null
 
   useEffect(() => {
     if (loading) return;
+    
+    // Log successful checkout with provider info
+    if (isPostCheckout && provider) {
+      console.log(`Successful checkout completed via ${provider} payment provider`);
+    }
 
     if (role === 'freelancer') {
       router.push('/freelancer/dashboard');
