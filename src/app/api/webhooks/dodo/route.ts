@@ -67,7 +67,7 @@ export async function POST(req: Request) {
 
     // Process the event using Convex via HTTP
     try {
-      const result = await callConvexMutation('dodoWebhooks.processWebhookEvent', {
+      const result = await callConvexMutation('dodoWebhooks:processWebhookEvent', {
         eventType: event.type || 'unknown',
         eventId: `dodo_webhook_${Date.now()}`,
         eventData: event,
