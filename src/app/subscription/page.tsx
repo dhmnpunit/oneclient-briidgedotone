@@ -4,7 +4,7 @@ import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useUser } from "@clerk/nextjs";
 import { useState } from "react";
-import { POLAR_PLANS } from "../../lib/polar-config";
+import { DODO_PLANS } from "../../lib/dodo-config";
 
 export default function SubscriptionPage() {
   const { user } = useUser();
@@ -33,7 +33,7 @@ export default function SubscriptionPage() {
     
     setLoading(true);
     try {
-      // TODO: Call Polar API to cancel subscription
+      // TODO: Call Dodo API to cancel subscription
       // For now, just mark it in our database
       alert('Subscription will be canceled at the end of the billing period');
     } catch (error) {
@@ -45,7 +45,7 @@ export default function SubscriptionPage() {
   };
 
   const handleManageBilling = () => {
-    // TODO: Redirect to Polar customer portal
+    // TODO: Redirect to Dodo customer portal
     alert('Billing portal coming soon');
   };
 
@@ -69,9 +69,9 @@ export default function SubscriptionPage() {
     );
   }
 
-  const plan = subscription.planType === 'team_small' ? POLAR_PLANS.team_small :
-               subscription.planType === 'team_large' ? POLAR_PLANS.team_large :
-               POLAR_PLANS.freelancer;
+  const plan = subscription.planType === 'team_small' ? DODO_PLANS.team_small :
+               subscription.planType === 'team_large' ? DODO_PLANS.team_large :
+               DODO_PLANS.freelancer;
 
   return (
     <div className="min-h-screen bg-gray-50 py-12">

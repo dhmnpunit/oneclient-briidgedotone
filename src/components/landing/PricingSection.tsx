@@ -5,7 +5,8 @@ import { motion, useAnimation, useInView, AnimatePresence } from "framer-motion"
 import { Check, Sparkles, Zap, ChevronDown } from "lucide-react"
 import { useUser } from '@clerk/nextjs'
 import { cn } from "@/lib/utils"
-import { POLAR_PLANS } from "../../lib/polar-config"
+import { DODO_PLANS } from "../../lib/dodo-config"
+import { getPaymentProvider, getCheckoutEndpoint } from "../../lib/feature-flags"
 
 // Import the Grid and GridPattern components from FeatureSection
 export const Grid = ({ pattern, size }: { pattern?: number[][]; size?: number }) => {
@@ -278,9 +279,11 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
   const ref = useRef(null)
   const isInView = useInView(ref, { once: false, amount: 0.3 })
 
-  // Get current agency pricing based on selection
+  // Get current agency pricing based on selection and provider
   const getAgencyPricing = () => {
-    return selectedTeamSize === 'team_small' ? POLAR_PLANS.team_small : POLAR_PLANS.team_large
+    const paymentProvider = getPaymentProvider();
+    const plans = DODO_PLANS;
+    return selectedTeamSize === 'team_small' ? plans.team_small : plans.team_large;
   }
 
   const handleCheckout = async (planType: 'freelancer' | 'team_small' | 'team_large', billing: 'monthly' | 'yearly') => {
@@ -289,22 +292,33 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
       return
     }
 
-    let priceId: string;
+    // Get current payment provider and config
+    const paymentProvider = getPaymentProvider();
+    const plans = DODO_PLANS;
+    const checkoutEndpoint = getCheckoutEndpoint();
+    
+    // Get the appropriate product ID for Dodo
+    let paymentId: string;
     if (planType === 'freelancer') {
-      priceId = billing === 'yearly' ? POLAR_PLANS.freelancer.yearlyPriceId : POLAR_PLANS.freelancer.monthlyPriceId;
+      paymentId = billing === 'yearly' ? plans.freelancer.yearlyProductId : plans.freelancer.monthlyProductId;
     } else if (planType === 'team_small') {
-      priceId = billing === 'yearly' ? POLAR_PLANS.team_small.yearlyPriceId : POLAR_PLANS.team_small.monthlyPriceId;
+      paymentId = billing === 'yearly' ? plans.team_small.yearlyProductId : plans.team_small.monthlyProductId;
     } else {
-      priceId = billing === 'yearly' ? POLAR_PLANS.team_large.yearlyPriceId : POLAR_PLANS.team_large.monthlyPriceId;
+      paymentId = billing === 'yearly' ? plans.team_large.yearlyProductId : plans.team_large.monthlyProductId;
     }
 
-    setLoading(priceId)
+    setLoading(paymentId)
     
     try {
-      const response = await fetch('/api/checkout/polar', {
+      // Use the appropriate request payload based on provider
+      const payload = paymentProvider === 'dodo' ? 
+        { productId: paymentId, planType } : 
+        { priceId: paymentId, planType };
+        
+      const response = await fetch(checkoutEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ priceId, planType }),
+        body: JSON.stringify(payload),
       })
 
       const data = await response.json()
@@ -546,8 +560,8 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
                     className="w-full py-3 px-4 bg-black text-white rounded-full font-semibold hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {loading === (isYearly 
-                      ? POLAR_PLANS.freelancer.yearlyPriceId 
-                      : POLAR_PLANS.freelancer.monthlyPriceId
+                      ? DODO_PLANS.freelancer.yearlyProductId 
+                      : DODO_PLANS.freelancer.monthlyProductId
                     ) ? 'Loading...' : `Get Started`}
                   </button>
                 )}

@@ -16,9 +16,9 @@ export const getUserUsage = query({
 
     // Get subscription to determine plan
     const subscription = await ctx.db
-      .query("polarSubscriptions")
+      .query("dodoSubscriptions")
       .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
-      .filter((q) => q.neq(q.field("status"), "canceled"))
+      .filter((q) => q.neq(q.field("status"), "cancelled"))
       .first();
 
     if (!subscription) return null;
