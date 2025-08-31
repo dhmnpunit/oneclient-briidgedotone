@@ -45,10 +45,6 @@ export default defineSchema({
       currency: v.string(),
     })),
     
-    // Polar subscription references (keep during migration)
-    polarCustomerId: v.optional(v.string()),
-    subscriptionId: v.optional(v.id("polarSubscriptions")),
-    
     // Dodo subscription references (new)
     dodoCustomerId: v.optional(v.string()),
     dodoSubscriptionId: v.optional(v.id("dodoSubscriptions")),
@@ -64,8 +60,6 @@ export default defineSchema({
     .index("by_email", ["email"])
     .index("by_agency", ["agencyId"])
     .index("by_custom_agency", ["customAgencyId"])
-    .index("by_polar_customer", ["polarCustomerId"])
-    .index("by_subscription", ["subscriptionId"])
     .index("by_dodo_customer", ["dodoCustomerId"])
     .index("by_dodo_subscription", ["dodoSubscriptionId"]),
     
@@ -446,34 +440,7 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_message_user", ["messageId", "userId"]),
 
-  // Polar Billing Tables
-  polarSubscriptions: defineTable({
-    polarSubscriptionId: v.string(),
-    polarCustomerId: v.string(),
-    ownerId: v.string(), // OneClient user ID (freelancer or agency owner)
-    organizationId: v.optional(v.string()), // OneClient agency ID
-    planType: v.union(v.literal("freelancer"), v.literal("team_small"), v.literal("team_large")),
-    status: v.union(
-      v.literal("active"),
-      v.literal("canceled"), 
-      v.literal("past_due"),
-      v.literal("trialing"),
-      v.literal("incomplete")
-    ),
-    currentPeriodStart: v.number(),
-    currentPeriodEnd: v.number(),
-    trialEnd: v.optional(v.number()),
-    cancelAtPeriodEnd: v.boolean(),
-    createdAt: v.number(),
-    updatedAt: v.number(),
-  })
-    .index("by_polar_subscription", ["polarSubscriptionId"])
-    .index("by_polar_customer", ["polarCustomerId"])
-    .index("by_owner", ["ownerId"])
-    .index("by_organization", ["organizationId"])
-    .index("by_status", ["status"]),
-
-  // Dodo Billing Tables (new - for migration)
+  // Dodo Billing Tables
   dodoSubscriptions: defineTable({
     dodoSubscriptionId: v.string(),
     dodoCustomerId: v.string(),
