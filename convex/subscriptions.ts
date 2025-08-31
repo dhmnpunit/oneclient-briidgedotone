@@ -10,9 +10,9 @@ export const getCurrentSubscription = query({
     if (!args.ownerId) return null;
     
     return await ctx.db
-      .query("polarSubscriptions")
+      .query("dodoSubscriptions")
       .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
-      .filter((q) => q.neq(q.field("status"), "canceled"))
+      .filter((q) => q.neq(q.field("status"), "cancelled"))
       .first();
   },
 });
@@ -26,9 +26,9 @@ export const getSubscriptionDetails = query({
     if (!args.ownerId) return null;
     
     const subscription = await ctx.db
-      .query("polarSubscriptions")
+      .query("dodoSubscriptions")
       .withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId))
-      .filter((q) => q.neq(q.field("status"), "canceled"))
+      .filter((q) => q.neq(q.field("status"), "cancelled"))
       .first();
     
     if (!subscription) return null;
@@ -46,7 +46,7 @@ export const getSubscriptionDetails = query({
 // Cancel subscription (mark for cancellation at period end)
 export const cancelSubscription = mutation({
   args: { 
-    subscriptionId: v.id("polarSubscriptions"),
+    subscriptionId: v.id("dodoSubscriptions"),
     ownerId: v.string()
   },
   handler: async (ctx, args) => {
