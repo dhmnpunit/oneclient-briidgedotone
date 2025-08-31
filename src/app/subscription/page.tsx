@@ -4,7 +4,7 @@ import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useUser } from "@clerk/nextjs";
 import { useState } from "react";
-import { POLAR_PLANS } from "../../lib/polar-config";
+import { DODO_PLANS } from "../../lib/dodo-config";
 
 export default function SubscriptionPage() {
   const { user } = useUser();
@@ -69,9 +69,9 @@ export default function SubscriptionPage() {
     );
   }
 
-  const plan = subscription.planType === 'team_small' ? POLAR_PLANS.team_small :
-               subscription.planType === 'team_large' ? POLAR_PLANS.team_large :
-               POLAR_PLANS.freelancer;
+  const plan = subscription.planType === 'team_small' ? DODO_PLANS.team_small :
+               subscription.planType === 'team_large' ? DODO_PLANS.team_large :
+               DODO_PLANS.freelancer;
 
   return (
     <div className="min-h-screen bg-gray-50 py-12">

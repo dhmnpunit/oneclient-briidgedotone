@@ -27,7 +27,7 @@ import { useSettings } from '@/hooks/useSettings';
 import { useUser, useSessionList, useClerk } from '@clerk/nextjs';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
-import { POLAR_PLANS } from '@/lib/polar-config';
+import { DODO_PLANS } from '@/lib/dodo-config';
 // import { useUsageLimits } from '@/hooks/useUsageLimits';
 import { 
   Table, 
@@ -877,9 +877,9 @@ export default function SettingsPage() {
                 <Card className="bg-gradient-to-r from-blue-500 to-blue-600 text-white">
                   <CardHeader>
                     <CardTitle>
-                      {subscription.planType === 'team_small' ? POLAR_PLANS.team_small.name :
-                       subscription.planType === 'team_large' ? POLAR_PLANS.team_large.name :
-                       POLAR_PLANS.freelancer.name}
+                      {subscription.planType === 'team_small' ? DODO_PLANS.team_small.name :
+                       subscription.planType === 'team_large' ? DODO_PLANS.team_large.name :
+                       DODO_PLANS.freelancer.name}
                     </CardTitle>
                     <CardDescription className="text-blue-100">
                       {subscription.daysUntilRenewal 
@@ -890,9 +890,9 @@ export default function SettingsPage() {
                   <CardContent>
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                       <div className="text-3xl font-bold">
-                        ${subscription.planType === 'team_small' ? POLAR_PLANS.team_small.monthlyPrice :
-                          subscription.planType === 'team_large' ? POLAR_PLANS.team_large.monthlyPrice :
-                          POLAR_PLANS.freelancer.monthlyPrice}
+                        ${subscription.planType === 'team_small' ? DODO_PLANS.team_small.monthlyPrice :
+                          subscription.planType === 'team_large' ? DODO_PLANS.team_large.monthlyPrice :
+                          DODO_PLANS.freelancer.monthlyPrice}
                         <span className="text-base font-normal">/month</span>
                       </div>
                       <div className="flex gap-2">

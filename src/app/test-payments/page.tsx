@@ -2,22 +2,17 @@
 
 import { getPaymentProvider, getCheckoutEndpoint } from '@/lib/feature-flags';
 import { DODO_PLANS } from '@/lib/dodo-config';
-import { POLAR_PLANS } from '@/lib/polar-config';
 
 export default function TestPaymentsPage() {
   const paymentProvider = getPaymentProvider();
   const checkoutEndpoint = getCheckoutEndpoint();
-  const plans = paymentProvider === 'dodo' ? DODO_PLANS : POLAR_PLANS;
+  const plans = DODO_PLANS;
 
   const testData = {
     provider: paymentProvider,
     endpoint: checkoutEndpoint,
-    freelancerMonthlyId: paymentProvider === 'dodo' ? 
-      plans.freelancer.monthlyProductId : 
-      plans.freelancer.monthlyPriceId,
-    apiKeyPresent: paymentProvider === 'dodo' ? 
-      !!process.env.NEXT_PUBLIC_DODO_FREELANCER_MONTHLY_PRODUCT_ID :
-      !!process.env.NEXT_PUBLIC_POLAR_FREELANCER_MONTHLY_PRICE_ID,
+    freelancerMonthlyId: plans.freelancer.monthlyProductId,
+    apiKeyPresent: !!process.env.NEXT_PUBLIC_DODO_FREELANCER_MONTHLY_PRODUCT_ID,
   };
 
   return (
