@@ -35,16 +35,25 @@ function DashboardContent() {
     } else if (role === 'client') {
       router.push('/client/dashboard');
     } else {
-      // No role found - if post-checkout, wait and retry
+      // No role found - if post-checkout, wait and retry with proper timing
       if (isPostCheckout && retryCount < 5) {
-        setTimeout(() => {
-          setRetryCount(prev => prev + 1);
-        }, 3000);
+        // Don't redirect immediately - let the retry effect handle the timing
         return;
       }
       router.push('/subscribe');
     }
-  }, [role, loading, hasAgency, router, isPostCheckout, retryCount]);
+  }, [role, loading, hasAgency, router, isPostCheckout]);
+
+  // Separate effect for retry logic to avoid race conditions
+  useEffect(() => {
+    if (isPostCheckout && !role && !loading && retryCount < 5) {
+      const timeoutId = setTimeout(() => {
+        setRetryCount(prev => prev + 1);
+      }, 3000);
+      
+      return () => clearTimeout(timeoutId);
+    }
+  }, [retryCount, isPostCheckout, role, loading]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
