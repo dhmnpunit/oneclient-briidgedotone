@@ -11,26 +11,18 @@ export const useFeatureFlag = (flag: string): boolean => {
   }
 };
 
-// Get the current payment provider based on feature flag
-export const getPaymentProvider = (): 'polar' | 'dodo' => {
-  return useFeatureFlag('ENABLE_DODO_PAYMENTS') ? 'dodo' : 'polar';
+// Get the current payment provider - now always dodo
+export const getPaymentProvider = (): 'dodo' => {
+  return 'dodo';
 };
 
-// Get the appropriate config based on current provider
+// Get the payment config - now always dodo
 export const getPaymentConfig = () => {
-  const provider = getPaymentProvider();
-  
-  if (provider === 'dodo') {
-    const { DODO_PLANS } = require('./dodo-config');
-    return DODO_PLANS;
-  } else {
-    const { POLAR_PLANS } = require('./polar-config');
-    return POLAR_PLANS;
-  }
+  const { DODO_PLANS } = require('./dodo-config');
+  return DODO_PLANS;
 };
 
-// Get the appropriate checkout endpoint
+// Get the checkout endpoint - now always dodo
 export const getCheckoutEndpoint = (): string => {
-  const provider = getPaymentProvider();
-  return `/api/checkout/${provider}`;
+  return '/api/checkout/dodo';
 };

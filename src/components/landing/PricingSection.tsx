@@ -5,7 +5,6 @@ import { motion, useAnimation, useInView, AnimatePresence } from "framer-motion"
 import { Check, Sparkles, Zap, ChevronDown } from "lucide-react"
 import { useUser } from '@clerk/nextjs'
 import { cn } from "@/lib/utils"
-import { POLAR_PLANS } from "../../lib/polar-config"
 import { DODO_PLANS } from "../../lib/dodo-config"
 import { getPaymentProvider, getCheckoutEndpoint } from "../../lib/feature-flags"
 
@@ -283,7 +282,7 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
   // Get current agency pricing based on selection and provider
   const getAgencyPricing = () => {
     const paymentProvider = getPaymentProvider();
-    const plans = paymentProvider === 'dodo' ? DODO_PLANS : POLAR_PLANS;
+    const plans = DODO_PLANS;
     return selectedTeamSize === 'team_small' ? plans.team_small : plans.team_large;
   }
 
@@ -295,7 +294,7 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
 
     // Get current payment provider and config
     const paymentProvider = getPaymentProvider();
-    const plans = paymentProvider === 'dodo' ? DODO_PLANS : POLAR_PLANS;
+    const plans = DODO_PLANS;
     const checkoutEndpoint = getCheckoutEndpoint();
     
     // Get the appropriate ID (priceId for Polar, productId for Dodo)
@@ -567,8 +566,8 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
                     className="w-full py-3 px-4 bg-black text-white rounded-full font-semibold hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {loading === (isYearly 
-                      ? POLAR_PLANS.freelancer.yearlyPriceId 
-                      : POLAR_PLANS.freelancer.monthlyPriceId
+                      ? DODO_PLANS.freelancer.yearlyProductId 
+                      : DODO_PLANS.freelancer.monthlyProductId
                     ) ? 'Loading...' : `Get Started`}
                   </button>
                 )}
