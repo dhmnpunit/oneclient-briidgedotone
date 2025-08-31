@@ -33,12 +33,12 @@ This plan follows a **"parallel implementation"** approach where we build the Do
 
 **Actions:**
 ```bash
-# 1. Create Dodo Payments account
-# 2. Set up sandbox/test environment
-# 3. Get API credentials:
-#    - Public key (for frontend)
-#    - Secret key (for backend)
-#    - Webhook secret
+# ✅ COMPLETED: Dodo account already set up
+# ✅ API Key provided: HW1tkp2i83t3nMGx.NUdOZyCsQIVGDsbSdozk-WQsLWLVjgwCLiG_EPX1Wz2pGREE
+# 📝 REMAINING:
+# 1. Get webhook secret from Dodo dashboard
+# 2. Create products in Dodo dashboard (6 subscription plans)
+# 3. Configure webhook endpoint URL
 ```
 
 **Deliverables:**
@@ -108,19 +108,19 @@ POLAR_ENVIRONMENT=sandbox
 POLAR_ACCESS_TOKEN=polar_oat_R3orSMidmKt6Cvpqtg0VnKfo37rtR4XZXOE4T3Z2CPe
 # ... existing Polar vars ...
 
-# Add new Dodo variables
-DODO_ENVIRONMENT=sandbox
-DODO_PUBLIC_KEY=pk_test_your_dodo_public_key_here
-DODO_SECRET_KEY=sk_test_your_dodo_secret_key_here
+# Add new Dodo variables  
+DODO_ENVIRONMENT=test
+DODO_API_KEY=HW1tkp2i83t3nMGx.NUdOZyCsQIVGDsbSdozk-WQsLWLVjgwCLiG_EPX1Wz2pGREE
 DODO_WEBHOOK_SECRET=whsec_your_dodo_webhook_secret_here
 
-# Dodo Price IDs (get these from Dodo dashboard after creating products)
-NEXT_PUBLIC_DODO_FREELANCER_MONTHLY_PRICE_ID=price_freelancer_monthly_test
-NEXT_PUBLIC_DODO_FREELANCER_YEARLY_PRICE_ID=price_freelancer_yearly_test
-NEXT_PUBLIC_DODO_TEAM_SMALL_MONTHLY_PRICE_ID=price_team_small_monthly_test
-NEXT_PUBLIC_DODO_TEAM_SMALL_YEARLY_PRICE_ID=price_team_small_yearly_test
-NEXT_PUBLIC_DODO_TEAM_LARGE_MONTHLY_PRICE_ID=price_team_large_monthly_test
-NEXT_PUBLIC_DODO_TEAM_LARGE_YEARLY_PRICE_ID=price_team_large_yearly_test
+# Dodo Product IDs (get these from Dodo dashboard after creating products)
+# Note: Dodo uses product_id instead of price_id concept
+NEXT_PUBLIC_DODO_FREELANCER_MONTHLY_PRODUCT_ID=prod_freelancer_monthly_test
+NEXT_PUBLIC_DODO_FREELANCER_YEARLY_PRODUCT_ID=prod_freelancer_yearly_test
+NEXT_PUBLIC_DODO_TEAM_SMALL_MONTHLY_PRODUCT_ID=prod_team_small_monthly_test
+NEXT_PUBLIC_DODO_TEAM_SMALL_YEARLY_PRODUCT_ID=prod_team_small_yearly_test
+NEXT_PUBLIC_DODO_TEAM_LARGE_MONTHLY_PRODUCT_ID=prod_team_large_monthly_test
+NEXT_PUBLIC_DODO_TEAM_LARGE_YEARLY_PRODUCT_ID=prod_team_large_yearly_test
 
 # Migration Control Feature Flag
 ENABLE_DODO_PAYMENTS=false
@@ -145,12 +145,12 @@ npm install @dodo-payments/sdk @dodo-payments/node
 2. **Create Dodo client configuration**:
 ```typescript
 // src/lib/dodo.ts
-import { Dodo } from "@dodo-payments/sdk";
+// Note: Dodo uses single API key, not separate pub/secret keys
+import { DodoPayments } from "@dodo-payments/sdk";
 
-const dodo = new Dodo({
-  environment: process.env.DODO_ENVIRONMENT === 'sandbox' ? 'sandbox' : 'production',
-  secretKey: process.env.DODO_SECRET_KEY!,
-  publicKey: process.env.NEXT_PUBLIC_DODO_PUBLIC_KEY!,
+const dodo = new DodoPayments({
+  apiKey: process.env.DODO_API_KEY!,
+  environment: process.env.DODO_ENVIRONMENT === 'test' ? 'test' : 'live',
 });
 
 export { dodo };
@@ -164,8 +164,8 @@ export const DODO_PLANS = {
     name: "Freelancer",
     monthlyPrice: 25,
     yearlyPrice: 240,
-    monthlyPriceId: process.env.NEXT_PUBLIC_DODO_FREELANCER_MONTHLY_PRICE_ID!,
-    yearlyPriceId: process.env.NEXT_PUBLIC_DODO_FREELANCER_YEARLY_PRICE_ID!,
+    monthlyProductId: process.env.NEXT_PUBLIC_DODO_FREELANCER_MONTHLY_PRODUCT_ID!,
+    yearlyProductId: process.env.NEXT_PUBLIC_DODO_FREELANCER_YEARLY_PRODUCT_ID!,
     clientLimit: 10,
     userLimit: 1,
     features: [
