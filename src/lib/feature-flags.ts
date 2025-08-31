@@ -2,7 +2,10 @@
 export const useFeatureFlag = (flag: string): boolean => {
   switch (flag) {
     case 'ENABLE_DODO_PAYMENTS':
-      return process.env.ENABLE_DODO_PAYMENTS === 'true';
+      // Use public env var for client-side, regular env var for server-side
+      return (typeof window !== 'undefined' ? 
+        process.env.NEXT_PUBLIC_ENABLE_DODO_PAYMENTS === 'true' : 
+        process.env.ENABLE_DODO_PAYMENTS === 'true');
     default:
       return false;
   }
