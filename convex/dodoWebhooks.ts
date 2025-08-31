@@ -55,10 +55,12 @@ async function handleSubscriptionActive(ctx: MutationCtx, data: any) {
   console.log('Handling Dodo subscription active:', JSON.stringify(data, null, 2));
   
   try {
-    const subscriptionId = data.subscription_id;
-    const customerId = data.customer?.id || data.customer_id;
-    const customerEmail = data.customer?.email;
-    const productId = data.product_id;
+    // Extract from the nested data structure
+    const subscriptionData = data.data;
+    const subscriptionId = subscriptionData.subscription_id;
+    const customerId = subscriptionData.customer?.customer_id;
+    const customerEmail = subscriptionData.customer?.email;
+    const productId = subscriptionData.product_id;
     
     console.log('Dodo Subscription ID:', subscriptionId);
     console.log('Dodo Customer ID:', customerId);
@@ -66,7 +68,7 @@ async function handleSubscriptionActive(ctx: MutationCtx, data: any) {
     console.log('Product ID:', productId);
     
     // Get user ID from metadata
-    const ownerId = data.metadata?.owner_id;
+    const ownerId = subscriptionData.metadata?.owner_id;
     const planType = getDodoPlanTypeFromProductId(productId);
     const userRole = planType === 'freelancer' ? 'freelancer' : 'agency_owner';
     
@@ -84,12 +86,12 @@ async function handleSubscriptionActive(ctx: MutationCtx, data: any) {
       dodoSubscriptionId: subscriptionId,
       dodoCustomerId: customerId,
       ownerId: ownerId,
-      organizationId: planType !== 'freelancer' ? data.metadata?.organization_id : undefined,
+      organizationId: planType !== 'freelancer' ? subscriptionData.metadata?.organization_id : undefined,
       planType: planType as "freelancer" | "team_small" | "team_large",
       status: 'active',
-      currentPeriodStart: data.current_period_start ? new Date(data.current_period_start).getTime() : Date.now(),
-      currentPeriodEnd: data.current_period_end ? new Date(data.current_period_end).getTime() : Date.now() + (30 * 24 * 60 * 60 * 1000), // 30 days default
-      trialEnd: data.trial_end ? new Date(data.trial_end).getTime() : undefined,
+      currentPeriodStart: subscriptionData.previous_billing_date ? new Date(subscriptionData.previous_billing_date).getTime() : Date.now(),
+      currentPeriodEnd: subscriptionData.next_billing_date ? new Date(subscriptionData.next_billing_date).getTime() : Date.now() + (30 * 24 * 60 * 60 * 1000), // 30 days default
+      trialEnd: subscriptionData.expires_at ? new Date(subscriptionData.expires_at).getTime() : undefined,
       cancelAtPeriodEnd: false,
       createdAt: Date.now(),
       updatedAt: Date.now(),
@@ -128,7 +130,8 @@ async function handleSubscriptionOnHold(ctx: MutationCtx, data: any) {
   console.log('Handling Dodo subscription on hold:', data);
   
   try {
-    const subscriptionId = data.subscription_id;
+    const subscriptionData = data.data;
+    const subscriptionId = subscriptionData.subscription_id;
     
     // Find existing subscription
     const existing = await ctx.db
@@ -171,7 +174,43 @@ async function handleSubscriptionOnHold(ctx: MutationCtx, data: any) {
 // Handle subscription failed
 async function handleSubscriptionFailed(ctx: MutationCtx, data: any) {
   console.log('Handling Dodo subscription failed:', data);
-  return { status: 'processed', action: 'failed' };
+  
+  try {
+    const subscriptionData = data.data;
+    const subscriptionId = subscriptionData.subscription_id;
+    
+    // Find and update existing subscription
+    const existing = await ctx.db
+      .query("dodoSubscriptions")
+      .withIndex("by_dodo_subscription", (q) => q.eq("dodoSubscriptionId", subscriptionId))
+      .first();
+
+    if (existing) {
+      await ctx.db.patch(existing._id, {
+        status: 'failed',
+        updatedAt: Date.now(),
+      });
+
+      // Remove user role
+      const user = await ctx.db
+        .query("users")
+        .withIndex("by_clerk_id", (q) => q.eq("clerkId", existing.ownerId))
+        .first();
+        
+      if (user) {
+        await ctx.db.patch(user._id, {
+          businessRole: undefined,
+          subscriptionStatus: 'failed',
+          updatedAt: Date.now(),
+        });
+      }
+    }
+
+    return { status: 'processed', action: 'failed' };
+  } catch (error) {
+    console.error('Error handling Dodo subscription failed:', error);
+    return { status: 'error', error: String(error) };
+  }
 }
 
 // Handle subscription renewed
@@ -179,7 +218,8 @@ async function handleSubscriptionRenewed(ctx: MutationCtx, data: any) {
   console.log('Handling Dodo subscription renewed:', data);
   
   try {
-    const subscriptionId = data.subscription_id;
+    const subscriptionData = data.data;
+    const subscriptionId = subscriptionData.subscription_id;
     
     // Find and update existing subscription
     const existing = await ctx.db
@@ -190,8 +230,8 @@ async function handleSubscriptionRenewed(ctx: MutationCtx, data: any) {
     if (existing) {
       await ctx.db.patch(existing._id, {
         status: 'active',
-        currentPeriodStart: data.current_period_start ? new Date(data.current_period_start).getTime() : existing.currentPeriodStart,
-        currentPeriodEnd: data.current_period_end ? new Date(data.current_period_end).getTime() : existing.currentPeriodEnd,
+        currentPeriodStart: subscriptionData.previous_billing_date ? new Date(subscriptionData.previous_billing_date).getTime() : existing.currentPeriodStart,
+        currentPeriodEnd: subscriptionData.next_billing_date ? new Date(subscriptionData.next_billing_date).getTime() : existing.currentPeriodEnd,
         updatedAt: Date.now(),
       });
     }
