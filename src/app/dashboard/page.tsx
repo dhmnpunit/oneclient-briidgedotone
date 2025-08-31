@@ -11,7 +11,7 @@ function DashboardContent() {
   const [retryCount, setRetryCount] = useState(0);
   
   const isPostCheckout = searchParams.get('checkout') === 'success';
-  const provider = searchParams.get('provider'); // 'dodo' or 'polar' or null
+  const provider = searchParams.get('provider'); // 'dodo' or null
 
   useEffect(() => {
     if (loading) return;

@@ -33,7 +33,7 @@ export default function SubscriptionPage() {
     
     setLoading(true);
     try {
-      // TODO: Call Polar API to cancel subscription
+      // TODO: Call Dodo API to cancel subscription
       // For now, just mark it in our database
       alert('Subscription will be canceled at the end of the billing period');
     } catch (error) {
@@ -45,7 +45,7 @@ export default function SubscriptionPage() {
   };
 
   const handleManageBilling = () => {
-    // TODO: Redirect to Polar customer portal
+    // TODO: Redirect to Dodo customer portal
     alert('Billing portal coming soon');
   };
 

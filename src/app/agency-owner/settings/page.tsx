@@ -382,8 +382,8 @@ export default function SettingsPage() {
 
   // Handle customer portal redirect
   const handleCustomerPortal = () => {
-    // Using Polar's NextJS utility, this will automatically redirect to authenticated portal
-    window.open('/api/customer-portal', '_blank');
+    // TODO: Implement Dodo customer portal integration
+    alert('Customer portal coming soon - please contact support for billing changes');
   };
 
   const handleProfileChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -1000,7 +1000,7 @@ export default function SettingsPage() {
                 <CardHeader>
                   <CardTitle>Billing Management</CardTitle>
                   <CardDescription>
-                    Access Polar's secure customer portal to manage all billing operations.
+                    Access the customer portal to manage all billing operations.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>

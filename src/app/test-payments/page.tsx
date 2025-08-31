@@ -76,31 +76,22 @@ export default function TestPaymentsPage() {
         <div className="bg-white rounded-lg shadow-lg p-6">
           <h2 className="text-xl font-semibold mb-4 text-gray-800">Next Steps</h2>
           
-          {paymentProvider === 'dodo' ? (
-            <div className="bg-green-50 border border-green-200 rounded p-4">
-              <h3 className="font-medium text-green-800 mb-2">Dodo Payments Enabled</h3>
-              <p className="text-green-700 text-sm mb-3">
-                The system is now configured to use Dodo Payments. When users click "Get Started":
-              </p>
-              <ul className="text-green-700 text-sm space-y-1 mb-3">
-                <li>• Frontend will call /api/checkout/dodo</li>
-                <li>• Dodo SDK will create subscription with 3-day trial</li>
-                <li>• User will be redirected to Dodo checkout</li>
-                <li>• Webhooks will be sent to /api/webhooks/dodo</li>
-                <li>• User roles will be assigned via dodoWebhooks.ts</li>
-              </ul>
-              <p className="text-green-700 text-sm">
-                <strong>Note:</strong> This uses your real Dodo test environment!
-              </p>
-            </div>
-          ) : (
-            <div className="bg-blue-50 border border-blue-200 rounded p-4">
-              <h3 className="font-medium text-blue-800 mb-2">Polar Payments Active</h3>
-              <p className="text-blue-700 text-sm">
-                System is using the existing Polar integration. No changes to user experience.
-              </p>
-            </div>
-          )}
+          <div className="bg-green-50 border border-green-200 rounded p-4">
+            <h3 className="font-medium text-green-800 mb-2">Dodo Payments Enabled</h3>
+            <p className="text-green-700 text-sm mb-3">
+              The system is now configured to use Dodo Payments. When users click "Get Started":
+            </p>
+            <ul className="text-green-700 text-sm space-y-1 mb-3">
+              <li>• Frontend will call /api/checkout/dodo</li>
+              <li>• Dodo SDK will create subscription with 3-day trial</li>
+              <li>• User will be redirected to Dodo checkout</li>
+              <li>• Webhooks will be sent to /api/webhooks/dodo</li>
+              <li>• User roles will be assigned via dodoWebhooks.ts</li>
+            </ul>
+            <p className="text-green-700 text-sm">
+              <strong>Note:</strong> This uses your real Dodo test environment!
+            </p>
+          </div>
         </div>
 
         <div className="mt-6 text-center">

@@ -297,20 +297,14 @@ const PricingSection = ({ tiers = defaultTiers, className }: PricingSectionProps
     const plans = DODO_PLANS;
     const checkoutEndpoint = getCheckoutEndpoint();
     
-    // Get the appropriate ID (priceId for Polar, productId for Dodo)
+    // Get the appropriate product ID for Dodo
     let paymentId: string;
     if (planType === 'freelancer') {
-      paymentId = billing === 'yearly' ? 
-        (paymentProvider === 'dodo' ? plans.freelancer.yearlyProductId : plans.freelancer.yearlyPriceId) :
-        (paymentProvider === 'dodo' ? plans.freelancer.monthlyProductId : plans.freelancer.monthlyPriceId);
+      paymentId = billing === 'yearly' ? plans.freelancer.yearlyProductId : plans.freelancer.monthlyProductId;
     } else if (planType === 'team_small') {
-      paymentId = billing === 'yearly' ? 
-        (paymentProvider === 'dodo' ? plans.team_small.yearlyProductId : plans.team_small.yearlyPriceId) :
-        (paymentProvider === 'dodo' ? plans.team_small.monthlyProductId : plans.team_small.monthlyPriceId);
+      paymentId = billing === 'yearly' ? plans.team_small.yearlyProductId : plans.team_small.monthlyProductId;
     } else {
-      paymentId = billing === 'yearly' ? 
-        (paymentProvider === 'dodo' ? plans.team_large.yearlyProductId : plans.team_large.yearlyPriceId) :
-        (paymentProvider === 'dodo' ? plans.team_large.monthlyProductId : plans.team_large.monthlyPriceId);
+      paymentId = billing === 'yearly' ? plans.team_large.yearlyProductId : plans.team_large.monthlyProductId;
     }
 
     setLoading(paymentId)
