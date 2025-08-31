@@ -23,19 +23,6 @@ export function useUserRole() {
   // For agency owners, check if they have an agency
   const hasAgency = role === 'agency_owner' ? !!userMembership?.agency : true;
   
-  // Enhanced logging for production debugging
-  if (typeof window !== 'undefined') {
-    console.log('[useUserRole] Query state:', {
-      isLoaded,
-      hasUser: !!user,
-      userId: user?.id,
-      convexUserLoaded: convexUser !== undefined,
-      role,
-      hasRole,
-      timestamp: new Date().toISOString()
-    });
-  }
-  
   return {
     role,
     loading,
