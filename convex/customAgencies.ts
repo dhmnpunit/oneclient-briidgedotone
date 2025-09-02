@@ -168,3 +168,49 @@ export const updateAgencyName = mutation({
   },
 });
 
+// Remove agency member
+export const removeMember = mutation({
+  args: {
+    agencyId: v.string(),
+    memberUserId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    // Verify user is owner of this agency
+    const ownerMembership = await ctx.db
+      .query("agencyMemberships")
+      .withIndex("by_agency_user", (q) => 
+        q.eq("agencyId", args.agencyId).eq("userId", identity.subject)
+      )
+      .first();
+
+    if (!ownerMembership || ownerMembership.role !== "owner") {
+      throw new Error("Only agency owners can remove members");
+    }
+
+    // Find the member to remove
+    const memberToRemove = await ctx.db
+      .query("agencyMemberships")
+      .withIndex("by_agency_user", (q) => 
+        q.eq("agencyId", args.agencyId).eq("userId", args.memberUserId)
+      )
+      .first();
+
+    if (!memberToRemove) {
+      throw new Error("Member not found");
+    }
+
+    // Cannot remove owner
+    if (memberToRemove.role === "owner") {
+      throw new Error("Cannot remove agency owner");
+    }
+
+    // Remove the membership
+    await ctx.db.delete(memberToRemove._id);
+
+    return { success: true };
+  },
+});
+
