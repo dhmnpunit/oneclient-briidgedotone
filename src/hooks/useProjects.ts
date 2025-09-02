@@ -8,6 +8,9 @@ export const useProjects = () => {
   
   // State management
   const [isEditMode, setIsEditMode] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  
   const [editProject, setEditProject] = useState({
     title: "",
     description: "",
@@ -96,6 +99,8 @@ export const useProjects = () => {
   const handleSaveEdit = async (selectedProject: any) => {
     if (!selectedProject) return;
     
+    setError(null);
+    setIsLoading(true);
     try {
       await updateProject({
         projectId: selectedProject._id,
@@ -108,9 +113,11 @@ export const useProjects = () => {
       });
       setIsEditMode(false);
       return true;
-    } catch (error) {
-      // TODO: Add proper error handling
+    } catch (error: any) {
+      setError(error.message || "Operation failed");
       return false;
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -119,18 +126,24 @@ export const useProjects = () => {
   };
 
   const handleDeleteProject = async (projectId: string) => {
+    setError(null);
+    setIsLoading(true);
     try {
       await deleteProject({ projectId });
       return true;
-    } catch (error) {
-      // TODO: Add proper error handling
+    } catch (error: any) {
+      setError(error.message || "Operation failed");
       return false;
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const handleAssignTeamMember = async (projectId: string, userId: string, role?: string) => {
     if (!user?.id) return false;
     
+    setError(null);
+    setIsLoading(true);
     try {
       await assignTeamMember({
         projectId,
@@ -139,19 +152,25 @@ export const useProjects = () => {
         assignedBy: user.id,
       });
       return true;
-    } catch (error) {
-      // TODO: Add proper error handling
+    } catch (error: any) {
+      setError(error.message || "Operation failed");
       return false;
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const handleRemoveTeamMember = async (assignmentId: string) => {
+    setError(null);
+    setIsLoading(true);
     try {
       await removeTeamMember({ assignmentId });
       return true;
-    } catch (error) {
-      // TODO: Add proper error handling
+    } catch (error: any) {
+      setError(error.message || "Operation failed");
       return false;
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -180,10 +199,12 @@ export const useProjects = () => {
     e.preventDefault();
     
     if (!user?.id || !newProject.title || !newProject.clientId || newProject.clientId === "no-clients") {
-      // TODO: Add proper form validation feedback
+      setError("Please fill in all required fields");
       return false;
     }
     
+    setError(null);
+    setIsLoading(true);
     try {
       await createProject({
         title: newProject.title,
@@ -208,9 +229,11 @@ export const useProjects = () => {
         budget: "",
       });
       return true;
-    } catch (error) {
-      // TODO: Add proper error handling
+    } catch (error: any) {
+      setError(error.message || "Operation failed");
       return false;
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -226,6 +249,9 @@ export const useProjects = () => {
     editProject,
     setEditProject,
     newProject,
+    error,
+    isLoading,
+    setError,
     
     // Handlers
     handleEditProject,

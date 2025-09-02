@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useQuery } from "convex/react";
+import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { InvitationForm, PendingInvitations } from '@/components/invitations';
 import { useUser } from "@clerk/nextjs";
@@ -109,12 +109,22 @@ export default function TeamPage() {
     setShowRemoveModal(true);
   };
 
-  const confirmRemoveMember = () => {
-    if (memberToRemove) {
-      // TODO: Implement actual member removal via Convex mutation
-      alert(`Member ${memberToRemove.name} removal functionality will be implemented soon`);
-      setShowRemoveModal(false);
-      setMemberToRemove(null);
+  // Add mutation for removing members
+  const removeMember = useMutation(api.customAgencies.removeMember);
+
+  const confirmRemoveMember = async () => {
+    if (memberToRemove && currentUser?.customAgencyId) {
+      try {
+        await removeMember({
+          agencyId: currentUser.customAgencyId,
+          memberUserId: memberToRemove.clerkId,
+        });
+        setShowRemoveModal(false);
+        setMemberToRemove(null);
+      } catch (error) {
+        console.error("Error removing member:", error);
+        alert("Failed to remove member. Please try again.");
+      }
     }
   };
 
