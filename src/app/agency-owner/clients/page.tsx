@@ -22,13 +22,14 @@ import {
 } from "@heroicons/react/24/outline";
 import Avatar from "boring-avatars";
 import { ClientInvitationForm } from "@/components/clients";
-import { useQuery } from "convex/react";
+import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { useUser } from "@clerk/nextjs";
 
 // Define client data structure
 interface Client {
   id: string;
+  _id?: string; // Convex document ID
   name: string;
   email: string;
   phone: string;
@@ -136,10 +137,19 @@ export default function ClientsPage() {
     console.log("Edit client:", client.id);
   };
 
-  const handleDeleteClient = (client: Client) => {
-    if (confirm(`Are you sure you want to delete ${client.name}?`)) {
-      // TODO: Implement client deletion via Convex mutation
-      console.log('Delete client:', client.id);
+  // Add mutation for deleting clients
+  const deleteClient = useMutation(api.clients.deleteClient);
+
+  const handleDeleteClient = async (client: Client) => {
+    if (confirm(`Are you sure you want to delete ${client.name}? This action cannot be undone.`)) {
+      try {
+        // Only delete if it's a real client (not a pending invitation)
+        if (!client.isPendingInvitation && client._id) {
+          await deleteClient({ clientId: client._id as any });
+        }
+      } catch (error: any) {
+        alert(error.message || 'Failed to delete client. Please try again.');
+      }
     }
   };
 

@@ -158,3 +158,42 @@ export const getAgencyClients = query({
     return clientsWithDetails.sort((a, b) => b.assignedAt - a.assignedAt); // Newest first
   },
 });
+
+// Delete a client
+export const deleteClient = mutation({
+  args: { 
+    clientId: v.id("clients"),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    // Get the client to verify ownership
+    const client = await ctx.db.get(args.clientId);
+    if (!client) throw new Error("Client not found");
+
+    // Verify the user owns this client
+    if (client.assignedToId !== identity.subject) {
+      throw new Error("You can only delete your own clients");
+    }
+
+    // Check if client has active projects
+    const projects = await ctx.db
+      .query("projects")
+      .filter((q) => q.eq(q.field("clientId"), client.clerkId || ""))
+      .collect();
+
+    const activeProjects = projects.filter(p => 
+      p.status === "in_progress" || p.status === "planned"
+    );
+
+    if (activeProjects.length > 0) {
+      throw new Error(`Cannot delete client with ${activeProjects.length} active projects`);
+    }
+
+    // Delete the client
+    await ctx.db.delete(args.clientId);
+
+    return { success: true };
+  },
+});
