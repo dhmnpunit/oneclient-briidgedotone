@@ -16,7 +16,8 @@ import {
   Bars3Icon,
   XMarkIcon,
   DocumentIcon,
-  UserIcon
+  UserIcon,
+  Cog6ToothIcon
 } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
@@ -37,6 +38,7 @@ const navigationItems: Record<UserRole, Array<{
     { name: 'Documents', href: '/agency-owner/documents', icon: DocumentIcon },
     { name: 'Invoices', href: '/agency-owner/invoices', icon: DocumentTextIcon },
     { name: 'Messages', href: '/agency-owner/messages', icon: ChatBubbleLeftRightIcon },
+    { name: 'Settings', href: '/agency-owner/settings', icon: Cog6ToothIcon },
   ],
   'agency-member': [
     { name: 'Overview', href: '/agency-member/dashboard', icon: HomeIcon },
@@ -46,6 +48,7 @@ const navigationItems: Record<UserRole, Array<{
     { name: 'Tasks', href: '/agency-member/tasks', icon: ClipboardDocumentCheckIcon },
     { name: 'Documents', href: '/agency-member/documents', icon: DocumentIcon },
     { name: 'Messages', href: '/agency-member/messages', icon: ChatBubbleLeftRightIcon },
+    { name: 'Settings', href: '/agency-member/settings', icon: Cog6ToothIcon },
   ],
   'freelancer': [
     { name: 'Overview', href: '/freelancer/dashboard', icon: HomeIcon },
@@ -55,6 +58,7 @@ const navigationItems: Record<UserRole, Array<{
     { name: 'Documents', href: '/freelancer/documents', icon: DocumentIcon },
     { name: 'Invoices', href: '/freelancer/invoices', icon: DocumentTextIcon },
     { name: 'Messages', href: '/freelancer/messages', icon: ChatBubbleLeftRightIcon },
+    { name: 'Settings', href: '/freelancer/settings', icon: Cog6ToothIcon },
   ],
   'client': [
     { name: 'Dashboard', href: '/client/dashboard', icon: HomeIcon },
@@ -62,6 +66,7 @@ const navigationItems: Record<UserRole, Array<{
     { name: 'Messages', href: '/client/messages', icon: ChatBubbleLeftRightIcon },
     { name: 'Documents', href: '/client/documents', icon: DocumentIcon },
     { name: 'Invoices', href: '/client/billing', icon: CreditCardIcon },
+    { name: 'Settings', href: '/client/settings', icon: Cog6ToothIcon },
   ],
 };
 
