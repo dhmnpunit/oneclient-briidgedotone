@@ -7,7 +7,7 @@ import { api } from '../../../../convex/_generated/api';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { User, Mail, Save, CreditCard, ArrowRight, Loader2 } from 'lucide-react';
+import { User, Mail, CreditCard, ArrowRight, Loader2 } from 'lucide-react';
 import { DODO_PLANS } from '@/lib/dodo-config';
 import { useRouter } from 'next/navigation';
 
@@ -86,9 +86,11 @@ export default function AgencyOwnerSettingsPage() {
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         
         {/* Profile & Organization */}
-        <div className="bg-white p-4 rounded-lg border border-gray-200">
-          <div className="flex items-start gap-3 mb-4">
-            <div className="h-12 w-12 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden flex-shrink-0">
+        <div className="bg-white p-6 rounded-lg border border-gray-200">
+          <h3 className="font-medium text-[#444] mb-4">Profile & Organization</h3>
+          
+          <div className="flex items-start gap-4 mb-6">
+            <div className="h-14 w-14 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden flex-shrink-0">
               {user?.imageUrl ? (
                 <img 
                   src={user.imageUrl} 
@@ -96,109 +98,160 @@ export default function AgencyOwnerSettingsPage() {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <User className="h-6 w-6 text-gray-400" />
+                <User className="h-7 w-7 text-gray-400" />
               )}
             </div>
-            <div className="flex-1">
-              <p className="font-medium text-[#444]">{user?.fullName || 'User'}</p>
-              <p className="text-sm text-gray-500">Agency Owner</p>
-              <div className="flex items-center gap-1 text-sm text-gray-500">
-                <Mail className="h-3 w-3" />
-                {user?.primaryEmailAddress?.emailAddress || 'No email'}
+            <div className="flex-1 space-y-2">
+              <div>
+                <p className="font-medium text-[#444] text-lg">{user?.fullName || 'User'}</p>
+                <p className="text-sm text-gray-500">Agency Owner • Full Access</p>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-gray-500">
+                <Mail className="h-4 w-4" />
+                <span>{user?.primaryEmailAddress?.emailAddress || 'No email'}</span>
+              </div>
+              <div className="text-xs text-gray-400">
+                Account created: {user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'Unknown'}
               </div>
             </div>
+          </div>
+          
+          <div className="border-t pt-4 space-y-4">
+            <div>
+              <Label htmlFor="agencyName" className="text-sm font-medium text-gray-600">Agency Details</Label>
+              <div className="mt-2 flex items-end gap-2">
+                <div className="flex-1">
+                  <Input
+                    id="agencyName"
+                    value={agencyName}
+                    onChange={(e) => setAgencyName(e.target.value)}
+                    placeholder="Enter agency name"
+                    className="text-sm"
+                  />
+                </div>
+                <Button 
+                  onClick={handleSaveAgency}
+                  disabled={isSaving || !agencyName.trim() || agencyName === agency?.name}
+                  size="sm"
+                >
+                  {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
+                </Button>
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <p className="text-gray-500">Team Size</p>
+                <p className="font-medium text-[#444]">{usage.teamMemberCount} members</p>
+              </div>
+              <div>
+                <p className="text-gray-500">Total Clients</p>
+                <p className="font-medium text-[#444]">{usage.clientCount} clients</p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="mt-6 pt-4 border-t">
             <Button 
               variant="outline" 
               size="sm"
               onClick={() => openUserProfile()}
+              className="w-full"
             >
-              Manage Account
+              Manage Account Settings
             </Button>
-          </div>
-          
-          <div className="border-t pt-3">
-            <div className="flex items-end gap-2">
-              <div className="flex-1">
-                <Label htmlFor="agencyName" className="text-sm text-gray-600">Agency Name</Label>
-                <Input
-                  id="agencyName"
-                  value={agencyName}
-                  onChange={(e) => setAgencyName(e.target.value)}
-                  placeholder="Enter agency name"
-                  className="mt-1"
-                />
-              </div>
-              <Button 
-                onClick={handleSaveAgency}
-                disabled={isSaving || !agencyName.trim() || agencyName === agency?.name}
-                size="sm"
-              >
-                {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
-              </Button>
-            </div>
           </div>
         </div>
 
         {/* Subscription */}
-        <div className="bg-white p-4 rounded-lg border border-gray-200">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="font-medium text-[#444]">Subscription</h3>
-            <Button 
-              onClick={() => router.push('/agency-owner/billing')}
-              size="sm"
-            >
-              Manage Billing
-              <ArrowRight className="h-4 w-4 ml-1" />
-            </Button>
-          </div>
+        <div className="bg-white p-6 rounded-lg border border-gray-200">
+          <h3 className="font-medium text-[#444] mb-4">Subscription & Usage</h3>
           
           {subscription ? (
-            <div className="space-y-3">
-              <div>
-                <p className="font-medium text-[#444]">
-                  {subscription.planType === 'team_small' ? DODO_PLANS.team_small.name :
-                   subscription.planType === 'team_large' ? DODO_PLANS.team_large.name :
-                   DODO_PLANS.freelancer.name}
-                </p>
-                <p className="text-sm text-gray-600">
-                  ${subscription.planType === 'team_small' ? DODO_PLANS.team_small.monthlyPrice :
-                    subscription.planType === 'team_large' ? DODO_PLANS.team_large.monthlyPrice :
-                    DODO_PLANS.freelancer.monthlyPrice}/month
-                  {subscription.daysUntilRenewal && ` • Renews in ${subscription.daysUntilRenewal} days`}
-                </p>
+            <div className="space-y-5">
+              <div className="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                <div className="flex justify-between items-start mb-2">
+                  <div>
+                    <p className="font-medium text-[#444] text-lg">
+                      {subscription.planType === 'team_small' ? DODO_PLANS.team_small.name :
+                       subscription.planType === 'team_large' ? DODO_PLANS.team_large.name :
+                       DODO_PLANS.freelancer.name}
+                    </p>
+                    <p className="text-2xl font-bold text-[#444] mt-1">
+                      ${subscription.planType === 'team_small' ? DODO_PLANS.team_small.monthlyPrice :
+                        subscription.planType === 'team_large' ? DODO_PLANS.team_large.monthlyPrice :
+                        DODO_PLANS.freelancer.monthlyPrice}
+                      <span className="text-base font-normal text-gray-600">/month</span>
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm text-gray-600">Next billing</p>
+                    <p className="font-medium text-[#444]">
+                      {subscription.daysUntilRenewal ? `${subscription.daysUntilRenewal} days` : 'Unknown'}
+                    </p>
+                  </div>
+                </div>
               </div>
               
-              <div className="space-y-2">
-                <div>
-                  <div className="flex justify-between text-xs text-gray-600 mb-1">
-                    <span>Team Members</span>
-                    <span>{usage.teamMemberCount}/{usage.teamMemberLimit}</span>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm font-medium text-gray-700">Team Members</span>
+                    <span className="text-sm text-gray-600">{usage.teamMemberCount} of {usage.teamMemberLimit}</span>
                   </div>
-                  <div className="w-full bg-gray-200 rounded-full h-1.5">
+                  <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
-                      className="h-1.5 rounded-full bg-green-500"
+                      className={`h-2 rounded-full ${
+                        (usage.teamMemberCount / usage.teamMemberLimit) > 0.8 ? 'bg-yellow-500' : 'bg-green-500'
+                      }`}
                       style={{ width: `${Math.min((usage.teamMemberCount / usage.teamMemberLimit) * 100, 100)}%` }}
                     />
                   </div>
+                  <p className="text-xs text-gray-500">
+                    {usage.teamMemberLimit - usage.teamMemberCount} slots remaining
+                  </p>
                 </div>
                 
-                <div>
-                  <div className="flex justify-between text-xs text-gray-600 mb-1">
-                    <span>Clients</span>
-                    <span>{usage.clientCount}/{usage.clientLimit}</span>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm font-medium text-gray-700">Client Projects</span>
+                    <span className="text-sm text-gray-600">{usage.clientCount} of {usage.clientLimit}</span>
                   </div>
-                  <div className="w-full bg-gray-200 rounded-full h-1.5">
+                  <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
-                      className="h-1.5 rounded-full bg-green-500"
+                      className={`h-2 rounded-full ${
+                        (usage.clientCount / usage.clientLimit) > 0.8 ? 'bg-yellow-500' : 'bg-green-500'
+                      }`}
                       style={{ width: `${Math.min(usage.clientCount / usage.clientLimit * 100, 100)}%` }}
                     />
                   </div>
+                  <p className="text-xs text-gray-500">
+                    {usage.clientLimit - usage.clientCount} client slots available
+                  </p>
                 </div>
               </div>
             </div>
           ) : (
-            <p className="text-gray-600">No active subscription</p>
+            <div className="text-center py-8">
+              <p className="text-gray-600 mb-4">No active subscription</p>
+              <Button onClick={() => router.push('/agency-owner/billing')}>
+                View Plans
+              </Button>
+            </div>
           )}
+          
+          <div className="mt-6 pt-4 border-t">
+            <Button 
+              onClick={() => router.push('/agency-owner/billing')}
+              variant="outline"
+              size="sm"
+              className="w-full"
+            >
+              <CreditCard className="h-4 w-4 mr-2" />
+              Manage Billing & Payments
+              <ArrowRight className="h-4 w-4 ml-2" />
+            </Button>
+          </div>
         </div>
         
       </div>
