@@ -125,9 +125,9 @@ export default function AgencyOwnerSettingsPage() {
 
       {/* Profile Section */}
       <div className="bg-white p-4 rounded-lg border border-gray-200">
-        <h3 className="text-lg font-semibold text-[#444] mb-4">Profile</h3>
+        <h3 className="text-lg font-semibold text-[#444] mb-3">Profile</h3>
         <div className="flex items-start gap-4">
-          <div className="h-16 w-16 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden">
+          <div className="h-14 w-14 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden flex-shrink-0">
             {user?.imageUrl ? (
               <img 
                 src={user.imageUrl} 
@@ -135,40 +135,38 @@ export default function AgencyOwnerSettingsPage() {
                 className="h-full w-full object-cover"
               />
             ) : (
-              <User className="h-8 w-8 text-gray-400" />
+              <User className="h-7 w-7 text-gray-400" />
             )}
           </div>
-          <div className="flex-1 space-y-2">
-            <div>
-              <p className="font-medium text-[#444]">{user?.fullName || 'User'}</p>
-              <p className="text-sm text-gray-500">Agency Owner</p>
-            </div>
-            <div className="flex items-center gap-1 text-sm text-gray-500">
-              <Mail className="h-3 w-3" />
-              {user?.primaryEmailAddress?.emailAddress || 'No email'}
+          <div className="flex-1 min-w-0">
+            <p className="font-medium text-[#444] truncate">{user?.fullName || 'User'}</p>
+            <p className="text-sm text-gray-500">Agency Owner</p>
+            <div className="flex items-center gap-1 text-sm text-gray-500 mt-1">
+              <Mail className="h-3 w-3 flex-shrink-0" />
+              <span className="truncate">{user?.primaryEmailAddress?.emailAddress || 'No email'}</span>
             </div>
             {agency?.name && (
-              <div className="text-sm text-gray-500">
+              <p className="text-sm text-gray-500 truncate">
                 Agency: {agency.name}
-              </div>
+              </p>
             )}
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={() => openUserProfile()}
-              className="mt-2"
-            >
-              Manage Account
-            </Button>
           </div>
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={() => openUserProfile()}
+            className="flex-shrink-0"
+          >
+            Manage Account
+          </Button>
         </div>
       </div>
 
       {/* Organization Section */}
       <div className="bg-white p-4 rounded-lg border border-gray-200">
-        <h3 className="text-lg font-semibold text-[#444] mb-4">Organization</h3>
-        <div className="space-y-4 max-w-md">
-          <div className="space-y-2">
+        <h3 className="text-lg font-semibold text-[#444] mb-3">Organization</h3>
+        <div className="flex items-end gap-3">
+          <div className="flex-1 max-w-md">
             <Label htmlFor="agencyName" className="text-sm text-gray-600">
               Agency Name
             </Label>
@@ -177,7 +175,7 @@ export default function AgencyOwnerSettingsPage() {
               value={agencyName}
               onChange={(e) => setAgencyName(e.target.value)}
               placeholder="Enter agency name"
-              className="border-gray-300"
+              className="border-gray-300 mt-1"
             />
           </div>
           <Button 
@@ -197,35 +195,37 @@ export default function AgencyOwnerSettingsPage() {
 
       {/* Billing Section */}
       <div className="bg-white p-4 rounded-lg border border-gray-200">
-        <h3 className="text-lg font-semibold text-[#444] mb-4">Subscription</h3>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-lg font-semibold text-[#444]">Subscription</h3>
+          <Button 
+            onClick={() => router.push('/agency-owner/billing')}
+            size="sm"
+          >
+            {subscription ? 'Manage Billing' : 'View Plans'}
+            <ArrowRight className="h-4 w-4 ml-2" />
+          </Button>
+        </div>
         
         {subscription ? (
-          <div className="space-y-4">
-            <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-              <div className="flex justify-between items-start">
-                <div>
-                  <p className="font-medium text-[#444]">
-                    {subscription.planType === 'team_small' ? DODO_PLANS.team_small.name :
-                     subscription.planType === 'team_large' ? DODO_PLANS.team_large.name :
-                     DODO_PLANS.freelancer.name}
-                  </p>
-                  <p className="text-2xl font-semibold text-[#444] mt-1">
-                    ${subscription.planType === 'team_small' ? DODO_PLANS.team_small.monthlyPrice :
-                      subscription.planType === 'team_large' ? DODO_PLANS.team_large.monthlyPrice :
-                      DODO_PLANS.freelancer.monthlyPrice}
-                    <span className="text-base font-normal text-gray-600">/month</span>
-                  </p>
-                  {subscription.daysUntilRenewal && (
-                    <p className="text-xs text-gray-600 mt-1">
-                      Renews in {subscription.daysUntilRenewal} days
-                    </p>
-                  )}
-                </div>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium text-[#444]">
+                  {subscription.planType === 'team_small' ? DODO_PLANS.team_small.name :
+                   subscription.planType === 'team_large' ? DODO_PLANS.team_large.name :
+                   DODO_PLANS.freelancer.name}
+                </p>
+                <p className="text-sm text-gray-600">
+                  ${subscription.planType === 'team_small' ? DODO_PLANS.team_small.monthlyPrice :
+                    subscription.planType === 'team_large' ? DODO_PLANS.team_large.monthlyPrice :
+                    DODO_PLANS.freelancer.monthlyPrice}/month
+                  {subscription.daysUntilRenewal && ` • Renews in ${subscription.daysUntilRenewal} days`}
+                </p>
               </div>
             </div>
             
             {/* Usage */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <div>
                 <div className="flex justify-between text-xs text-gray-600 mb-1">
                   <span>Team Members</span>
@@ -254,22 +254,28 @@ export default function AgencyOwnerSettingsPage() {
             </div>
           </div>
         ) : (
-          <p className="text-gray-600 mb-4">No active subscription</p>
+          <p className="text-gray-600">No active subscription</p>
         )}
-        
-        <Button 
-          onClick={() => router.push('/agency-owner/billing')}
-          className="mt-4"
-        >
-          {subscription ? 'Manage Billing' : 'View Plans'}
-          <ArrowRight className="h-4 w-4 ml-2" />
-        </Button>
       </div>
 
       {/* Notifications Section */}
       <div className="bg-white p-4 rounded-lg border border-gray-200">
-        <h3 className="text-lg font-semibold text-[#444] mb-4">Notifications</h3>
-        <div className="space-y-3">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-lg font-semibold text-[#444]">Notifications</h3>
+          <Button 
+            onClick={handleSaveNotifications}
+            disabled={isSaving}
+            size="sm"
+          >
+            {isSaving ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4 mr-2" />
+            )}
+            Save Preferences
+          </Button>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
           {[
             { key: 'emailNotifications' as const, label: 'Email notifications' },
             { key: 'projectUpdates' as const, label: 'Project updates' },
@@ -278,7 +284,7 @@ export default function AgencyOwnerSettingsPage() {
             { key: 'invoiceNotifications' as const, label: 'Invoice notifications' },
             { key: 'marketingEmails' as const, label: 'Marketing emails' },
           ].map(({ key, label }) => (
-            <label key={key} className="flex items-center justify-between cursor-pointer py-2">
+            <label key={key} className="flex items-center justify-between cursor-pointer py-1">
               <span className="text-sm text-[#444]">{label}</span>
               <input
                 type="checkbox"
@@ -289,19 +295,6 @@ export default function AgencyOwnerSettingsPage() {
             </label>
           ))}
         </div>
-        <Button 
-          onClick={handleSaveNotifications}
-          disabled={isSaving}
-          className="mt-4"
-          size="sm"
-        >
-          {isSaving ? (
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-          ) : (
-            <Save className="h-4 w-4 mr-2" />
-          )}
-          Save Preferences
-        </Button>
       </div>
     </div>
   );
