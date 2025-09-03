@@ -5,12 +5,11 @@ import { useUser, useClerk } from '@clerk/nextjs';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { Button } from "@/components/ui/button";
-import { User, Mail, Save, Loader2 } from 'lucide-react';
+import { User, Mail } from 'lucide-react';
 
 export default function ClientSettingsPage() {
   const { user, isLoaded } = useUser();
   const { openUserProfile } = useClerk();
-  const [isSaving, setIsSaving] = useState(false);
   
   // Get client data to find company name
   const clientData = useQuery(
@@ -18,43 +17,6 @@ export default function ClientSettingsPage() {
     user?.id ? { userId: user.id } : "skip"
   );
   
-  // Get notification settings
-  const notificationSettings = useQuery(api.userSettings.getUserProfile);
-  
-  // Local state for notifications
-  const [notifications, setNotifications] = useState({
-    emailNotifications: notificationSettings?.notificationSettings?.emailNotifications ?? true,
-    projectUpdates: notificationSettings?.notificationSettings?.projectUpdates ?? true,
-    marketingEmails: notificationSettings?.notificationSettings?.marketingEmails ?? false,
-  });
-  
-  const updateNotificationsMutation = useMutation(api.userSettings.updateNotificationSettings);
-  
-  // Update local state when data loads
-  React.useEffect(() => {
-    if (notificationSettings?.notificationSettings) {
-      setNotifications({
-        emailNotifications: notificationSettings.notificationSettings.emailNotifications ?? true,
-        projectUpdates: notificationSettings.notificationSettings.projectUpdates ?? true,
-        marketingEmails: notificationSettings.notificationSettings.marketingEmails ?? false,
-      });
-    }
-  }, [notificationSettings]);
-
-  const handleSaveNotifications = async () => {
-    setIsSaving(true);
-    try {
-      await updateNotificationsMutation(notifications);
-    } catch (error) {
-      console.error('Failed to save notifications:', error);
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleToggleNotification = (key: keyof typeof notifications) => {
-    setNotifications(prev => ({ ...prev, [key]: !prev[key] }));
-  };
 
   if (!isLoaded || !user) {
     return (
@@ -77,80 +39,60 @@ export default function ClientSettingsPage() {
         </div>
       </div>
 
-      {/* Profile Section */}
-      <div className="bg-white p-4 rounded-lg border border-gray-200">
-        <h3 className="text-lg font-semibold text-[#444] mb-4">Profile</h3>
-        <div className="flex items-start gap-4">
-          <div className="h-16 w-16 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden">
-            {user?.imageUrl ? (
-              <img 
-                src={user.imageUrl} 
-                alt={user.fullName || ''} 
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <User className="h-8 w-8 text-gray-400" />
-            )}
-          </div>
-          <div className="flex-1 space-y-2">
-            <div>
+      {/* Main Content Grid */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        
+        {/* Profile & Company */}
+        <div className="bg-white p-4 rounded-lg border border-gray-200">
+          <div className="flex items-start gap-3 mb-4">
+            <div className="h-12 w-12 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden flex-shrink-0">
+              {user?.imageUrl ? (
+                <img 
+                  src={user.imageUrl} 
+                  alt={user.fullName || ''} 
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <User className="h-6 w-6 text-gray-400" />
+              )}
+            </div>
+            <div className="flex-1">
               <p className="font-medium text-[#444]">{user?.fullName || 'User'}</p>
               <p className="text-sm text-gray-500">Client</p>
-            </div>
-            <div className="flex items-center gap-1 text-sm text-gray-500">
-              <Mail className="h-3 w-3" />
-              {user?.primaryEmailAddress?.emailAddress || 'No email'}
-            </div>
-            {clientData?.name && (
-              <div className="text-sm text-gray-500">
-                Company: {clientData.name}
+              <div className="flex items-center gap-1 text-sm text-gray-500">
+                <Mail className="h-3 w-3" />
+                {user?.primaryEmailAddress?.emailAddress || 'No email'}
               </div>
-            )}
+            </div>
             <Button 
               variant="outline" 
               size="sm"
               onClick={() => openUserProfile()}
-              className="mt-2"
             >
               Manage Account
             </Button>
           </div>
-        </div>
-      </div>
-
-      {/* Notifications Section */}
-      <div className="bg-white p-4 rounded-lg border border-gray-200">
-        <h3 className="text-lg font-semibold text-[#444] mb-4">Notifications</h3>
-        <div className="space-y-3">
-          {[
-            { key: 'emailNotifications' as const, label: 'Email notifications' },
-            { key: 'projectUpdates' as const, label: 'Project updates' },
-            { key: 'marketingEmails' as const, label: 'Marketing emails' },
-          ].map(({ key, label }) => (
-            <label key={key} className="flex items-center justify-between cursor-pointer py-2">
-              <span className="text-sm text-[#444]">{label}</span>
-              <input
-                type="checkbox"
-                checked={notifications[key]}
-                onChange={() => handleToggleNotification(key)}
-                className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-              />
-            </label>
-          ))}
-        </div>
-        <Button 
-          onClick={handleSaveNotifications}
-          disabled={isSaving}
-          className="mt-4"
-          size="sm"
-        >
-          {isSaving ? (
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-          ) : (
-            <Save className="h-4 w-4 mr-2" />
+          
+          {clientData?.name && (
+            <div className="border-t pt-3">
+              <div className="space-y-1">
+                <p className="text-sm text-gray-600">Company Name</p>
+                <p className="text-[#444]">{clientData.name}</p>
+              </div>
+            </div>
           )}
-          Save Preferences
-        </Button>
+        </div>
+
+        {/* Account Preferences */}
+        <div className="bg-white p-4 rounded-lg border border-gray-200">
+          <h3 className="font-medium text-[#444] mb-3">Account Preferences</h3>
+          <div className="space-y-2 text-sm text-gray-600">
+            <p>Project visibility settings</p>
+            <p>Communication preferences</p>
+            <p>Dashboard customization</p>
+          </div>
+        </div>
+        
       </div>
     </div>
   );
