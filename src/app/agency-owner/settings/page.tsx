@@ -16,6 +16,7 @@ export default function AgencyOwnerSettingsPage() {
   const { openUserProfile } = useClerk();
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
+  const [isPortalLoading, setIsPortalLoading] = useState(false);
   
   // Get agency data
   const userMembership = useQuery(
@@ -59,6 +60,32 @@ export default function AgencyOwnerSettingsPage() {
       console.error('Failed to save agency name:', error);
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleCustomerPortal = async () => {
+    setIsPortalLoading(true);
+    try {
+      const response = await fetch('/api/customer-portal/dodo', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to create portal session');
+      }
+
+      // Redirect to Dodo customer portal
+      window.location.href = data.portalUrl;
+    } catch (error) {
+      console.error('Customer portal error:', error);
+      alert('Unable to open billing portal. Please try again or contact support.');
+    } finally {
+      setIsPortalLoading(false);
     }
   };
 
@@ -151,16 +178,6 @@ export default function AgencyOwnerSettingsPage() {
             </div>
           </div>
           
-          <div className="mt-6 pt-4 border-t">
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={() => openUserProfile()}
-              className="w-full"
-            >
-              Manage Account Settings
-            </Button>
-          </div>
         </div>
 
         {/* Subscription */}
@@ -242,14 +259,19 @@ export default function AgencyOwnerSettingsPage() {
           
           <div className="mt-6 pt-4 border-t">
             <Button 
-              onClick={() => router.push('/agency-owner/billing')}
+              onClick={handleCustomerPortal}
+              disabled={isPortalLoading || !subscription}
               variant="outline"
               size="sm"
               className="w-full"
             >
               <CreditCard className="h-4 w-4 mr-2" />
-              Manage Billing & Payments
-              <ArrowRight className="h-4 w-4 ml-2" />
+              {isPortalLoading ? (
+                <>Opening Portal...</>
+              ) : (
+                <>Manage Billing & Payments</>
+              )}
+              {!isPortalLoading && <ArrowRight className="h-4 w-4 ml-2" />}
             </Button>
           </div>
         </div>
