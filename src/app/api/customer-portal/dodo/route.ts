@@ -21,15 +21,23 @@ export async function POST() {
       ownerId: userId
     });
 
-    if (!subscriptionDetails?.customerId) {
+    console.log('Subscription details for user', userId, ':', subscriptionDetails);
+
+    if (!subscriptionDetails) {
       return NextResponse.json({ 
-        error: 'No active subscription found' 
+        error: 'No subscription found for this user' 
+      }, { status: 404 });
+    }
+
+    if (!subscriptionDetails.dodoCustomerId) {
+      return NextResponse.json({ 
+        error: 'No customer ID found in subscription' 
       }, { status: 404 });
     }
 
     // Create customer portal session with Dodo
     const customerPortalSession = await dodo.customers.createCustomerPortalSession({
-      customer_id: subscriptionDetails.customerId,
+      customer_id: subscriptionDetails.dodoCustomerId,
       return_url: `${process.env.NEXT_PUBLIC_SITE_URL}/agency-owner/settings`
     });
 
