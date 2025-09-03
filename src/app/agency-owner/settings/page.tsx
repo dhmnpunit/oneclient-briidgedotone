@@ -151,16 +151,6 @@ export default function AgencyOwnerSettingsPage() {
             </div>
           </div>
           
-          <div className="mt-6 pt-4 border-t">
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={() => openUserProfile()}
-              className="w-full"
-            >
-              Manage Account Settings
-            </Button>
-          </div>
         </div>
 
         {/* Subscription */}
