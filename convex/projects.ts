@@ -197,10 +197,44 @@ export const getProjectsByClient = query({
     if (projects.length === 0) {
       return [];
     }
-    
-    // Enrich each project with additional data
-    const enrichedProjects = await Promise.all(
+
+    // Filter projects based on assignment status
+    const filteredProjects = await Promise.all(
       projects.map(async (project) => {
+        // Get project owner to check their role
+        const owner = await ctx.db
+          .query("users")
+          .filter((q) => q.eq(q.field("clerkId"), project.ownerId))
+          .first();
+        
+        // If no owner found, skip this project
+        if (!owner) return null;
+        
+        // For freelancers, show all projects
+        if (owner.businessRole === "freelancer") {
+          return project;
+        }
+        
+        // For agencies, only show projects with team assignments
+        if (owner.businessRole === "agency_owner" || owner.businessRole === "agency_member") {
+          const assignments = await ctx.db
+            .query("projectAssignments")
+            .withIndex("by_project", (q) => q.eq("projectId", project._id))
+            .collect();
+          
+          return assignments.length > 0 ? project : null;
+        }
+        
+        // Default: show project (fallback)
+        return project;
+      })
+    );
+
+    const visibleProjects = filteredProjects.filter(p => p !== null);
+    
+    // Enrich each visible project with additional data
+    const enrichedProjects = await Promise.all(
+      visibleProjects.map(async (project) => {
         // Get tasks for this project
         const tasks = await ctx.db
           .query("tasks")
