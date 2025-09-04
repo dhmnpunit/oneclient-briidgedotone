@@ -8,6 +8,7 @@ import { api } from '../../../../convex/_generated/api';
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { List, MessageSquare, FileText, Package, DollarSign, MoreHorizontal } from "lucide-react"
+import { CheckCircleIcon, ClipboardDocumentListIcon } from "@heroicons/react/24/outline"
 import Link from "next/link"
 import {
   Table,
@@ -449,13 +450,15 @@ export default function ClientDashboardPage() {
               ))}
               {clientProjects.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-32 text-center">
-                    <div className="flex flex-col items-center">
-                      <div className="w-10 h-10 mb-3 bg-gray-100 rounded-full flex items-center justify-center">
-                        <Package className="w-5 h-5 text-gray-400" />
+                  <TableCell colSpan={6} className="h-48">
+                    <div className="flex flex-col items-center justify-center py-8">
+                      <div className="w-12 h-12 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
+                        <Package className="w-6 h-6 text-black" />
                       </div>
-                      <p className="text-sm font-medium text-gray-900">No Projects Yet</p>
-                      <p className="text-sm text-gray-500 mt-1">Your projects will appear here once they are created.</p>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-2">No Projects Available</h3>
+                      <p className="text-sm text-gray-600 text-center">
+                        Your projects will appear here once they are created.
+                      </p>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -467,7 +470,7 @@ export default function ClientDashboardPage() {
         {/* Side by side: Attention needed + Activity feed */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Items Needing Your Attention */}
-          <div>
+          <div className="flex flex-col">
             <h2 className="text-xl font-semibold mb-4">Items Needing Your Attention</h2>
             {(nextDeadline && nextDeadline.daysLeft <= 7) || clientUnreadMessages > 0 || clientPendingInvoices > 0 ? (
               <div className="bg-white border border-gray-200 rounded-lg p-4">
@@ -514,24 +517,24 @@ export default function ClientDashboardPage() {
                 </div>
               </div>
             ) : (
-              <div className="bg-white border border-gray-200 rounded-lg p-6">
-                <div className="text-center">
-                  <div className="w-12 h-12 mx-auto mb-4 bg-green-100 rounded-full flex items-center justify-center">
-                    <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
+              <div className="bg-white border border-gray-200 rounded-lg flex-1 flex items-center justify-center px-6 min-h-[12rem]">
+                <div className="text-center max-w-sm mx-auto">
+                  <div className="w-12 h-12 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
+                    <CheckCircleIcon className="w-6 h-6 text-black" />
                   </div>
-                  <p className="text-lg font-medium text-gray-900">All Up to Date</p>
-                  <p className="text-sm text-gray-600 mt-1">No urgent items require your attention at this time.</p>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Everything's On Track</h3>
+                  <p className="text-sm text-gray-600">
+                    No urgent items require your attention right now.
+                  </p>
                 </div>
               </div>
             )}
           </div>
 
           {/* What's Happening */}
-          <div>
+          <div className="flex flex-col">
             <h2 className="text-xl font-semibold mb-4">What's Happening</h2>
-            <div className="bg-white border border-gray-200 rounded-lg p-4">
+            <div className="bg-white border border-gray-200 rounded-lg p-4 flex-1">
               {recentActivity.length > 0 ? (
                 <div className="space-y-3 max-h-[400px] overflow-y-auto">
                   {recentActivity.map((activity) => {
@@ -573,15 +576,15 @@ export default function ClientDashboardPage() {
                   })}
                 </div>
               ) : (
-                <div className="p-6">
-                  <div className="text-center">
+                <div className="flex items-center justify-center px-6 py-8">
+                  <div className="text-center max-w-sm mx-auto">
                     <div className="w-12 h-12 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
-                      <svg className="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
+                      <ClipboardDocumentListIcon className="w-6 h-6 text-black" />
                     </div>
-                    <p className="text-lg font-medium text-gray-900">No Recent Activity</p>
-                    <p className="text-sm text-gray-600 mt-1">Project updates and team communications will appear here.</p>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Activity Feed</h3>
+                    <p className="text-sm text-gray-600">
+                      Project updates and team communications will appear here.
+                    </p>
                   </div>
                 </div>
               )}
