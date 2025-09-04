@@ -136,10 +136,31 @@ export default function ClientDashboardPage() {
   
   const router = useRouter();
 
-  const clientActiveProjectsCount = clientProjects.filter(p => p.status === 'In Progress' || p.status === 'Planned').length; 
+  const activeProjects = clientProjects.filter(p => p.status === 'In Progress' || p.status === 'Planned');
+  const clientActiveProjectsCount = activeProjects.length; 
   const clientUnreadMessages = 3;
   const clientPendingInvoices = 1;
+  const pendingInvoiceAmount = 2400; // Mock amount - in real app would come from invoice data
   const clientFilesShared = recentActivity.filter(a => a.type === 'file_uploaded').length;
+  
+  // Calculate next deadline
+  const getNextDeadline = () => {
+    const activeDates = activeProjects
+      .map(p => new Date(p.dueDate))
+      .filter(date => date > new Date())
+      .sort((a, b) => a.getTime() - b.getTime());
+    
+    if (activeDates.length === 0) return null;
+    
+    const nextDate = activeDates[0];
+    const today = new Date();
+    const diffTime = nextDate.getTime() - today.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    return { date: nextDate, daysLeft: diffDays };
+  };
+  
+  const nextDeadline = getNextDeadline();
 
   const handleRowClick = (projectId: string) => {
     router.push(`/client/projects?projectId=${projectId}`);
@@ -147,13 +168,17 @@ export default function ClientDashboardPage() {
 
   return (
       <div className="flex flex-col gap-6 p-6">
-        <h1 className="text-2xl font-bold">Dashboard</h1>
+        {/* Client-focused header */}
+        <div className="mb-2">
+          <h1 className="text-2xl font-bold text-gray-900">Your Projects Overview</h1>
+          <p className="text-gray-600 mt-1">Stay updated on your project progress and team communications</p>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
               <div className="flex items-center justify-between">
             <div>
-                  <p className="text-sm text-[#707070]">Active Projects</p>
+                  <p className="text-sm text-[#707070]">Your Active Projects</p>
                   <p className="text-2xl font-medium text-[#333333]">{clientActiveProjectsCount}</p>
                 </div>
                 <div className="bg-[#F5F5F5] p-3 rounded-full">
@@ -161,16 +186,26 @@ export default function ClientDashboardPage() {
             </div>
             </div>
               <div className="mt-2 flex items-center text-xs text-[#707070]">
-                <Link href="/client/projects" className="bg-blue-50 text-blue-700 px-2 py-1 rounded-full border border-blue-100 hover:bg-blue-100">
-                  View all projects
-                </Link>
+                {nextDeadline ? (
+                  <div className={`px-2 py-1 rounded-full ${
+                    nextDeadline.daysLeft <= 3 ? 'bg-red-50 text-red-700 border border-red-100' :
+                    nextDeadline.daysLeft <= 7 ? 'bg-amber-50 text-amber-700 border border-amber-100' :
+                    'bg-green-50 text-green-700 border border-green-100'
+                  }`}>
+                    Next deadline in {nextDeadline.daysLeft} days
+                  </div>
+                ) : (
+                  <Link href="/client/projects" className="bg-blue-50 text-blue-700 px-2 py-1 rounded-full border border-blue-100 hover:bg-blue-100">
+                    View all projects
+                  </Link>
+                )}
             </div>
             </div>
         
             <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
               <div className="flex items-center justify-between">
             <div>
-                  <p className="text-sm text-[#707070]">Unread Messages</p>
+                  <p className="text-sm text-[#707070]">Team Updates</p>
                   <p className="text-2xl font-medium text-[#333333]">{clientUnreadMessages}</p>
             </div>
                 <div className="bg-[#F5F5F5] p-3 rounded-full">
@@ -178,33 +213,47 @@ export default function ClientDashboardPage() {
             </div>
             </div>
               <div className="mt-2 flex items-center text-xs text-[#707070]">
-                <Link href="/client/messages" className="bg-purple-50 text-purple-700 px-2 py-1 rounded-full border border-purple-100 hover:bg-purple-100">
-                  Go to inbox
-                 </Link>
+                {clientUnreadMessages > 0 ? (
+                  <div className="bg-purple-50 text-purple-700 px-2 py-1 rounded-full border border-purple-100">
+                    Your team has updates for you
+                  </div>
+                ) : (
+                  <Link href="/client/messages" className="bg-purple-50 text-purple-700 px-2 py-1 rounded-full border border-purple-100 hover:bg-purple-100">
+                    Message your team
+                   </Link>
+                )}
             </div>
       </div>
 
              <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
                     <div className="flex items-center justify-between">
                       <div>
-                  <p className="text-sm text-[#707070]">Pending Invoices</p>
-                  <p className="text-2xl font-medium text-[#333333]">{clientPendingInvoices}</p>
+                  <p className="text-sm text-[#707070]">Amount Due</p>
+                  <p className="text-2xl font-medium text-[#333333]">
+                    {clientPendingInvoices > 0 ? `$${pendingInvoiceAmount.toLocaleString()}` : '$0'}
+                  </p>
                       </div>
                 <div className="bg-[#F5F5F5] p-3 rounded-full">
                   <DollarSign className="w-6 h-6 text-[#333333]" />
                       </div>
                     </div>
               <div className="mt-2 flex items-center text-xs text-[#707070]">
-                <Link href="/client/billing" className="bg-amber-50 text-amber-700 px-2 py-1 rounded-full border border-amber-100 hover:bg-amber-100">
-                  View billing
-                 </Link>
+                {clientPendingInvoices > 0 ? (
+                  <div className="bg-amber-50 text-amber-700 px-2 py-1 rounded-full border border-amber-100">
+                    Payment keeps projects on track
+                  </div>
+                ) : (
+                  <Link href="/client/billing" className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100 hover:bg-green-100">
+                    View payment history
+                   </Link>
+                )}
                     </div>
                   </div>
           
             <div className="bg-white p-4 rounded-lg border border-[#E0E0E0]">
               <div className="flex items-center justify-between">
               <div>
-                  <p className="text-sm text-[#707070]">Files Shared</p>
+                  <p className="text-sm text-[#707070]">New Files Available</p>
                   <p className="text-2xl font-medium text-[#333333]">{clientFilesShared}</p>
                 </div>
                 <div className="bg-[#F5F5F5] p-3 rounded-full">
@@ -212,14 +261,20 @@ export default function ClientDashboardPage() {
                 </div>
               </div>
               <div className="mt-2 flex items-center text-xs text-[#707070]">
-                <Link href="/client/documents" className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100 hover:bg-green-100">
-                  View documents
-                 </Link>
+                {clientFilesShared > 0 ? (
+                  <div className="bg-green-50 text-green-700 px-2 py-1 rounded-full border border-green-100">
+                    Download latest deliverables
+                  </div>
+                ) : (
+                  <Link href="/client/documents" className="bg-gray-50 text-gray-700 px-2 py-1 rounded-full border border-gray-100 hover:bg-gray-100">
+                    View all files
+                   </Link>
+                )}
               </div>
             </div>
           </div>
 
-        <h2 className="text-xl font-semibold">Project Overview</h2>
+        <h2 className="text-xl font-semibold">Your Project Progress</h2>
         <div className="bg-white overflow-hidden border border-gray-200 rounded-lg shadow-sm">
           <Table>
             <TableHeader className="bg-gray-50">
@@ -289,65 +344,140 @@ export default function ClientDashboardPage() {
           </Table>
             </div>
             
-        <h2 className="text-xl font-semibold">Recent Activity</h2>
-        <div className="bg-white overflow-hidden border border-gray-200 rounded-lg shadow-sm">
-          <Table>
-            <TableHeader className="bg-gray-50">
-              <TableRow>
-                <TableHead className="px-4 py-3 w-[50px] text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                   <span className="sr-only">Type</span>
-                </TableHead>
-                <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Description
-                </TableHead>
-                <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Project
-                </TableHead>
-                <TableHead className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Timestamp
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="bg-white divide-y divide-gray-200">
-              {recentActivity.length > 0 ? (
-                recentActivity.map((activity) => (
-                  <TableRow key={activity.id} className="hover:bg-gray-50">
-                    <TableCell className="px-4 py-4 whitespace-nowrap">
-                      <div className="flex items-center justify-center">
-                         {activity.type === 'task_completed' && <List className="h-4 w-4 text-green-600" />}
-                         {activity.type === 'file_uploaded' && <FileText className="h-4 w-4 text-blue-600" />}
-                         {activity.type === 'message_received' && <MessageSquare className="h-4 w-4 text-purple-600" />}
-                         {activity.type === 'project_status' && <Package className="h-4 w-4 text-orange-600" />}
+        {/* Side by side: Attention needed + Activity feed */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Items Needing Your Attention */}
+          <div>
+            <h2 className="text-xl font-semibold mb-4">Items Needing Your Attention</h2>
+            {(nextDeadline && nextDeadline.daysLeft <= 7) || clientUnreadMessages > 0 || clientPendingInvoices > 0 ? (
+              <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-4">
+                <div className="space-y-3">
+                  {nextDeadline && nextDeadline.daysLeft <= 7 && (
+                    <div className="flex items-center justify-between p-3 bg-amber-50 rounded-md border border-amber-200">
+                      <div className="flex items-center gap-3">
+                        <div className="h-2 w-2 bg-amber-500 rounded-full animate-pulse"></div>
+                        <span className="text-sm font-medium text-gray-800">
+                          Upcoming deadline in {nextDeadline.daysLeft} days
+                        </span>
                       </div>
-                    </TableCell>
-                    <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-800">
-                      {activity.description}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 whitespace-nowrap">
-                      {activity.project ? (
-                          <Link href={`/client/projects?projectId=${activity.projectId}`} className="text-sm text-blue-600 hover:underline font-medium">
-                             {activity.project}
-                           </Link>
-                      ) : (
-                         <span className="text-sm text-gray-500">-</span> 
-                      )}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {activity.timestamp}
-                    </TableCell>
-                  </TableRow>
-                  ))
-                ) : (
-                <TableRow>
-                  <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                    No recent activity.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+                      <Link href="/client/projects" className="text-sm text-amber-700 hover:text-amber-800 font-medium">
+                        View →
+                      </Link>
+                    </div>
+                  )}
+                  {clientUnreadMessages > 0 && (
+                    <div className="flex items-center justify-between p-3 bg-purple-50 rounded-md border border-purple-200">
+                      <div className="flex items-center gap-3">
+                        <div className="h-2 w-2 bg-purple-500 rounded-full animate-pulse"></div>
+                        <span className="text-sm font-medium text-gray-800">
+                          {clientUnreadMessages} unread team updates
+                        </span>
+                      </div>
+                      <Link href="/client/messages" className="text-sm text-purple-700 hover:text-purple-800 font-medium">
+                        Read →
+                      </Link>
+                    </div>
+                  )}
+                  {clientPendingInvoices > 0 && (
+                    <div className="flex items-center justify-between p-3 bg-red-50 rounded-md border border-red-200">
+                      <div className="flex items-center gap-3">
+                        <div className="h-2 w-2 bg-red-500 rounded-full animate-pulse"></div>
+                        <span className="text-sm font-medium text-gray-800">
+                          Payment due: ${pendingInvoiceAmount.toLocaleString()}
+                        </span>
+                      </div>
+                      <Link href="/client/billing" className="text-sm text-red-700 hover:text-red-800 font-medium">
+                        Pay →
+                      </Link>
+                    </div>
+                  )}
+                </div>
               </div>
+            ) : (
+              <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
+                <div className="text-center">
+                  <div className="text-green-500 text-3xl mb-3">✅</div>
+                  <p className="text-lg font-medium text-gray-900">All Caught Up!</p>
+                  <p className="text-sm text-gray-600 mt-1">No urgent items need your attention.</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* What's Happening */}
+          <div>
+            <h2 className="text-xl font-semibold mb-4">What's Happening</h2>
+            <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-4">
+              {recentActivity.length > 0 ? (
+                <div className="space-y-3 max-h-[400px] overflow-y-auto">
+                  {recentActivity.map((activity) => {
+                    // Transform activity descriptions to be client-focused
+                    const getClientFriendlyDescription = (activity: any) => {
+                      switch (activity.type) {
+                        case 'task_completed':
+                          return `Team completed: ${activity.description.replace('Task ', '').replace(' marked complete.', '')}`;
+                        case 'file_uploaded':
+                          return `New file ready: ${activity.description.replace('Document ', '').replace(' uploaded.', '')}`;
+                        case 'message_received':
+                          return `${activity.description.replace('New message from ', '')} sent you a message`;
+                        case 'project_status':
+                          return `Project moved to ${activity.description.replace('Project status changed to ', '')}`;
+                        default:
+                          return activity.description;
+                      }
+                    };
+
+                    // Get activity styling matching attention section
+                    const getActivityStyle = (type: string) => {
+                      switch (type) {
+                        case 'task_completed':
+                          return { bg: 'bg-green-50', border: 'border-green-200', dot: 'bg-green-500' };
+                        case 'file_uploaded':
+                          return { bg: 'bg-blue-50', border: 'border-blue-200', dot: 'bg-blue-500' };
+                        case 'message_received':
+                          return { bg: 'bg-purple-50', border: 'border-purple-200', dot: 'bg-purple-500' };
+                        case 'project_status':
+                          return { bg: 'bg-orange-50', border: 'border-orange-200', dot: 'bg-orange-500' };
+                        default:
+                          return { bg: 'bg-gray-50', border: 'border-gray-200', dot: 'bg-gray-500' };
+                      }
+                    };
+
+                    const style = getActivityStyle(activity.type);
+                    
+                    return (
+                      <div key={activity.id} className={`flex items-center justify-between p-3 ${style.bg} rounded-md border ${style.border}`}>
+                        <div className="flex items-center gap-3">
+                          <div className={`h-2 w-2 ${style.dot} rounded-full`}></div>
+                          <span className="text-sm font-medium text-gray-800">
+                            {getClientFriendlyDescription(activity)}
+                          </span>
+                        </div>
+                        {activity.project && (
+                          <Link 
+                            href={`/client/projects?projectId=${activity.projectId}`} 
+                            className="text-sm text-gray-600 hover:text-gray-800 font-medium"
+                          >
+                            View →
+                          </Link>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="p-6">
+                  <div className="text-center">
+                    <div className="text-gray-400 text-3xl mb-3">📭</div>
+                    <p className="text-lg font-medium text-gray-900">No Activity Yet</p>
+                    <p className="text-sm text-gray-600 mt-1">Your team's updates will appear here.</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
 
       </div>
-  )
+  );
 } 
