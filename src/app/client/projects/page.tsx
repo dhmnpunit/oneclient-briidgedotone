@@ -169,7 +169,7 @@ function ClientProjectsContent() {
         </div>
       </div>
       
-      <div className="bg-white overflow-hidden border border-gray-200 rounded-lg shadow-sm">
+      <div className="bg-white overflow-hidden border border-gray-200 rounded-lg">
         <Table>
           <TableHeader className="bg-gray-50">
             <TableRow>

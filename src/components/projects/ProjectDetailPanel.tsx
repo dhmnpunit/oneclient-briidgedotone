@@ -517,11 +517,16 @@ export const ProjectDetailPanel = ({
                           <SelectValue placeholder="Select team member" />
                         </SelectTrigger>
                         <SelectContent>
-                          {agencyMembers.map((member) => (
-                            <SelectItem key={member.clerkId} value={member.clerkId}>
-                              {member.name || member.email}
-                            </SelectItem>
-                          ))}
+                          {agencyMembers
+                            .filter((member) => 
+                              !projectAssignments.some((assignment) => assignment.userId === member.clerkId)
+                            )
+                            .map((member) => (
+                              <SelectItem key={member.clerkId} value={member.clerkId}>
+                                {member.name || member.email}
+                              </SelectItem>
+                            ))
+                          }
                         </SelectContent>
                       </Select>
                     </div>
@@ -537,13 +542,21 @@ export const ProjectDetailPanel = ({
                   </div>
                 </div>
               ) : (
-                <Button 
-                  className="w-full bg-primary hover:bg-primary/90 text-white h-10"
-                  onClick={() => setShowAddMember(true)}
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Team Member
-                </Button>
+                agencyMembers.filter((member) => 
+                  !projectAssignments.some((assignment) => assignment.userId === member.clerkId)
+                ).length > 0 ? (
+                  <Button 
+                    className="w-full bg-primary hover:bg-primary/90 text-white h-10"
+                    onClick={() => setShowAddMember(true)}
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Team Member
+                  </Button>
+                ) : (
+                  <div className="text-center py-3 text-sm text-gray-500">
+                    All team members are already assigned to this project
+                  </div>
+                )
               )}
             </TabsContent>
             
