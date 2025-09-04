@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { logActivity } from "./lib/activityLogger";
 
 // Create a new project
 export const createProject = mutation({
@@ -69,6 +70,10 @@ export const updateProject = mutation({
   handler: async (ctx, args) => {
     const { projectId, ...updates } = args;
     
+    // Get old project for comparison
+    const oldProject = await ctx.db.get(projectId);
+    if (!oldProject) throw new Error("Project not found");
+    
     // Only update fields that are provided
     const updateData: any = { updatedAt: Date.now() };
     
@@ -79,7 +84,22 @@ export const updateProject = mutation({
     if (updates.dueDate !== undefined) updateData.dueDate = updates.dueDate;
     if (updates.budget !== undefined) updateData.budget = updates.budget;
     
-    return await ctx.db.patch(projectId, updateData);
+    const result = await ctx.db.patch(projectId, updateData);
+    
+    // Log activity if status changed (most important for clients)
+    if (updates.status && updates.status !== oldProject.status) {
+      await logActivity(ctx.db, {
+        type: "project_status_changed",
+        description: `Project "${oldProject.title}" moved to ${updates.status.replace('_', ' ')}`,
+        actorId: "system", // Could get from auth context
+        projectId: projectId,
+        entityId: projectId,
+        metadata: { oldStatus: oldProject.status, newStatus: updates.status },
+        visibleToClient: true,
+      });
+    }
+    
+    return result;
   },
 });
 

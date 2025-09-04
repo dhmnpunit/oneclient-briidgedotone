@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { logActivity } from "./lib/activityLogger";
 
 // Create a new task
 export const createTask = mutation({
@@ -46,6 +47,16 @@ export const createTask = mutation({
     await ctx.db.patch(args.projectId, {
       progress,
       updatedAt: Date.now(),
+    });
+    
+    // Log activity (safe - won't break if fails)
+    await logActivity(ctx.db, {
+      type: "task_created",
+      description: `New task: ${args.title}`,
+      actorId: args.createdBy,
+      projectId: args.projectId,
+      entityId: taskId,
+      visibleToClient: true,
     });
     
     return taskId;
@@ -124,6 +135,18 @@ export const updateTaskStatus = mutation({
       progress,
       updatedAt: Date.now(),
     });
+    
+    // Log activity for task completion (most important for clients)
+    if (args.status === "completed") {
+      await logActivity(ctx.db, {
+        type: "task_completed",
+        description: `Task completed: ${task.title}`,
+        actorId: task.assignedTo || "system",
+        projectId: task.projectId,
+        entityId: args.taskId,
+        visibleToClient: true,
+      });
+    }
   },
 });
 
