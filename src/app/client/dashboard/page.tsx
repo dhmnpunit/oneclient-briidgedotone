@@ -275,7 +275,7 @@ export default function ClientDashboardPage() {
           </div>
 
         <h2 className="text-xl font-semibold">Your Project Progress</h2>
-        <div className="bg-white overflow-hidden border border-gray-200 rounded-lg shadow-sm">
+        <div className="bg-white overflow-hidden border border-gray-200 rounded-lg">
           <Table>
             <TableHeader className="bg-gray-50">
               <TableRow>
@@ -350,7 +350,7 @@ export default function ClientDashboardPage() {
           <div>
             <h2 className="text-xl font-semibold mb-4">Items Needing Your Attention</h2>
             {(nextDeadline && nextDeadline.daysLeft <= 7) || clientUnreadMessages > 0 || clientPendingInvoices > 0 ? (
-              <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-4">
+              <div className="bg-white border border-gray-200 rounded-lg p-4">
                 <div className="space-y-3">
                   {nextDeadline && nextDeadline.daysLeft <= 7 && (
                     <div className="flex items-center justify-between p-3 bg-amber-50 rounded-md border border-amber-200">
@@ -394,7 +394,7 @@ export default function ClientDashboardPage() {
                 </div>
               </div>
             ) : (
-              <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
+              <div className="bg-white border border-gray-200 rounded-lg p-6">
                 <div className="text-center">
                   <div className="text-green-500 text-3xl mb-3">✅</div>
                   <p className="text-lg font-medium text-gray-900">All Caught Up!</p>
@@ -407,7 +407,7 @@ export default function ClientDashboardPage() {
           {/* What's Happening */}
           <div>
             <h2 className="text-xl font-semibold mb-4">What's Happening</h2>
-            <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-4">
+            <div className="bg-white border border-gray-200 rounded-lg p-4">
               {recentActivity.length > 0 ? (
                 <div className="space-y-3 max-h-[400px] overflow-y-auto">
                   {recentActivity.map((activity) => {
@@ -427,28 +427,11 @@ export default function ClientDashboardPage() {
                       }
                     };
 
-                    // Get activity styling matching attention section
-                    const getActivityStyle = (type: string) => {
-                      switch (type) {
-                        case 'task_completed':
-                          return { bg: 'bg-green-50', border: 'border-green-200', dot: 'bg-green-500' };
-                        case 'file_uploaded':
-                          return { bg: 'bg-blue-50', border: 'border-blue-200', dot: 'bg-blue-500' };
-                        case 'message_received':
-                          return { bg: 'bg-purple-50', border: 'border-purple-200', dot: 'bg-purple-500' };
-                        case 'project_status':
-                          return { bg: 'bg-orange-50', border: 'border-orange-200', dot: 'bg-orange-500' };
-                        default:
-                          return { bg: 'bg-gray-50', border: 'border-gray-200', dot: 'bg-gray-500' };
-                      }
-                    };
-
-                    const style = getActivityStyle(activity.type);
                     
                     return (
-                      <div key={activity.id} className={`flex items-center justify-between p-3 ${style.bg} rounded-md border ${style.border}`}>
+                      <div key={activity.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-md border border-gray-200">
                         <div className="flex items-center gap-3">
-                          <div className={`h-2 w-2 ${style.dot} rounded-full`}></div>
+                          <div className="h-2 w-2 bg-gray-400 rounded-full"></div>
                           <span className="text-sm font-medium text-gray-800">
                             {getClientFriendlyDescription(activity)}
                           </span>
