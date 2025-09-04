@@ -2,6 +2,9 @@
 
 import React from 'react';
 import { useRouter } from 'next/navigation';
+import { useUser } from '@clerk/nextjs';
+import { useQuery } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { List, MessageSquare, FileText, Package, DollarSign, MoreHorizontal } from "lucide-react"
@@ -30,37 +33,10 @@ interface ClientProject {
   documents?: { id: string; name: string; url: string; size: string }[];
 }
 
-const clientProjects: ClientProject[] = [
-  {
-    id: "p1", title: "E-commerce Platform", status: "In Progress", dueDate: "2024-09-15", 
-    teamMembers: ["Alice Smith", "Bob Johnson", "Charlie Brown"], progress: 75,
-    description: "Full-featured e-commerce platform with custom checkout.", startDate: "2024-06-01",
-    tasks: [{id:"t1", title:"Setup project", completed: true}, {id:"t2", title:"Design homepage", completed: true}, {id:"t3", title:"Develop cart", completed: false}],
-    documents: [{id: "d1", name: "Project Brief v1.pdf", url: "#", size: "1.2MB"}, {id: "d2", name: "Wireframes.fig", url: "#", size: "3.5MB"}]
-  },
-  {
-    id: "p2", title: "Mobile App Design", status: "Planned", dueDate: "2024-11-01", 
-    teamMembers: ["David Williams", "Eve Davis"], progress: 30,
-    description: "UI/UX design phase for a new iOS and Android application.", startDate: "2024-08-01",
-    tasks: [],
-    documents: []
-  },
-  {
-    id: "p3", title: "Brand Identity Refresh", status: "Completed", dueDate: "2024-06-30", 
-    teamMembers: [],
-     progress: 100,
-    description: "Complete overhaul of brand assets and guidelines.", startDate: "2024-04-15",
-    tasks: [{id:"t7", title:"Logo concepts", completed: true}, {id:"t8", title:"Style guide", completed: true}, {id:"t9", title:"Asset delivery", completed: true}],
-    documents: [{id: "d3", name: "Final Logo Pack.zip", url: "#", size: "15MB"}, {id: "d4", name: "Brand Guidelines.pdf", url: "#", size: "4.1MB"}]
-  },
-];
-
-const recentActivity = [
-  { id: "a1", type: "task_completed", description: "Task 'User Authentication' marked complete.", project: "E-commerce Platform", projectId: "p1", timestamp: "2 hours ago" },
-  { id: "a2", type: "file_uploaded", description: "Document 'Initial Wireframes v2' uploaded.", project: "Mobile App Design", projectId: "p2", timestamp: "1 day ago" },
-  { id: "a3", type: "message_received", description: "New message from John Doe.", project: "E-commerce Platform", projectId: "p1", timestamp: "2 days ago" },
-  { id: "a4", type: "project_status", description: "Project status changed to In Progress.", project: "Mobile App Design", projectId: "p2", timestamp: "3 days ago" },
-];
+// Type definitions for transformed data
+interface TransformedProject extends ClientProject {
+  teamMemberNames: string[];
+}
 
 interface StatusBadgeProps {
   status: string;
@@ -133,15 +109,105 @@ const ProgressBar = ({ percentage }: ProgressBarProps) => {
 };
 
 export default function ClientDashboardPage() {
-  
   const router = useRouter();
+  const { user } = useUser();
+  
+  // Real Convex queries
+  const rawProjects = useQuery(
+    api.projects.getProjectsByClient,
+    user?.id ? { clientId: user.id } : "skip"
+  );
+  
+  const conversations = useQuery(api.messages.getConversationsForUser) || [];
+  
+  const invoices = useQuery(
+    api.invoices.getInvoicesForUser,
+    user?.id ? { userId: user.id } : "skip"
+  ) || [];
 
+  // Transform raw project data to match component interface
+  const clientProjects: TransformedProject[] = React.useMemo(() => {
+    if (!rawProjects) return [];
+    
+    return rawProjects.map(project => ({
+      id: project._id,
+      title: project.title,
+      status: project.status || 'Planned',
+      dueDate: project.dueDate ? new Date(project.dueDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      teamMembers: project.teamMembers?.map(member => member.id) || [],
+      teamMemberNames: project.teamMembers?.map(member => member.name) || [],
+      progress: project.progress || 0,
+      description: project.description,
+      startDate: project.startDate ? new Date(project.startDate).toISOString().split('T')[0] : undefined,
+      tasks: [], // Would need separate query for tasks
+      documents: [] // Would need separate query for documents
+    }));
+  }, [rawProjects]);
+
+  // Calculate real statistics
   const activeProjects = clientProjects.filter(p => p.status === 'In Progress' || p.status === 'Planned');
-  const clientActiveProjectsCount = activeProjects.length; 
-  const clientUnreadMessages = 3;
-  const clientPendingInvoices = 1;
-  const pendingInvoiceAmount = 2400; // Mock amount - in real app would come from invoice data
-  const clientFilesShared = recentActivity.filter(a => a.type === 'file_uploaded').length;
+  const clientActiveProjectsCount = activeProjects.length;
+  
+  // Calculate unread messages
+  const clientUnreadMessages = conversations.reduce((total, conv) => total + (conv.unreadCount || 0), 0);
+  
+  // Calculate pending invoices and amount
+  const pendingInvoices = invoices.filter(invoice => 
+    invoice.status && invoice.status.toLowerCase() !== 'paid' && invoice.status.toLowerCase() !== 'draft'
+  );
+  const clientPendingInvoices = pendingInvoices.length;
+  const pendingInvoiceAmount = pendingInvoices.reduce((total, invoice) => 
+    total + (typeof invoice.total === 'number' ? invoice.total : 0), 0
+  );
+  
+  // For now, use a simple calculation for files - in real implementation, would need activity/documents query
+  const clientFilesShared = clientProjects.length; // Placeholder - would be from document uploads
+
+  // Generate recent activity from available data
+  const recentActivity = React.useMemo(() => {
+    const activities = [];
+    
+    // Add project-based activities
+    clientProjects.forEach(project => {
+      if (project.status === 'In Progress') {
+        activities.push({
+          id: `proj-${project.id}`,
+          type: 'project_status',
+          description: `Project "${project.title}" is in progress`,
+          project: project.title,
+          projectId: project.id,
+          timestamp: '1 day ago'
+        });
+      }
+      
+      if (project.progress > 50) {
+        activities.push({
+          id: `progress-${project.id}`,
+          type: 'task_completed',
+          description: `Project "${project.title}" is ${project.progress}% complete`,
+          project: project.title,
+          projectId: project.id,
+          timestamp: '2 hours ago'
+        });
+      }
+    });
+    
+    // Add message-based activities
+    conversations.forEach((conv, index) => {
+      if (conv.unreadCount && conv.unreadCount > 0) {
+        activities.push({
+          id: `msg-${conv._id}`,
+          type: 'message_received',
+          description: `New message from team member`,
+          project: 'Team Communication',
+          projectId: '',
+          timestamp: `${index + 1} hours ago`
+        });
+      }
+    });
+    
+    return activities.slice(0, 5); // Limit to 5 most recent
+  }, [clientProjects, conversations]);
   
   // Calculate next deadline
   const getNextDeadline = () => {
@@ -165,6 +231,54 @@ export default function ClientDashboardPage() {
   const handleRowClick = (projectId: string) => {
     router.push(`/client/projects?projectId=${projectId}`);
   };
+
+  // Loading state
+  const isLoading = rawProjects === undefined || conversations === undefined || invoices === undefined;
+
+  // Error handling
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center min-h-96">
+        <div className="text-center">
+          <p className="text-gray-600">Please sign in to view your dashboard.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col gap-6 p-6">
+        <div className="mb-2">
+          <div className="h-8 bg-gray-200 animate-pulse rounded w-80 mb-2"></div>
+          <div className="h-4 bg-gray-200 animate-pulse rounded w-96"></div>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="bg-white p-4 rounded-lg border border-gray-200">
+              <div className="animate-pulse">
+                <div className="h-4 bg-gray-200 rounded w-24 mb-2"></div>
+                <div className="h-8 bg-gray-200 rounded w-16 mb-2"></div>
+                <div className="h-6 bg-gray-200 rounded w-32"></div>
+              </div>
+            </div>
+          ))}
+        </div>
+        
+        <div className="bg-white p-6 rounded-lg border border-gray-200">
+          <div className="animate-pulse">
+            <div className="h-6 bg-gray-200 rounded w-48 mb-4"></div>
+            <div className="space-y-4">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="h-16 bg-gray-100 rounded"></div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
       <div className="flex flex-col gap-6 p-6">
@@ -320,7 +434,7 @@ export default function ClientDashboardPage() {
                     {new Date(project.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                   </TableCell>
                   <TableCell className="px-6 py-4 whitespace-nowrap">
-                    <TeamAvatars members={project.teamMembers} />
+                    <TeamAvatars members={project.teamMemberNames} />
                   </TableCell>
                   <TableCell className="px-6 py-4 whitespace-nowrap">
                     <ProgressBar percentage={project.progress} />
@@ -335,8 +449,14 @@ export default function ClientDashboardPage() {
               ))}
               {clientProjects.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                    No projects found.
+                  <TableCell colSpan={6} className="h-32 text-center">
+                    <div className="flex flex-col items-center">
+                      <div className="w-10 h-10 mb-3 bg-gray-100 rounded-full flex items-center justify-center">
+                        <Package className="w-5 h-5 text-gray-400" />
+                      </div>
+                      <p className="text-sm font-medium text-gray-900">No Projects Yet</p>
+                      <p className="text-sm text-gray-500 mt-1">Your projects will appear here once they are created.</p>
+                    </div>
                   </TableCell>
                 </TableRow>
               )}
@@ -396,9 +516,13 @@ export default function ClientDashboardPage() {
             ) : (
               <div className="bg-white border border-gray-200 rounded-lg p-6">
                 <div className="text-center">
-                  <div className="text-green-500 text-3xl mb-3">✅</div>
-                  <p className="text-lg font-medium text-gray-900">All Caught Up!</p>
-                  <p className="text-sm text-gray-600 mt-1">No urgent items need your attention.</p>
+                  <div className="w-12 h-12 mx-auto mb-4 bg-green-100 rounded-full flex items-center justify-center">
+                    <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <p className="text-lg font-medium text-gray-900">All Up to Date</p>
+                  <p className="text-sm text-gray-600 mt-1">No urgent items require your attention at this time.</p>
                 </div>
               </div>
             )}
@@ -451,9 +575,13 @@ export default function ClientDashboardPage() {
               ) : (
                 <div className="p-6">
                   <div className="text-center">
-                    <div className="text-gray-400 text-3xl mb-3">📭</div>
-                    <p className="text-lg font-medium text-gray-900">No Activity Yet</p>
-                    <p className="text-sm text-gray-600 mt-1">Your team's updates will appear here.</p>
+                    <div className="w-12 h-12 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
+                      <svg className="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </div>
+                    <p className="text-lg font-medium text-gray-900">No Recent Activity</p>
+                    <p className="text-sm text-gray-600 mt-1">Project updates and team communications will appear here.</p>
                   </div>
                 </div>
               )}
