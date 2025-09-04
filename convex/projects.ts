@@ -375,21 +375,8 @@ export const getClientsForOwner = query({
   },
 });
 
-// Get agency members for team assignment
-export const getAgencyMembers = query({
-  args: { agencyId: v.string() },
-  handler: async (ctx, args) => {
-    return await ctx.db
-      .query("users")
-      .filter((q) => 
-        q.and(
-          q.eq(q.field("agencyId"), args.agencyId),
-          q.neq(q.field("businessRole"), "client")
-        )
-      )
-      .collect();
-  },
-});
+// Note: Agency members are now fetched via customAgencies.getCustomAgencyMembers
+// This ensures we use the proper custom agency system with agencyMemberships table
 
 // Get all projects accessible to a user (owned or assigned as team member)
 export const getProjectsForUser = query({
