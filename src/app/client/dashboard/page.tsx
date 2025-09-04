@@ -126,6 +126,17 @@ export default function ClientDashboardPage() {
     user?.id ? { userId: user.id } : "skip"
   ) || [];
 
+  // New dashboard queries for real-time data
+  const attentionItems = useQuery(
+    api.dashboard.getClientAttentionItems,
+    user?.id ? { clientId: user.id } : "skip"
+  ) || [];
+  
+  const realActivityFeed = useQuery(
+    api.dashboard.getClientActivityFeed,
+    user?.id ? { clientId: user.id, limit: 10 } : "skip"
+  ) || [];
+
   // Transform raw project data to match component interface
   const clientProjects: TransformedProject[] = React.useMemo(() => {
     if (!rawProjects) return [];
@@ -472,48 +483,43 @@ export default function ClientDashboardPage() {
           {/* Items Needing Your Attention */}
           <div className="flex flex-col">
             <h2 className="text-xl font-semibold mb-4">Items Needing Your Attention</h2>
-            {(nextDeadline && nextDeadline.daysLeft <= 7) || clientUnreadMessages > 0 || clientPendingInvoices > 0 ? (
+            {attentionItems.length > 0 ? (
               <div className="bg-white border border-gray-200 rounded-lg p-4">
                 <div className="space-y-3">
-                  {nextDeadline && nextDeadline.daysLeft <= 7 && (
-                    <div className="flex items-center justify-between p-3 bg-amber-50 rounded-md border border-amber-200">
+                  {attentionItems.map((item: any) => (
+                    <div 
+                      key={item.id}
+                      className={`flex items-center justify-between p-3 rounded-md border ${
+                        item.priority === 'critical' ? 'bg-red-50 border-red-200' :
+                        item.priority === 'high' ? 'bg-amber-50 border-amber-200' :
+                        item.priority === 'medium' ? 'bg-purple-50 border-purple-200' :
+                        'bg-blue-50 border-blue-200'
+                      }`}
+                    >
                       <div className="flex items-center gap-3">
-                        <div className="h-2 w-2 bg-amber-500 rounded-full animate-pulse"></div>
+                        <div className={`h-2 w-2 rounded-full animate-pulse ${
+                          item.priority === 'critical' ? 'bg-red-500' :
+                          item.priority === 'high' ? 'bg-amber-500' :
+                          item.priority === 'medium' ? 'bg-purple-500' :
+                          'bg-blue-500'
+                        }`}></div>
                         <span className="text-sm font-medium text-gray-800">
-                          Upcoming deadline in {nextDeadline.daysLeft} days
+                          {item.title}
                         </span>
                       </div>
-                      <Link href="/client/projects" className="text-sm text-amber-700 hover:text-amber-800 font-medium">
-                        View →
+                      <Link 
+                        href={item.link}
+                        className={`text-sm font-medium ${
+                          item.priority === 'critical' ? 'text-red-700 hover:text-red-800' :
+                          item.priority === 'high' ? 'text-amber-700 hover:text-amber-800' :
+                          item.priority === 'medium' ? 'text-purple-700 hover:text-purple-800' :
+                          'text-blue-700 hover:text-blue-800'
+                        }`}
+                      >
+                        {item.priority === 'critical' ? 'Fix →' : 'View →'}
                       </Link>
                     </div>
-                  )}
-                  {clientUnreadMessages > 0 && (
-                    <div className="flex items-center justify-between p-3 bg-purple-50 rounded-md border border-purple-200">
-                      <div className="flex items-center gap-3">
-                        <div className="h-2 w-2 bg-purple-500 rounded-full animate-pulse"></div>
-                        <span className="text-sm font-medium text-gray-800">
-                          {clientUnreadMessages} unread team updates
-                        </span>
-                      </div>
-                      <Link href="/client/messages" className="text-sm text-purple-700 hover:text-purple-800 font-medium">
-                        Read →
-                      </Link>
-                    </div>
-                  )}
-                  {clientPendingInvoices > 0 && (
-                    <div className="flex items-center justify-between p-3 bg-red-50 rounded-md border border-red-200">
-                      <div className="flex items-center gap-3">
-                        <div className="h-2 w-2 bg-red-500 rounded-full animate-pulse"></div>
-                        <span className="text-sm font-medium text-gray-800">
-                          Payment due: ${pendingInvoiceAmount.toLocaleString()}
-                        </span>
-                      </div>
-                      <Link href="/client/billing" className="text-sm text-red-700 hover:text-red-800 font-medium">
-                        Pay →
-                      </Link>
-                    </div>
-                  )}
+                  ))}
                 </div>
               </div>
             ) : (
@@ -535,35 +541,38 @@ export default function ClientDashboardPage() {
           <div className="flex flex-col">
             <h2 className="text-xl font-semibold mb-4">What's Happening</h2>
             <div className="bg-white border border-gray-200 rounded-lg p-4 flex-1">
-              {recentActivity.length > 0 ? (
+              {realActivityFeed.length > 0 ? (
                 <div className="space-y-3 max-h-[400px] overflow-y-auto">
-                  {recentActivity.map((activity) => {
-                    // Transform activity descriptions to be client-focused
-                    const getClientFriendlyDescription = (activity: any) => {
-                      switch (activity.type) {
-                        case 'task_completed':
-                          return `Team completed: ${activity.description.replace('Task ', '').replace(' marked complete.', '')}`;
-                        case 'file_uploaded':
-                          return `New file ready: ${activity.description.replace('Document ', '').replace(' uploaded.', '')}`;
-                        case 'message_received':
-                          return `${activity.description.replace('New message from ', '')} sent you a message`;
-                        case 'project_status':
-                          return `Project moved to ${activity.description.replace('Project status changed to ', '')}`;
-                        default:
-                          return activity.description;
-                      }
+                  {realActivityFeed.map((activity: any) => {
+                    // Simple time formatting
+                    const getTimeAgo = (timestamp: number) => {
+                      const seconds = Math.floor((Date.now() - timestamp) / 1000);
+                      if (seconds < 60) return "just now";
+                      if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+                      if (seconds < 86400) return `${Math.floor(seconds / 3600)} hours ago`;
+                      return `${Math.floor(seconds / 86400)} days ago`;
                     };
-
                     
                     return (
-                      <div key={activity.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-md border border-gray-200">
+                      <div key={activity._id} className="flex items-center justify-between p-3 bg-gray-50 rounded-md border border-gray-200">
                         <div className="flex items-center gap-3">
-                          <div className="h-2 w-2 bg-gray-400 rounded-full"></div>
-                          <span className="text-sm font-medium text-gray-800">
-                            {getClientFriendlyDescription(activity)}
-                          </span>
+                          <div className={`h-2 w-2 rounded-full ${
+                            activity.type === 'task_completed' ? 'bg-green-500' :
+                            activity.type === 'task_created' ? 'bg-blue-500' :
+                            activity.type === 'project_status_changed' ? 'bg-purple-500' :
+                            activity.type === 'team_member_assigned' ? 'bg-orange-500' :
+                            'bg-gray-400'
+                          }`}></div>
+                          <div>
+                            <span className="text-sm font-medium text-gray-800">
+                              {activity.description}
+                            </span>
+                            <p className="text-xs text-gray-500 mt-1">
+                              {getTimeAgo(activity.timestamp)}
+                            </p>
+                          </div>
                         </div>
-                        {activity.project && (
+                        {activity.projectId && (
                           <Link 
                             href={`/client/projects?projectId=${activity.projectId}`} 
                             className="text-sm text-gray-600 hover:text-gray-800 font-medium"
@@ -581,9 +590,9 @@ export default function ClientDashboardPage() {
                     <div className="w-12 h-12 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
                       <ClipboardDocumentListIcon className="w-6 h-6 text-black" />
                     </div>
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Activity Feed</h3>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">No Activity Yet</h3>
                     <p className="text-sm text-gray-600">
-                      Project updates and team communications will appear here.
+                      Team activities and project updates will appear here as work progresses.
                     </p>
                   </div>
                 </div>
