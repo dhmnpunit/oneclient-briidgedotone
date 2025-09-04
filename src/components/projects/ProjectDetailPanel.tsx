@@ -78,7 +78,6 @@ export const ProjectDetailPanel = ({
   const { user } = useUser();
   const [showAddMember, setShowAddMember] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState("");
-  const [selectedRole, setSelectedRole] = useState("Team Member");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   // Query project assignments to show current team
@@ -101,11 +100,10 @@ export const ProjectDetailPanel = ({
   const handleAddTeamMember = async () => {
     if (!selectedMemberId) return;
     
-    const success = await onAssignTeamMember(selectedMemberId, selectedRole);
+    const success = await onAssignTeamMember(selectedMemberId);
     if (success) {
       setShowAddMember(false);
       setSelectedMemberId("");
-      setSelectedRole("Team Member");
     }
   };
 
@@ -524,22 +522,6 @@ export const ProjectDetailPanel = ({
                               {member.name || member.email}
                             </SelectItem>
                           ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    
-                    <div>
-                      <Label className="text-sm text-gray-500">Role</Label>
-                      <Select value={selectedRole} onValueChange={setSelectedRole}>
-                        <SelectTrigger className="mt-1">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Team Member">Team Member</SelectItem>
-                          <SelectItem value="Lead">Lead</SelectItem>
-                          <SelectItem value="Developer">Developer</SelectItem>
-                          <SelectItem value="Designer">Designer</SelectItem>
-                          <SelectItem value="Project Manager">Project Manager</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
