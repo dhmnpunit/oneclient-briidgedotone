@@ -467,4 +467,19 @@ export default defineSchema({
     .index("by_organization", ["organizationId"])
     .index("by_status", ["status"]),
 
+  // Activity log for tracking all events
+  activities: defineTable({
+    type: v.string(), // "task_created", "task_completed", etc.
+    description: v.string(),
+    actorId: v.string(), // User who performed action
+    actorName: v.optional(v.string()), // Cached for performance
+    projectId: v.optional(v.id("projects")),
+    entityId: v.optional(v.string()), // ID of task/invoice/etc
+    metadata: v.optional(v.any()), // Flexible additional data
+    visibleToClient: v.boolean(), // Control what clients see
+    timestamp: v.number(),
+  })
+    .index("by_project", ["projectId", "timestamp"])
+    .index("by_timestamp", ["timestamp"]),
+
 });
