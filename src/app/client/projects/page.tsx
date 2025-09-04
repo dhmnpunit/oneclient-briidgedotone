@@ -280,6 +280,30 @@ function ClientProjectsContent() {
               <Separator className="my-4" /> 
               <div>
                 <div className="flex justify-between items-center mb-3">
+                  <h4 className="text-base font-semibold text-gray-800">Assigned Team</h4>
+                </div>
+                {(selectedProject.teamMembers || []).length > 0 ? (
+                  <div className="space-y-3">
+                    {(selectedProject.teamMembers || []).map((member) => (
+                      <div key={member} className="flex items-center p-2 bg-white rounded-md border border-gray-100">
+                         <Avatar className="h-10 w-10 mr-3 border border-gray-200">
+                           <AvatarImage src={`https://api.dicebear.com/7.x/micah/svg?seed=${member.toLowerCase().replace(/\s+/g, '-')}`} alt={member} />
+                           <AvatarFallback>{member.charAt(0)}</AvatarFallback>
+                         </Avatar>
+                         <div><p className="text-sm font-medium text-gray-900">{member}</p></div>
+                      </div>
+                    ))}
+                  </div>
+                ) : ( 
+                   <div className="flex items-center justify-center flex-col gap-2 text-sm text-gray-500 bg-white p-4 rounded-md border border-dashed border-gray-200">
+                      <Users className="h-6 w-6 text-gray-400" />
+                      <span>Team information not available.</span> 
+                   </div>
+                )}
+              </div>
+              <Separator className="my-4" /> 
+              <div>
+                <div className="flex justify-between items-center mb-3">
                   <h4 className="text-base font-semibold text-gray-800">Tasks</h4>
                   {(selectedProject.tasks || []).length > 0 && (
                     <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
@@ -332,42 +356,6 @@ function ClientProjectsContent() {
                    <div className="flex items-center justify-center flex-col gap-2 text-sm text-gray-500 bg-white p-4 rounded-md border border-dashed border-gray-200">
                       <FileX className="h-6 w-6 text-gray-400" />
                       <span>No documents shared for this project yet.</span> 
-                   </div>
-                )}
-              </div>
-              <Separator className="my-4" /> 
-              <div>
-                <div className="flex justify-between items-center mb-3">
-                  <h4 className="text-base font-semibold text-gray-800">Assigned Team</h4>
-                  {(selectedProject.teamMembers || []).length > 0 && (
-                    <Button variant="outline" size="sm"> 
-                       <MessageCircle className="h-3 w-3 mr-1.5" />
-                        Message Team 
-                    </Button>
-                  )}
-                </div>
-                {(selectedProject.teamMembers || []).length > 0 ? (
-                  <div className="space-y-3">
-                    {(selectedProject.teamMembers || []).map((member) => (
-                      <div key={member} className="flex items-center justify-between p-2 bg-white rounded-md border border-gray-100">
-                         <div className="flex items-center">
-                           <Avatar className="h-10 w-10 mr-3 border border-gray-200">
-                             <AvatarImage src={`https://api.dicebear.com/7.x/micah/svg?seed=${member.toLowerCase().replace(/\s+/g, '-')}`} alt={member} />
-                             <AvatarFallback>{member.charAt(0)}</AvatarFallback>
-                           </Avatar>
-                           <div><p className="text-sm font-medium text-gray-900">{member}</p></div>
-                         </div>
-                         <Button variant="outline" size="sm">
-                           <MessageCircle className="h-3 w-3 mr-1.5" />
-                           Message
-                    </Button>
-                      </div>
-                    ))}
-                  </div>
-                ) : ( 
-                   <div className="flex items-center justify-center flex-col gap-2 text-sm text-gray-500 bg-white p-4 rounded-md border border-dashed border-gray-200">
-                      <Users className="h-6 w-6 text-gray-400" />
-                      <span>Team information not available.</span> 
                    </div>
                 )}
               </div>
