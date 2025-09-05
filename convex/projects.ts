@@ -446,24 +446,45 @@ export const getProjectsForUser = query({
 export const getAgencyMembersForUser = query({
   args: { userId: v.string() },
   handler: async (ctx, args) => {
-    // Get user to check their agency
+    // Get user to check their role and agency
     const user = await ctx.db
       .query("users")
       .filter((q) => q.eq(q.field("clerkId"), args.userId))
       .first();
     
-    if (!user || !user.agencyId) return [];
+    if (!user) return [];
     
-    // Get all members of the same agency
-    return await ctx.db
-      .query("users")
-      .filter((q) => 
-        q.and(
-          q.eq(q.field("agencyId"), user.agencyId),
-          q.neq(q.field("businessRole"), "client")
-        )
-      )
+    // For agency owners, use their clerkId as the agencyId
+    // For agency members, use their agencyId field
+    const agencyId = user.businessRole === "agency_owner" ? user.clerkId : user.agencyId;
+    
+    if (!agencyId) return [];
+    
+    // Get all members from agencyMemberships table (custom agency system)
+    const memberships = await ctx.db
+      .query("agencyMemberships")
+      .withIndex("by_agency", (q) => q.eq("agencyId", agencyId))
       .collect();
+    
+    // Get user details for each member
+    const members = [];
+    for (const membership of memberships) {
+      const memberUser = await ctx.db
+        .query("users")
+        .withIndex("by_clerk_id", (q) => q.eq("clerkId", membership.userId))
+        .first();
+      
+      if (memberUser) {
+        members.push(memberUser);
+      }
+    }
+    
+    // Also include the agency owner if they're not already in the list
+    if (user.businessRole === "agency_owner" && !members.find(m => m.clerkId === user.clerkId)) {
+      members.push(user);
+    }
+    
+    return members;
   },
 });
 
