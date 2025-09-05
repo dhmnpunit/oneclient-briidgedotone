@@ -79,13 +79,25 @@ export default function FreelancerSettingsPage() {
                 {user?.primaryEmailAddress?.emailAddress || 'No email'}
               </div>
             </div>
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={() => openUserProfile()}
-            >
-              Manage Account
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => openUserProfile()}
+                className="flex-1"
+              >
+                Manage Account
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => signOut()}
+                className="text-red-600 border-red-200 hover:bg-red-50"
+              >
+                <LogOut className="h-4 w-4 mr-1" />
+                Sign Out
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -133,24 +145,6 @@ export default function FreelancerSettingsPage() {
           ) : (
             <p className="text-gray-600">No active subscription</p>
           )}
-        </div>
-        
-        {/* Logout Section */}
-        <div className="bg-white p-4 rounded-lg border border-gray-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-medium text-[#444] mb-1">Sign Out</h3>
-              <p className="text-sm text-gray-500">Sign out of your account</p>
-            </div>
-            <Button 
-              variant="outline" 
-              onClick={() => signOut()}
-              className="text-red-600 border-red-200 hover:bg-red-50"
-            >
-              <LogOut className="h-4 w-4 mr-2" />
-              Sign Out
-            </Button>
-          </div>
         </div>
         
       </div>
