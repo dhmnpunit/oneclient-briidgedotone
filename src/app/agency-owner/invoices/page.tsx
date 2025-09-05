@@ -181,6 +181,9 @@ export default function InvoicesPage() {
   const [filter, setFilter] = useState<Status>("All");
   const { user } = useUser();
   
+  // Get current user's full info from database
+  const currentUserInfo = useQuery(api.users.getCurrentUser);
+  
   // Get user-specific invoice data from Convex
   const convexInvoices = useQuery(
     api.invoices.getInvoicesForUser, 
@@ -396,11 +399,14 @@ export default function InvoicesPage() {
       
       // Company info
       pdf.setFontSize(16);
-      pdf.text("Your Company Name", 190, 20, { align: 'right' });
+      pdf.text(currentUserInfo?.company || currentUserInfo?.name || "Your Company Name", 190, 20, { align: 'right' });
       pdf.setFontSize(10);
-      pdf.text("123 Business Street", 190, 28, { align: 'right' });
-      pdf.text("City, State 12345", 190, 34, { align: 'right' });
-      pdf.text("contact@yourcompany.com", 190, 40, { align: 'right' });
+      pdf.text(currentUserInfo?.address || "123 Business Street", 190, 28, { align: 'right' });
+      const cityStateLine = currentUserInfo?.city && currentUserInfo?.state ? 
+        `${currentUserInfo.city}, ${currentUserInfo.state} ${currentUserInfo?.zip || ''}`.trim() : 
+        "City, State 12345";
+      pdf.text(cityStateLine, 190, 34, { align: 'right' });
+      pdf.text(currentUserInfo?.email || "contact@yourcompany.com", 190, 40, { align: 'right' });
       
       // Divider
       pdf.setDrawColor(220, 220, 220);
@@ -977,11 +983,15 @@ export default function InvoicesPage() {
                     <p className="text-gray-600 mt-1">{selectedInvoice.invoiceNumber}</p>
                   </div>
                   <div className="text-right">
-                    <div className="text-xl font-bold mb-1">Your Company Name</div>
+                    <div className="text-xl font-bold mb-1">
+                      {currentUserInfo?.company || currentUserInfo?.name || "Your Company Name"}
+                    </div>
                     <div className="text-sm text-gray-600">
-                      <p>123 Business Street</p>
-                      <p>City, State 12345</p>
-                      <p>contact@yourcompany.com</p>
+                      <p>{currentUserInfo?.address || "123 Business Street"}</p>
+                      <p>{currentUserInfo?.city && currentUserInfo?.state ? 
+                         `${currentUserInfo.city}, ${currentUserInfo.state} ${currentUserInfo?.zip || ''}`.trim() : 
+                         "City, State 12345"}</p>
+                      <p>{currentUserInfo?.email || "contact@yourcompany.com"}</p>
                     </div>
                   </div>
                 </div>
