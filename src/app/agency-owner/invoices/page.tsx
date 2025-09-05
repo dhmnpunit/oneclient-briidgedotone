@@ -1037,10 +1037,26 @@ export default function InvoicesPage() {
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot className="border-t border-gray-200 font-semibold">
+                  <tfoot className="border-t border-gray-200">
                     <tr>
+                      <td colSpan={3} className="py-2 text-right text-sm">Subtotal</td>
+                      <td className="py-2 text-right text-sm">{formatCurrency(calculateTotal(selectedInvoice.items))}</td>
+                    </tr>
+                    {selectedInvoice.discount > 0 && (
+                      <tr>
+                        <td colSpan={3} className="py-2 text-right text-sm">Discount</td>
+                        <td className="py-2 text-right text-sm">-{formatCurrency(selectedInvoice.discount)}</td>
+                      </tr>
+                    )}
+                    {selectedInvoice.taxAmount > 0 && (
+                      <tr>
+                        <td colSpan={3} className="py-2 text-right text-sm">Tax ({selectedInvoice.taxRate}%)</td>
+                        <td className="py-2 text-right text-sm">{formatCurrency(selectedInvoice.taxAmount)}</td>
+                      </tr>
+                    )}
+                    <tr className="border-t border-gray-300 font-bold">
                       <td colSpan={3} className="py-3 text-right">Total</td>
-                      <td className="py-3 text-right">{formatCurrency(calculateTotal(selectedInvoice.items))}</td>
+                      <td className="py-3 text-right">{selectedInvoice.amount}</td>
                     </tr>
                   </tfoot>
                 </table>
