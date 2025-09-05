@@ -205,7 +205,7 @@ export default function TasksTablePage() {
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskProjectId, setNewTaskProjectId] = useState<string | undefined>(undefined);
   const [newTaskAssigneeId, setNewTaskAssigneeId] = useState<string | undefined>(undefined);
-  const [newTaskDueDate, setNewTaskDueDate] = useState<Date | undefined>(undefined);
+  const [newTaskDueDate, setNewTaskDueDate] = useState<string>("");
   const [newTaskPriority, setNewTaskPriority] = useState<Task['priority']>('medium');
   const [newTaskStatus, setNewTaskStatus] = useState<Task['status']>('todo');
   const [newTaskDescription, setNewTaskDescription] = useState("");
@@ -489,7 +489,7 @@ export default function TasksTablePage() {
     setNewTaskTitle("");
     setNewTaskProjectId(undefined);
     setNewTaskAssigneeId(undefined);
-    setNewTaskDueDate(undefined);
+    setNewTaskDueDate("");
     setNewTaskPriority('medium');
     setNewTaskStatus('todo');
     setNewTaskDescription("");
@@ -519,7 +519,7 @@ export default function TasksTablePage() {
         projectId: newTaskProjectId,
         assignedTo: newTaskAssigneeId || undefined,
         priority: newTaskPriority,
-        dueDate: newTaskDueDate ? newTaskDueDate.getTime() : undefined,
+        dueDate: newTaskDueDate ? new Date(newTaskDueDate).getTime() : undefined,
         createdBy: user.id,
       });
       
@@ -1097,25 +1097,13 @@ export default function TasksTablePage() {
              <label htmlFor="newTaskDueDate" className="block text-sm font-medium text-gray-700 mb-1">
                Due Date
              </label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant={"outline"}
-                    className={`w-full justify-start text-left font-normal ${ !newTaskDueDate && "text-muted-foreground" }`}
-                  >
-                    <CalendarLucideIcon className="mr-2 h-4 w-4" />
-                    {newTaskDueDate ? format(newTaskDueDate, "PPP") : <span>Pick a date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <ShadCalendar
-                    mode="single"
-                    selected={newTaskDueDate}
-                    onSelect={setNewTaskDueDate}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
+            <Input
+              type="date"
+              id="newTaskDueDate"
+              value={newTaskDueDate}
+              onChange={(e) => setNewTaskDueDate(e.target.value)}
+              className="w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            />
            </div>
 
           {/* Priority & Status (Side-by-side) */} 
