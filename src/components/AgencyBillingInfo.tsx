@@ -44,7 +44,7 @@ export function AgencyBillingInfo() {
         </div>
         <div className="text-right">
           <p className="text-lg font-bold text-blue-900">${billing.monthlyAmount}/month</p>
-          <p className="text-xs text-blue-600">$29 per member</p>
+          <p className="text-xs text-blue-600">Team pricing</p>
         </div>
       </div>
     </div>

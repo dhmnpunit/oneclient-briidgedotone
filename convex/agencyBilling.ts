@@ -24,7 +24,7 @@ export const getAgencyBilling = query({
     // Calculate billing
     const memberCount = members.length;
     const totalCount = memberCount + (owner ? 1 : 0); // Owner + members
-    const monthlyAmount = totalCount * 29; // $29 per person per month
+    const monthlyAmount = totalCount * 29; // Legacy calculation - will be updated with new pricing tiers
 
     return {
       agencyId: args.agencyId,
@@ -96,7 +96,7 @@ export const getCurrentAgencyBilling = query({
     // Calculate billing
     const memberCount = members.length;
     const totalCount = memberCount + (owner ? 1 : 0); // Owner + members
-    const monthlyAmount = totalCount * 29; // $29 per person per month
+    const monthlyAmount = totalCount * 29; // Legacy calculation - will be updated with new pricing tiers
 
     console.log('Final billing amounts:', {
       memberCount,
