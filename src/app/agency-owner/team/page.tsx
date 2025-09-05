@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MoreHorizontal, Plus, X, Briefcase, Mail, Clock, Award, Calendar, Download, User, AtSign, CheckCircle, UserPlus, FolderOpen, ListTodo, CircleCheckBig } from "lucide-react";
+import { MoreHorizontal, Plus, X, Briefcase, Mail, Clock, Award, Calendar, Download, User, AtSign, CheckCircle, UserPlus, FolderOpen, ListTodo, CircleCheckBig, Shield, Hash, Target, TrendingUp } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -377,10 +377,13 @@ export default function TeamPage() {
 
               {/* Contact Information */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Contact Information</h5>
+                <h5 className="text-xs font-medium text-gray-700 mb-3">CONTACT INFORMATION</h5>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Email</span>
+                    <div className="flex items-center gap-2">
+                      <AtSign className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Email</span>
+                    </div>
                     <span className="text-sm font-medium text-gray-900">{selectedTeamMember.email || 'No email'}</span>
                   </div>
                 </div>
@@ -388,18 +391,27 @@ export default function TeamPage() {
               
               {/* Team Member Information */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Member Information</h5>
+                <h5 className="text-xs font-medium text-gray-700 mb-3">MEMBER INFORMATION</h5>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Role</span>
+                    <div className="flex items-center gap-2">
+                      <Shield className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Role</span>
+                    </div>
                     <span className="text-sm font-medium text-gray-900">{formatRole(selectedTeamMember.businessRole)}</span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Date Joined</span>
+                    <div className="flex items-center gap-2">
+                      <Calendar className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Date Joined</span>
+                    </div>
                     <span className="text-sm font-medium text-gray-900">{new Date(selectedTeamMember.createdAt || Date.now()).toLocaleDateString()}</span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Member ID</span>
+                    <div className="flex items-center gap-2">
+                      <Hash className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Member ID</span>
+                    </div>
                     <span className="text-sm font-medium text-gray-900 font-mono">{selectedTeamMember._id?.slice(-8) || 'N/A'}</span>
                   </div>
                 </div>
@@ -407,7 +419,7 @@ export default function TeamPage() {
 
               {/* Current Workload */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Current Workload</h5>
+                <h5 className="text-xs font-medium text-gray-700 mb-3">CURRENT WORKLOAD</h5>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
                     <div className="flex items-center gap-2">
@@ -448,7 +460,7 @@ export default function TeamPage() {
 
               {/* Project Assignments */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Project Assignments</h5>
+                <h5 className="text-xs font-medium text-gray-700 mb-3">PROJECT ASSIGNMENTS</h5>
                 <div className="space-y-3">
                   {assignedProjects && assignedProjects.length > 0 ? (
                     assignedProjects.map((project: any) => (
@@ -486,7 +498,7 @@ export default function TeamPage() {
 
               {/* Client Relationships */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Client Relationships</h5>
+                <h5 className="text-xs font-medium text-gray-700 mb-3">CLIENT RELATIONSHIPS</h5>
                 <div className="space-y-3">
                   {memberClients && memberClients.length > 0 ? (
                     memberClients.map((client: any) => (
@@ -534,18 +546,27 @@ export default function TeamPage() {
 
               {/* Performance Overview */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Performance Overview</h5>
+                <h5 className="text-xs font-medium text-gray-700 mb-3">PERFORMANCE OVERVIEW</h5>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Completed Projects</span>
+                    <div className="flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Completed Projects</span>
+                    </div>
                     <span className="text-sm font-medium text-gray-900">0</span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Task Completion Rate</span>
+                    <div className="flex items-center gap-2">
+                      <Target className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Task Completion Rate</span>
+                    </div>
                     <span className="text-sm font-medium text-gray-900">New Member</span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Avg. Task Time</span>
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Avg. Task Time</span>
+                    </div>
                     <span className="text-sm font-medium text-gray-900">No data yet</span>
                   </div>
                 </div>
