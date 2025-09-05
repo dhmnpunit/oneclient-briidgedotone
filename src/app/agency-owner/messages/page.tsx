@@ -127,8 +127,8 @@ export default function MessagesPage() {
     participantIds.length > 0 ? { clerkIds: participantIds } : "skip"
   ) || [];
   
-  // Debug: Get all users to see what's in the database
-  const allUsers = useQuery(api.messages.getAllUsers) || [];
+  // Get users available for messaging based on role
+  const allUsers = useQuery(api.messages.getAvailableUsersForConversations) || [];
   
   // Debug log
   React.useEffect(() => {

@@ -118,19 +118,16 @@ function MessagesContent() {
     user?.id ? { ownerId: user.id } : "skip"
   ) || [];
 
-  // Get all team members (agency owner and other agency members)
-  const allTeamMembers = useQuery(api.messages.getAllUsers) || [];
-  const teamMembers = allTeamMembers.filter(u => 
-    u?.clerkId !== user?.id && 
-    (u?.businessRole === 'agency_owner' || u?.businessRole === 'agency_member')
+  // Get users available for messaging based on role (team members and assigned clients)
+  const availableUsers = useQuery(api.messages.getAvailableUsersForConversations) || [];
+  const teamMembers = availableUsers.filter(u => 
+    u?.businessRole === 'agency_owner' || u?.businessRole === 'agency_member'
   );
 
-  // Get clients from assigned projects
-  const clientIds = assignedProjects.map(p => p.clientId).filter(Boolean);
-  const assignedClients = useQuery(
-    api.messages.getUsersByClerkIds,
-    clientIds.length > 0 ? { clerkIds: clientIds } : "skip"
-  ) || [];
+  // Get clients from available users (already filtered for assigned projects)
+  const assignedClients = availableUsers.filter(u => 
+    u?.businessRole === 'client'
+  );
 
   // Get context data based on URL parameters
   const contextTask = useQuery(
