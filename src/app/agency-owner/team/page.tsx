@@ -82,6 +82,24 @@ export default function TeamPage() {
   const [selectedTeamMember, setSelectedTeamMember] = useState<TeamMember | null>(null);
   const [showRemoveModal, setShowRemoveModal] = useState(false);
   const [memberToRemove, setMemberToRemove] = useState<TeamMember | null>(null);
+  
+  // Get project assignments for selected team member
+  const memberAssignments = useQuery(
+    api.projectAssignments.getUserAssignments,
+    selectedTeamMember ? { userId: selectedTeamMember.clerkId } : "skip"
+  );
+  
+  // Get project details for assignments
+  const assignedProjects = useQuery(
+    api.projects.getProjectsForUser,
+    selectedTeamMember ? { userId: selectedTeamMember.clerkId } : "skip"
+  );
+  
+  // Get clients related to the selected team member's projects
+  const memberClients = useQuery(
+    api.projects.getClientsForUser,
+    selectedTeamMember ? { userId: selectedTeamMember.clerkId } : "skip"
+  );
 
   // Generate Dicebear avatar URL - Commented out as unused
   // const getAvatarUrl = (seed: string) => {
@@ -408,10 +426,30 @@ export default function TeamPage() {
               <div>
                 <h5 className="text-sm font-medium text-gray-700 mb-3">Project Assignments</h5>
                 <div className="space-y-3">
-                  <div className="py-3 px-3 bg-gray-50 rounded-lg text-center">
-                    <span className="text-sm text-gray-500">No active project assignments</span>
-                    <p className="text-xs text-gray-400 mt-1">Ready for new project assignments</p>
-                  </div>
+                  {assignedProjects && assignedProjects.length > 0 ? (
+                    assignedProjects.map((project: any) => (
+                      <div key={project._id} className="py-2 px-3 bg-gray-50 rounded-lg">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-sm font-medium text-gray-900">{project.title}</p>
+                            <p className="text-xs text-gray-500 mt-1">
+                              Status: <span className="capitalize">{project.status?.replace('_', ' ')}</span>
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-xs text-gray-500">
+                              {project.progress || 0}% complete
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="py-3 px-3 bg-gray-50 rounded-lg text-center">
+                      <span className="text-sm text-gray-500">No active project assignments</span>
+                      <p className="text-xs text-gray-400 mt-1">Ready for new project assignments</p>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -419,10 +457,30 @@ export default function TeamPage() {
               <div>
                 <h5 className="text-sm font-medium text-gray-700 mb-3">Client Relationships</h5>
                 <div className="space-y-3">
-                  <div className="py-3 px-3 bg-gray-50 rounded-lg text-center">
-                    <span className="text-sm text-gray-500">No client assignments yet</span>
-                    <p className="text-xs text-gray-400 mt-1">Client relationships will appear here</p>
-                  </div>
+                  {memberClients && memberClients.length > 0 ? (
+                    memberClients.map((client: any) => (
+                      <div key={client.id} className="py-2 px-3 bg-gray-50 rounded-lg">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-sm font-medium text-gray-900">{client.name || client.email}</p>
+                            <p className="text-xs text-gray-500 mt-1">
+                              {client.projectCount} project{client.projectCount !== 1 ? 's' : ''}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                              Active
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="py-3 px-3 bg-gray-50 rounded-lg text-center">
+                      <span className="text-sm text-gray-500">No client assignments yet</span>
+                      <p className="text-xs text-gray-400 mt-1">Client relationships will appear when assigned to projects</p>
+                    </div>
+                  )}
                 </div>
               </div>
 

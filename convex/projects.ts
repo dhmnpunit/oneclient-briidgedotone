@@ -345,6 +345,55 @@ export const getProject = query({
 });
 
 // Get clients for project assignment (both accepted and pending)
+// Get clients for a user based on their project assignments
+export const getClientsForUser = query({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    // Get project assignments for the user
+    const userAssignments = await ctx.db
+      .query("projectAssignments")
+      .withIndex("by_user", (q) => q.eq("userId", args.userId))
+      .collect();
+    
+    if (userAssignments.length === 0) {
+      return [];
+    }
+    
+    // Get project IDs from assignments
+    const projectIds = userAssignments.map(assignment => assignment.projectId);
+    
+    // Get projects for these assignments
+    const assignedProjects = await ctx.db
+      .query("projects")
+      .collect()
+      .then(projects => projects.filter(project => projectIds.includes(project._id)));
+    
+    if (assignedProjects.length === 0) {
+      return [];
+    }
+    
+    // Get unique client IDs from assigned projects
+    const clientIds = [...new Set(assignedProjects.map(project => project.clientId))];
+    
+    // Get client details
+    const clients = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("businessRole"), "client"))
+      .collect();
+    
+    // Return clients that are in the assigned projects
+    return clients
+      .filter(client => clientIds.includes(client.clerkId))
+      .map(client => ({
+        id: client.clerkId,
+        name: client.name,
+        email: client.email,
+        avatar: client.avatar,
+        projectCount: assignedProjects.filter(p => p.clientId === client.clerkId).length
+      }));
+  },
+});
+
 export const getClientsForOwner = query({
   args: { ownerId: v.string() },
   handler: async (ctx, args) => {
