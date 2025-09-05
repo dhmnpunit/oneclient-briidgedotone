@@ -813,15 +813,30 @@ export default function InvoicesPage() {
                         <Check className="h-5 w-5 mr-2" />
                         <span className="font-medium">Payment received</span>
                       </div>
-                    ) : selectedInvoice.status === "pending" ? (
+                    ) : selectedInvoice.status === "pending" || selectedInvoice.status === "sent" ? (
                       <div className="flex items-center text-yellow-600">
                         <Clock className="h-5 w-5 mr-2" />
                         <span className="font-medium">Payment pending</span>
                       </div>
-                    ) : (
+                    ) : selectedInvoice.status === "draft" ? (
+                      <div className="flex items-center text-gray-600">
+                        <FileText className="h-5 w-5 mr-2" />
+                        <span className="font-medium">Draft</span>
+                      </div>
+                    ) : selectedInvoice.status === "overdue" ? (
                       <div className="flex items-center text-red-600">
                         <AlertCircle className="h-5 w-5 mr-2" />
                         <span className="font-medium">Payment overdue</span>
+                      </div>
+                    ) : selectedInvoice.status === "canceled" ? (
+                      <div className="flex items-center text-gray-500">
+                        <X className="h-5 w-5 mr-2" />
+                        <span className="font-medium">Canceled</span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center text-gray-600">
+                        <FileText className="h-5 w-5 mr-2" />
+                        <span className="font-medium capitalize">{selectedInvoice.status}</span>
                       </div>
                     )}
                   </div>
