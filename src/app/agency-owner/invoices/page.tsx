@@ -290,7 +290,7 @@ export default function InvoicesPage() {
   const totalPending = useMemo(() => {
     return formatCurrency(
       localInvoicesData
-        .filter(invoice => invoice.status === 'pending')
+        .filter(invoice => invoice.status === 'draft' || invoice.status === 'pending' || invoice.status === 'sent')
         .reduce((sum, invoice) => {
           return sum + parseAmount(invoice.amount);
         }, 0)
