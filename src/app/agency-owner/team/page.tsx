@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MoreHorizontal, Plus, X, Briefcase, Mail, Clock, Award, Calendar, Download, User, AtSign, CheckCircle, UserPlus } from "lucide-react";
+import { FolderOpenIcon } from "@heroicons/react/24/outline";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -430,17 +431,24 @@ export default function TeamPage() {
                   {assignedProjects && assignedProjects.length > 0 ? (
                     assignedProjects.map((project: any) => (
                       <div key={project._id} className="py-2 px-3 bg-gray-50 rounded-lg">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="text-sm font-medium text-gray-900">{project.title}</p>
-                            <p className="text-xs text-gray-500 mt-1">
-                              Status: <span className="capitalize">{project.status?.replace('_', ' ')}</span>
-                            </p>
+                        <div className="flex items-center gap-3">
+                          <div className="flex-shrink-0">
+                            <FolderOpenIcon className="h-5 w-5 text-black" />
                           </div>
-                          <div className="text-right">
-                            <p className="text-xs text-gray-500">
-                              {project.progress || 0}% complete
-                            </p>
+                          <div className="flex-1">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="text-sm font-medium text-gray-900">{project.title}</p>
+                                <p className="text-xs text-gray-500 mt-1">
+                                  Status: <span className="capitalize">{project.status?.replace('_', ' ')}</span>
+                                </p>
+                              </div>
+                              <div className="text-right">
+                                <p className="text-xs text-gray-500">
+                                  {project.progress || 0}% complete
+                                </p>
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>
