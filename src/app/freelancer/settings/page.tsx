@@ -5,13 +5,13 @@ import { useUser, useClerk } from '@clerk/nextjs';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { Button } from "@/components/ui/button";
-import { User, Mail, ArrowRight } from 'lucide-react';
+import { User, Mail, ArrowRight, LogOut } from 'lucide-react';
 import { DODO_PLANS } from '@/lib/dodo-config';
 import { useRouter } from 'next/navigation';
 
 export default function FreelancerSettingsPage() {
   const { user, isLoaded } = useUser();
-  const { openUserProfile } = useClerk();
+  const { openUserProfile, signOut } = useClerk();
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
   
@@ -21,15 +21,15 @@ export default function FreelancerSettingsPage() {
     user?.id ? { ownerId: user.id } : "skip"
   );
   
-  // Get client count for usage
-  const clients = useQuery(
-    api.clients.getClientsByOwner,
+  // Get real usage data
+  const usageData = useQuery(
+    api.usageLimits.getUserUsage,
     user?.id ? { ownerId: user.id } : "skip"
   );
   
-  // Calculate usage
-  const usage = {
-    clientCount: clients?.length || 0,
+  // Use real usage data, with fallback for loading states
+  const usage = usageData || {
+    clientCount: 0,
     clientLimit: 10,
   };
 
@@ -79,13 +79,25 @@ export default function FreelancerSettingsPage() {
                 {user?.primaryEmailAddress?.emailAddress || 'No email'}
               </div>
             </div>
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={() => openUserProfile()}
-            >
-              Manage Account
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => openUserProfile()}
+                className="flex-1"
+              >
+                Manage Account
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => signOut()}
+                className="text-red-600 border-red-200 hover:bg-red-50"
+              >
+                <LogOut className="h-4 w-4 mr-1" />
+                Sign Out
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -119,10 +131,15 @@ export default function FreelancerSettingsPage() {
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-1.5">
                   <div 
-                    className="h-1.5 rounded-full bg-green-500"
+                    className={`h-1.5 rounded-full ${
+                      (usage.clientCount / usage.clientLimit) > 0.8 ? 'bg-yellow-500' : 'bg-black'
+                    }`}
                     style={{ width: `${Math.min(usage.clientCount / usage.clientLimit * 100, 100)}%` }}
                   />
                 </div>
+                <p className="text-xs text-gray-500 mt-1">
+                  {usage.clientLimit - usage.clientCount} client slots available
+                </p>
               </div>
             </div>
           ) : (

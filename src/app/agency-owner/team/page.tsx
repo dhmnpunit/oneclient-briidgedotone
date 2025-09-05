@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MoreHorizontal, Plus, X, Briefcase, Mail, Clock, Award, Calendar, Download, User, AtSign, CheckCircle, UserPlus } from "lucide-react";
+import { MoreHorizontal, Plus, X, Briefcase, Mail, Clock, Award, Calendar, Download, User, AtSign, CheckCircle, UserPlus, FolderOpen, ListTodo, CircleCheckBig, Shield, Hash, Target, TrendingUp, UserCheck, Trophy, Zap } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +17,7 @@ import { api } from "../../../../convex/_generated/api";
 import { InvitationForm, PendingInvitations } from '@/components/invitations';
 import { useUser } from "@clerk/nextjs";
 import { RemoveMemberModal } from '@/components/RemoveMemberModal';
+import BoringAvatar from "boring-avatars";
 
 // Define the team member type to match Convex data structure
 interface TeamMember {
@@ -82,6 +83,30 @@ export default function TeamPage() {
   const [selectedTeamMember, setSelectedTeamMember] = useState<TeamMember | null>(null);
   const [showRemoveModal, setShowRemoveModal] = useState(false);
   const [memberToRemove, setMemberToRemove] = useState<TeamMember | null>(null);
+  
+  // Get project assignments for selected team member
+  const memberAssignments = useQuery(
+    api.projectAssignments.getUserAssignments,
+    selectedTeamMember ? { userId: selectedTeamMember.clerkId } : "skip"
+  );
+  
+  // Get project details for assignments
+  const assignedProjects = useQuery(
+    api.projects.getProjectsForUser,
+    selectedTeamMember ? { userId: selectedTeamMember.clerkId } : "skip"
+  );
+  
+  // Get clients related to the selected team member's projects
+  const memberClients = useQuery(
+    api.projects.getClientsForUser,
+    selectedTeamMember ? { userId: selectedTeamMember.clerkId } : "skip"
+  );
+  
+  // Get tasks for the selected team member
+  const memberTasks = useQuery(
+    api.tasks.getTasksForUser,
+    selectedTeamMember ? { userId: selectedTeamMember.clerkId } : "skip"
+  );
 
   // Generate Dicebear avatar URL - Commented out as unused
   // const getAvatarUrl = (seed: string) => {
@@ -352,10 +377,13 @@ export default function TeamPage() {
 
               {/* Contact Information */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Contact Information</h5>
+                <h5 className="text-xs font-medium text-gray-700 mb-3">CONTACT INFORMATION</h5>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Email</span>
+                    <div className="flex items-center gap-2">
+                      <Mail className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Email</span>
+                    </div>
                     <span className="text-sm font-medium text-gray-900">{selectedTeamMember.email || 'No email'}</span>
                   </div>
                 </div>
@@ -363,18 +391,27 @@ export default function TeamPage() {
               
               {/* Team Member Information */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Member Information</h5>
+                <h5 className="text-xs font-medium text-gray-700 mb-3">MEMBER INFORMATION</h5>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Role</span>
+                    <div className="flex items-center gap-2">
+                      <UserCheck className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Role</span>
+                    </div>
                     <span className="text-sm font-medium text-gray-900">{formatRole(selectedTeamMember.businessRole)}</span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Date Joined</span>
+                    <div className="flex items-center gap-2">
+                      <Calendar className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Date Joined</span>
+                    </div>
                     <span className="text-sm font-medium text-gray-900">{new Date(selectedTeamMember.createdAt || Date.now()).toLocaleDateString()}</span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Member ID</span>
+                    <div className="flex items-center gap-2">
+                      <Hash className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Member ID</span>
+                    </div>
                     <span className="text-sm font-medium text-gray-900 font-mono">{selectedTeamMember._id?.slice(-8) || 'N/A'}</span>
                   </div>
                 </div>
@@ -382,23 +419,40 @@ export default function TeamPage() {
 
               {/* Current Workload */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Current Workload</h5>
+                <h5 className="text-xs font-medium text-gray-700 mb-3">CURRENT WORKLOAD</h5>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Active Projects</span>
-                    <span className="text-sm font-medium text-gray-900">0</span>
-                  </div>
-                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Pending Tasks</span>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-gray-900">0</span>
-                      <span className="text-xs text-gray-500">(0 overdue)</span>
+                      <FolderOpen className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Active Projects</span>
                     </div>
+                    <span className="text-sm font-medium text-gray-900">
+                      {assignedProjects ? assignedProjects.length : 0}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Availability Status</span>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
-                      Available
+                    <div className="flex items-center gap-2">
+                      <ListTodo className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Pending Tasks</span>
+                    </div>
+                    <span className="text-sm font-medium text-gray-900">
+                      {memberTasks ? memberTasks.filter(task => task.status === 'pending' || task.status === 'in_progress').length : 0}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <div className="flex items-center gap-2">
+                      <CircleCheckBig className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Availability Status</span>
+                    </div>
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+                      (assignedProjects && assignedProjects.length > 2) || (memberTasks && memberTasks.filter(task => task.status === 'pending' || task.status === 'in_progress').length > 5)
+                        ? 'bg-yellow-100 text-yellow-800' 
+                        : 'bg-green-100 text-green-800'
+                    }`}>
+                      {(assignedProjects && assignedProjects.length > 2) || (memberTasks && memberTasks.filter(task => task.status === 'pending' || task.status === 'in_progress').length > 5)
+                        ? 'Busy' 
+                        : 'Available'
+                      }
                     </span>
                   </div>
                 </div>
@@ -406,41 +460,126 @@ export default function TeamPage() {
 
               {/* Project Assignments */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Project Assignments</h5>
+                <h5 className="text-xs font-medium text-gray-700 mb-3">PROJECT ASSIGNMENTS</h5>
                 <div className="space-y-3">
-                  <div className="py-3 px-3 bg-gray-50 rounded-lg text-center">
-                    <span className="text-sm text-gray-500">No active project assignments</span>
-                    <p className="text-xs text-gray-400 mt-1">Ready for new project assignments</p>
-                  </div>
+                  {assignedProjects && assignedProjects.length > 0 ? (
+                    assignedProjects.map((project: any) => (
+                      <div key={project._id} className="py-2 px-3 bg-gray-50 rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <div className="flex-shrink-0">
+                            <FolderOpen className="h-5 w-5 text-gray-500" />
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="text-sm font-medium text-gray-900">{project.title}</p>
+                                <p className="text-xs text-gray-500 mt-1">
+                                  Status: <span className="capitalize">{project.status?.replace('_', ' ')}</span>
+                                </p>
+                              </div>
+                              <div className="text-right">
+                                <p className="text-xs text-gray-500">
+                                  {project.progress || 0}% complete
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="py-3 px-3 bg-gray-50 rounded-lg text-center">
+                      <span className="text-sm text-gray-500">No active project assignments</span>
+                      <p className="text-xs text-gray-400 mt-1">Ready for new project assignments</p>
+                    </div>
+                  )}
                 </div>
               </div>
 
               {/* Client Relationships */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Client Relationships</h5>
+                <h5 className="text-xs font-medium text-gray-700 mb-3">CLIENT RELATIONSHIPS</h5>
                 <div className="space-y-3">
-                  <div className="py-3 px-3 bg-gray-50 rounded-lg text-center">
-                    <span className="text-sm text-gray-500">No client assignments yet</span>
-                    <p className="text-xs text-gray-400 mt-1">Client relationships will appear here</p>
-                  </div>
+                  {memberClients && memberClients.length > 0 ? (
+                    memberClients.map((client: any) => (
+                      <div key={client.id} className="py-2 px-3 bg-gray-50 rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <div className="flex-shrink-0">
+                            <div className="h-8 w-8 rounded-full overflow-hidden border border-gray-200">
+                              <BoringAvatar 
+                                name={client.name || client.email}
+                                variant="beam"
+                                colors={client.avatarColors || ['#92A1C6', '#146A7C', '#F0AB3D', '#C271B4', '#C20D90']}
+                                size={32}
+                              />
+                            </div>
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="text-sm font-medium text-gray-900">{client.name || client.email}</p>
+                                <div className="flex items-center gap-1 mt-1">
+                                  <FolderOpen className="h-3 w-3 text-gray-500" />
+                                  <p className="text-xs text-gray-500">
+                                    {client.projectCount} project{client.projectCount !== 1 ? 's' : ''}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="text-right">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                                  Active
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="py-3 px-3 bg-gray-50 rounded-lg text-center">
+                      <span className="text-sm text-gray-500">No client assignments yet</span>
+                      <p className="text-xs text-gray-400 mt-1">Client relationships will appear when assigned to projects</p>
+                    </div>
+                  )}
                 </div>
               </div>
 
               {/* Performance Overview */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Performance Overview</h5>
+                <h5 className="text-xs font-medium text-gray-700 mb-3">PERFORMANCE OVERVIEW</h5>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Completed Projects</span>
-                    <span className="text-sm font-medium text-gray-900">0</span>
+                    <div className="flex items-center gap-2">
+                      <Trophy className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Completed Projects</span>
+                    </div>
+                    <span className="text-sm font-medium text-gray-900">
+                      {assignedProjects ? assignedProjects.filter(project => project.status === 'completed').length : 0}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Task Completion Rate</span>
-                    <span className="text-sm font-medium text-gray-900">New Member</span>
+                    <div className="flex items-center gap-2">
+                      <Zap className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Task Completion Rate</span>
+                    </div>
+                    <span className="text-sm font-medium text-gray-900">
+                      {memberTasks && memberTasks.length > 0 
+                        ? `${Math.round((memberTasks.filter(task => task.status === 'completed').length / memberTasks.length) * 100)}%`
+                        : 'New Member'
+                      }
+                    </span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Avg. Task Time</span>
-                    <span className="text-sm font-medium text-gray-900">No data yet</span>
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Avg. Task Time</span>
+                    </div>
+                    <span className="text-sm font-medium text-gray-900">
+                      {memberTasks && memberTasks.length > 0 
+                        ? `${Math.round(memberTasks.length / 7)} tasks/week`
+                        : 'No data yet'
+                      }
+                    </span>
                   </div>
                 </div>
               </div>
@@ -452,32 +591,23 @@ export default function TeamPage() {
             <div className="p-4 border-t border-gray-200 bg-gray-50 space-y-3">
               <div className="grid grid-cols-2 gap-2">
                 <Button 
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
-                  onClick={() => {
-                    alert('Assign to project functionality coming soon');
-                  }}
-                >
-                  <Plus className="h-4 w-4 mr-1" />
-                  Assign
-                </Button>
-                <Button 
                   variant="outline"
                   onClick={() => {
-                    alert('View tasks functionality coming soon');
+                    window.location.href = `/agency-owner/tasks?user=${selectedTeamMember.clerkId}`;
                   }}
                 >
                   <Calendar className="h-4 w-4 mr-1" />
                   Tasks
                 </Button>
+                <Button 
+                  variant="outline"
+                  className=""
+                  onClick={() => window.location.href = `/agency-owner/messages?user=${selectedTeamMember.clerkId}`}
+                >
+                  <Mail className="h-4 w-4 mr-2" />
+                  Send Message
+                </Button>
               </div>
-              <Button 
-                variant="outline"
-                className="w-full"
-                onClick={() => window.location.href = `/agency-owner/messages?user=${selectedTeamMember._id}`}
-              >
-                <Mail className="h-4 w-4 mr-2" />
-                Send Message
-              </Button>
             </div>
           </>
         )}

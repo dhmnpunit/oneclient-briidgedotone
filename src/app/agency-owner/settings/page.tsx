@@ -7,13 +7,13 @@ import { api } from '../../../../convex/_generated/api';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { User, Mail, CreditCard, ArrowRight, Loader2 } from 'lucide-react';
+import { User, Mail, CreditCard, ArrowRight, Loader2, LogOut } from 'lucide-react';
 import { DODO_PLANS } from '@/lib/dodo-config';
 import { useRouter } from 'next/navigation';
 
 export default function AgencyOwnerSettingsPage() {
   const { user, isLoaded } = useUser();
-  const { openUserProfile } = useClerk();
+  const { openUserProfile, signOut } = useClerk();
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
   const [isPortalLoading, setIsPortalLoading] = useState(false);
@@ -31,6 +31,12 @@ export default function AgencyOwnerSettingsPage() {
     user?.id ? { ownerId: user.id } : "skip"
   );
   
+  // Get real usage data
+  const usageData = useQuery(
+    api.usageLimits.getUserUsage,
+    user?.id ? { ownerId: user.id } : "skip"
+  );
+  
   // Local state
   const [agencyName, setAgencyName] = useState(agency?.name || '');
   
@@ -42,12 +48,12 @@ export default function AgencyOwnerSettingsPage() {
     if (agency?.name) setAgencyName(agency.name);
   }, [agency?.name]);
   
-  // Mock usage data for now
-  const usage = {
-    teamMemberCount: 3,
-    teamMemberLimit: 5,
-    clientCount: 12,
-    clientLimit: 75,
+  // Use real usage data, with fallback for loading states
+  const usage = usageData || {
+    teamMemberCount: 0,
+    teamMemberLimit: 1,
+    clientCount: 0,
+    clientLimit: 10,
   };
 
   const handleSaveAgency = async () => {
@@ -176,6 +182,26 @@ export default function AgencyOwnerSettingsPage() {
                 <p className="font-medium text-[#444]">{usage.clientCount} clients</p>
               </div>
             </div>
+            
+            <div className="flex gap-2 pt-2">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => openUserProfile()}
+                className="flex-1"
+              >
+                Manage Account
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => signOut()}
+                className="text-red-600 border-red-200 hover:bg-red-50"
+              >
+                <LogOut className="h-4 w-4 mr-1" />
+                Sign Out
+              </Button>
+            </div>
           </div>
           
         </div>
@@ -219,7 +245,7 @@ export default function AgencyOwnerSettingsPage() {
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
                       className={`h-2 rounded-full ${
-                        (usage.teamMemberCount / usage.teamMemberLimit) > 0.8 ? 'bg-yellow-500' : 'bg-green-500'
+                        (usage.teamMemberCount / usage.teamMemberLimit) > 0.8 ? 'bg-yellow-500' : 'bg-black'
                       }`}
                       style={{ width: `${Math.min((usage.teamMemberCount / usage.teamMemberLimit) * 100, 100)}%` }}
                     />
@@ -237,7 +263,7 @@ export default function AgencyOwnerSettingsPage() {
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
                       className={`h-2 rounded-full ${
-                        (usage.clientCount / usage.clientLimit) > 0.8 ? 'bg-yellow-500' : 'bg-green-500'
+                        (usage.clientCount / usage.clientLimit) > 0.8 ? 'bg-yellow-500' : 'bg-black'
                       }`}
                       style={{ width: `${Math.min(usage.clientCount / usage.clientLimit * 100, 100)}%` }}
                     />

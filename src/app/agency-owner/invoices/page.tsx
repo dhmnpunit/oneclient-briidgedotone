@@ -54,6 +54,17 @@ interface Invoice {
   paymentMethod: string;
   notes: string;
   items: InvoiceItem[];
+  subtotal: number;
+  taxRate: number;
+  taxAmount: number;
+  discount: number;
+  // Company info fields
+  companyName: string;
+  companyAddress: string;
+  companyCity: string;
+  companyState: string;
+  companyZip: string;
+  companyEmail: string;
 }
 
 // Sample invoice data
@@ -177,6 +188,9 @@ export default function InvoicesPage() {
   const [filter, setFilter] = useState<Status>("All");
   const { user } = useUser();
   
+  // Get current user's full info from database
+  const currentUserInfo = useQuery(api.users.getCurrentUser);
+  
   // Get user-specific invoice data from Convex
   const convexInvoices = useQuery(
     api.invoices.getInvoicesForUser, 
@@ -244,7 +258,24 @@ export default function InvoicesPage() {
         avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"], // Default colors
         paymentMethod: "Credit Card", // Default for now
         notes: invoice.notes || "",
-        items: [] // Will be populated when we fetch invoice items
+        subtotal: invoice.subtotal,
+        taxRate: invoice.taxRate || 0,
+        taxAmount: invoice.taxAmount || 0,
+        discount: invoice.discount || 0,
+        // Company info from invoice (falls back to current user if not set)
+        companyName: invoice.companyName || currentUserInfo?.company || currentUserInfo?.name || "Your Company Name",
+        companyAddress: invoice.companyAddress || currentUserInfo?.address || "123 Business Street", 
+        companyCity: invoice.companyCity || currentUserInfo?.city || "City",
+        companyState: invoice.companyState || currentUserInfo?.state || "State",
+        companyZip: invoice.companyZip || currentUserInfo?.zip || "12345",
+        companyEmail: invoice.companyEmail || currentUserInfo?.email || "contact@yourcompany.com",
+        items: invoice.items?.map((item: any) => ({
+          id: item._id,
+          description: item.description,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          total: item.quantity * item.unitPrice
+        })) || []
       };
     });
   }, [convexInvoices, isLoading, clients, projects]);
@@ -284,7 +315,7 @@ export default function InvoicesPage() {
   const totalPending = useMemo(() => {
     return formatCurrency(
       localInvoicesData
-        .filter(invoice => invoice.status === 'pending')
+        .filter(invoice => invoice.status === 'draft' || invoice.status === 'pending' || invoice.status === 'sent')
         .reduce((sum, invoice) => {
           return sum + parseAmount(invoice.amount);
         }, 0)
@@ -382,11 +413,14 @@ export default function InvoicesPage() {
       
       // Company info
       pdf.setFontSize(16);
-      pdf.text("Your Company Name", 190, 20, { align: 'right' });
+      pdf.text(selectedInvoice.companyName, 190, 20, { align: 'right' });
       pdf.setFontSize(10);
-      pdf.text("123 Business Street", 190, 28, { align: 'right' });
-      pdf.text("City, State 12345", 190, 34, { align: 'right' });
-      pdf.text("contact@yourcompany.com", 190, 40, { align: 'right' });
+      pdf.text(selectedInvoice.companyAddress, 190, 28, { align: 'right' });
+      const cityStateLine = selectedInvoice.companyCity && selectedInvoice.companyState ? 
+        `${selectedInvoice.companyCity}, ${selectedInvoice.companyState} ${selectedInvoice.companyZip || ''}`.trim() : 
+        "";
+      if (cityStateLine) pdf.text(cityStateLine, 190, 34, { align: 'right' });
+      pdf.text(selectedInvoice.companyEmail, 190, 40, { align: 'right' });
       
       // Divider
       pdf.setDrawColor(220, 220, 220);
@@ -779,15 +813,30 @@ export default function InvoicesPage() {
                         <Check className="h-5 w-5 mr-2" />
                         <span className="font-medium">Payment received</span>
                       </div>
-                    ) : selectedInvoice.status === "pending" ? (
+                    ) : selectedInvoice.status === "pending" || selectedInvoice.status === "sent" ? (
                       <div className="flex items-center text-yellow-600">
                         <Clock className="h-5 w-5 mr-2" />
                         <span className="font-medium">Payment pending</span>
                       </div>
-                    ) : (
+                    ) : selectedInvoice.status === "draft" ? (
+                      <div className="flex items-center text-gray-600">
+                        <FileText className="h-5 w-5 mr-2" />
+                        <span className="font-medium">Draft</span>
+                      </div>
+                    ) : selectedInvoice.status === "overdue" ? (
                       <div className="flex items-center text-red-600">
                         <AlertCircle className="h-5 w-5 mr-2" />
                         <span className="font-medium">Payment overdue</span>
+                      </div>
+                    ) : selectedInvoice.status === "canceled" ? (
+                      <div className="flex items-center text-gray-500">
+                        <X className="h-5 w-5 mr-2" />
+                        <span className="font-medium">Canceled</span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center text-gray-600">
+                        <FileText className="h-5 w-5 mr-2" />
+                        <span className="font-medium capitalize">{selectedInvoice.status}</span>
                       </div>
                     )}
                   </div>
@@ -834,11 +883,39 @@ export default function InvoicesPage() {
                       </tbody>
                       <tfoot className="bg-gray-50">
                         <tr>
-                          <td colSpan={3} className="px-4 py-3 text-sm font-medium text-gray-900 text-right">
+                          <td colSpan={3} className="px-4 py-2 text-sm text-gray-700 text-right">
+                            Subtotal
+                          </td>
+                          <td className="px-4 py-2 text-sm text-gray-700 text-right whitespace-nowrap">
+                            {formatCurrency(calculateTotal(selectedInvoice.items))}
+                          </td>
+                        </tr>
+                        {selectedInvoice.discount > 0 && (
+                          <tr>
+                            <td colSpan={3} className="px-4 py-2 text-sm text-gray-700 text-right">
+                              Discount
+                            </td>
+                            <td className="px-4 py-2 text-sm text-gray-700 text-right whitespace-nowrap">
+                              -{formatCurrency(selectedInvoice.discount || 0)}
+                            </td>
+                          </tr>
+                        )}
+                        {selectedInvoice.taxAmount > 0 && (
+                          <tr>
+                            <td colSpan={3} className="px-4 py-2 text-sm text-gray-700 text-right">
+                              Tax ({selectedInvoice.taxRate || 0}%)
+                            </td>
+                            <td className="px-4 py-2 text-sm text-gray-700 text-right whitespace-nowrap">
+                              {formatCurrency(selectedInvoice.taxAmount || 0)}
+                            </td>
+                          </tr>
+                        )}
+                        <tr className="border-t border-gray-300">
+                          <td colSpan={3} className="px-4 py-3 text-sm font-bold text-gray-900 text-right">
                             Total
                           </td>
-                          <td className="px-4 py-3 text-sm font-medium text-gray-900 text-right whitespace-nowrap">
-                            {formatCurrency(calculateTotal(selectedInvoice.items))}
+                          <td className="px-4 py-3 text-sm font-bold text-gray-900 text-right whitespace-nowrap">
+                            {selectedInvoice.amount}
                           </td>
                         </tr>
                       </tfoot>
@@ -935,11 +1012,15 @@ export default function InvoicesPage() {
                     <p className="text-gray-600 mt-1">{selectedInvoice.invoiceNumber}</p>
                   </div>
                   <div className="text-right">
-                    <div className="text-xl font-bold mb-1">Your Company Name</div>
+                    <div className="text-xl font-bold mb-1">
+                      {selectedInvoice.companyName}
+                    </div>
                     <div className="text-sm text-gray-600">
-                      <p>123 Business Street</p>
-                      <p>City, State 12345</p>
-                      <p>contact@yourcompany.com</p>
+                      <p>{selectedInvoice.companyAddress}</p>
+                      <p>{selectedInvoice.companyCity && selectedInvoice.companyState ? 
+                         `${selectedInvoice.companyCity}, ${selectedInvoice.companyState} ${selectedInvoice.companyZip || ''}`.trim() : 
+                         ""}</p>
+                      <p>{selectedInvoice.companyEmail}</p>
                     </div>
                   </div>
                 </div>
@@ -995,10 +1076,26 @@ export default function InvoicesPage() {
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot className="border-t border-gray-200 font-semibold">
+                  <tfoot className="border-t border-gray-200">
                     <tr>
+                      <td colSpan={3} className="py-2 text-right text-sm">Subtotal</td>
+                      <td className="py-2 text-right text-sm">{formatCurrency(calculateTotal(selectedInvoice.items))}</td>
+                    </tr>
+                    {selectedInvoice.discount > 0 && (
+                      <tr>
+                        <td colSpan={3} className="py-2 text-right text-sm">Discount</td>
+                        <td className="py-2 text-right text-sm">-{formatCurrency(selectedInvoice.discount)}</td>
+                      </tr>
+                    )}
+                    {selectedInvoice.taxAmount > 0 && (
+                      <tr>
+                        <td colSpan={3} className="py-2 text-right text-sm">Tax ({selectedInvoice.taxRate}%)</td>
+                        <td className="py-2 text-right text-sm">{formatCurrency(selectedInvoice.taxAmount)}</td>
+                      </tr>
+                    )}
+                    <tr className="border-t border-gray-300 font-bold">
                       <td colSpan={3} className="py-3 text-right">Total</td>
-                      <td className="py-3 text-right">{formatCurrency(calculateTotal(selectedInvoice.items))}</td>
+                      <td className="py-3 text-right">{selectedInvoice.amount}</td>
                     </tr>
                   </tfoot>
                 </table>

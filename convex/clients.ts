@@ -187,6 +187,57 @@ export const getClientByUserId = query({
   },
 });
 
+// Update a client
+export const updateClient = mutation({
+  args: { 
+    clientId: v.id("clients"),
+    name: v.optional(v.string()),
+    email: v.optional(v.string()),
+    phone: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    // Get the client to verify ownership
+    const client = await ctx.db.get(args.clientId);
+    if (!client) throw new Error("Client not found");
+
+    // Verify the user owns this client
+    if (client.assignedToId !== identity.subject) {
+      throw new Error("You can only update your own clients");
+    }
+
+    // Update the client record
+    const updateData: any = {};
+    if (args.name !== undefined) updateData.name = args.name;
+    if (args.email !== undefined) updateData.email = args.email;
+    if (args.phone !== undefined) updateData.phone = args.phone;
+    
+    await ctx.db.patch(args.clientId, updateData);
+
+    // If there's an associated user record, update that too
+    if (client.clerkId) {
+      const user = await ctx.db
+        .query("users")
+        .withIndex("by_clerk_id", (q) => q.eq("clerkId", client.clerkId!))
+        .first();
+      
+      if (user) {
+        const userUpdateData: any = {};
+        if (args.name !== undefined) userUpdateData.name = args.name;
+        if (args.phone !== undefined) userUpdateData.phone = args.phone;
+        
+        if (Object.keys(userUpdateData).length > 0) {
+          await ctx.db.patch(user._id, userUpdateData);
+        }
+      }
+    }
+
+    return { success: true };
+  },
+});
+
 // Delete a client
 export const deleteClient = mutation({
   args: { 

@@ -35,6 +35,18 @@ export default function InvoiceCreationPanel({ isOpen, onClose }: InvoiceCreatio
   const { user } = useUser();
   const [isSubmitting, setIsSubmitting] = useState(false);
   
+  // Get current user info for defaults
+  const currentUserInfo = useQuery(api.users.getCurrentUser);
+  
+  // Company info state (editable)
+  const [companyName, setCompanyName] = useState('');
+  const [companyAddress, setCompanyAddress] = useState('');
+  const [companyCity, setCompanyCity] = useState('');
+  const [companyState, setCompanyState] = useState('');
+  const [companyZip, setCompanyZip] = useState('');
+  const [companyEmail, setCompanyEmail] = useState('');
+  const [showCompanyInfo, setShowCompanyInfo] = useState(false);
+  
   // Form state
   const [clientId, setClientId] = useState('');
   const [projectId, setProjectId] = useState('');
@@ -68,6 +80,18 @@ export default function InvoiceCreationPanel({ isOpen, onClose }: InvoiceCreatio
   const discountAmount = discount ? parseFloat(discount) : 0;
   const total = subtotal + taxAmount - discountAmount;
   
+  // Set default company info when user data loads
+  useEffect(() => {
+    if (currentUserInfo && !companyName) {
+      setCompanyName(currentUserInfo.company || currentUserInfo.name || '');
+      setCompanyAddress(currentUserInfo.address || '');
+      setCompanyCity(currentUserInfo.city || '');
+      setCompanyState(currentUserInfo.state || '');
+      setCompanyZip(currentUserInfo.zip || '');
+      setCompanyEmail(currentUserInfo.email || '');
+    }
+  }, [currentUserInfo]);
+  
   // Reset form when panel closes
   useEffect(() => {
     if (!isOpen) {
@@ -79,6 +103,7 @@ export default function InvoiceCreationPanel({ isOpen, onClose }: InvoiceCreatio
       setNotes('');
       // setTermsAndConditions('');
       setLineItems([{ id: '1', description: '', quantity: 1, unitPrice: 0, total: 0 }]);
+      setShowCompanyInfo(false);
     }
   }, [isOpen]);
   
@@ -144,6 +169,13 @@ export default function InvoiceCreationPanel({ isOpen, onClose }: InvoiceCreatio
         taxRate: taxRate ? parseFloat(taxRate) : undefined,
         notes: notes || undefined,
         items,
+        // Pass company info (only if different from defaults)
+        companyName: companyName,
+        companyAddress: companyAddress,
+        companyCity: companyCity,
+        companyState: companyState,
+        companyZip: companyZip,
+        companyEmail: companyEmail,
       });
       
       // Close panel on success
@@ -195,6 +227,83 @@ export default function InvoiceCreationPanel({ isOpen, onClose }: InvoiceCreatio
           {/* Content */}
           <div className="flex-1 overflow-y-auto px-6 py-6">
             <div className="space-y-6">
+              {/* Company Info Section */}
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <Label className="text-sm font-medium text-[#333333]">
+                    Your Company Info
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowCompanyInfo(!showCompanyInfo)}
+                    className="text-xs text-blue-600 hover:text-blue-700"
+                  >
+                    {showCompanyInfo ? 'Hide' : 'Edit'}
+                  </Button>
+                </div>
+                
+                {!showCompanyInfo ? (
+                  <div className="bg-gray-50 p-3 rounded-md border border-gray-200">
+                    <div className="text-sm font-medium text-gray-900">
+                      {companyName || 'Your Company Name'}
+                    </div>
+                    <div className="text-xs text-gray-600 mt-1">
+                      {companyAddress || '123 Business Street'}
+                    </div>
+                    <div className="text-xs text-gray-600">
+                      {companyCity && companyState ? `${companyCity}, ${companyState} ${companyZip}` : 'City, State 12345'}
+                    </div>
+                    <div className="text-xs text-gray-600">
+                      {companyEmail || 'contact@yourcompany.com'}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3 p-3 bg-gray-50 rounded-md border border-gray-200">
+                    <Input
+                      placeholder="Company Name"
+                      value={companyName}
+                      onChange={(e) => setCompanyName(e.target.value)}
+                      className="text-sm"
+                    />
+                    <Input
+                      placeholder="Address"
+                      value={companyAddress}
+                      onChange={(e) => setCompanyAddress(e.target.value)}
+                      className="text-sm"
+                    />
+                    <div className="grid grid-cols-3 gap-2">
+                      <Input
+                        placeholder="City"
+                        value={companyCity}
+                        onChange={(e) => setCompanyCity(e.target.value)}
+                        className="text-sm"
+                      />
+                      <Input
+                        placeholder="State"
+                        value={companyState}
+                        onChange={(e) => setCompanyState(e.target.value)}
+                        className="text-sm"
+                      />
+                      <Input
+                        placeholder="ZIP"
+                        value={companyZip}
+                        onChange={(e) => setCompanyZip(e.target.value)}
+                        className="text-sm"
+                      />
+                    </div>
+                    <Input
+                      type="email"
+                      placeholder="Email"
+                      value={companyEmail}
+                      onChange={(e) => setCompanyEmail(e.target.value)}
+                      className="text-sm"
+                    />
+                  </div>
+                )}
+              </div>
+              
               {/* Client Selection */}
               <div>
                 <Label htmlFor="client" className="text-sm font-medium text-[#333333]">

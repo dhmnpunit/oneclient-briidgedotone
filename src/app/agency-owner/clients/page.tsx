@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { 
   Plus, 
   Download, 
@@ -50,6 +51,8 @@ export default function ClientsPage() {
   const [clientDetailPanelOpen, setClientDetailPanelOpen] = useState(false);
   const [inviteClientPanelOpen, setInviteClientPanelOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editClient, setEditClient] = useState<Client | null>(null);
   // Get actual clients from database
   const clientsData = useQuery(
     api.clients.getAgencyClients,
@@ -132,9 +135,41 @@ export default function ClientsPage() {
     setClientDetailPanelOpen(true);
   };
 
+  const updateClient = useMutation(api.clients.updateClient);
+
   const handleEditClient = (client: Client) => {
-    // Placeholder function for handling client editing
-    console.log("Edit client:", client.id);
+    setIsEditMode(true);
+    setEditClient({
+      ...client,
+      name: client.name,
+      email: client.email,
+      phone: client.phone
+    });
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editClient || !editClient._id) return;
+    
+    try {
+      await updateClient({
+        clientId: editClient._id as any,
+        name: editClient.name,
+        email: editClient.email,
+        phone: editClient.phone,
+      });
+      
+      setIsEditMode(false);
+      setEditClient(null);
+      setSelectedClient(null);
+      setClientDetailPanelOpen(false);
+    } catch (error: any) {
+      alert(error.message || 'Failed to update client. Please try again.');
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditMode(false);
+    setEditClient(null);
   };
 
   // Add mutation for deleting clients
@@ -463,87 +498,189 @@ export default function ClientsPage() {
         {selectedClient && (
           <>
             {/* Header */}
-            <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50 flex justify-between items-center">
-              <h3 className="text-lg font-semibold text-gray-900">Client Details</h3>
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setClientDetailPanelOpen(false)} title="Close Panel">
-                <X className="h-5 w-5 text-gray-500" />
-              </Button>
+            <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50">
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-semibold text-gray-900">
+                  {isEditMode ? 'Edit Client' : 'Client Details'}
+                </h3>
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setClientDetailPanelOpen(false)} title="Close Panel">
+                  <X className="h-5 w-5 text-gray-500" />
+                </Button>
+              </div>
+              {isEditMode && (
+                <div className="mt-2 text-sm text-gray-600">
+                  Update client information
+                </div>
+              )}
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
-              {/* Client profile header */}
-              <div className="text-center">
-                <div className="inline-flex h-20 w-20 rounded-full overflow-hidden mb-4 bg-gray-50 border-2 border-gray-200 shadow-sm">
-                  <Avatar 
-                    name={selectedClient.name}
-                    variant="beam"
-                    colors={selectedClient.avatarColors}
-                    size={80}
-                  />
-                </div>
-                <h4 className="text-lg font-semibold text-gray-900 mb-2">{selectedClient.name}</h4>
-                <span className={`inline-flex px-3 py-1 text-xs font-medium rounded-full ${
-                  selectedClient.status === 'Active' 
-                    ? 'bg-green-100 text-green-700' 
-                    : selectedClient.status === 'Pending'
-                    ? 'bg-yellow-100 text-yellow-700'
-                    : 'bg-gray-100 text-gray-700'
-                }`}>
-                  {selectedClient.status}
-                </span>
-              </div>
+            <div className="flex-1 overflow-y-auto p-6 space-y-5 pb-20">
+              {isEditMode && editClient ? (
+                /* Edit Mode Form - Match ClientInvitationForm style */
+                <>
+                  {/* Client Avatar Header */}
+                  <div className="text-center mb-6">
+                    <div className="inline-flex h-20 w-20 rounded-full overflow-hidden mb-4 bg-gray-50 border-2 border-gray-200 shadow-sm">
+                      <Avatar 
+                        name={editClient.name}
+                        variant="beam"
+                        colors={editClient.avatarColors}
+                        size={80}
+                      />
+                    </div>
+                    <h4 className="text-lg font-semibold text-gray-900 mb-2">{editClient.name}</h4>
+                    <span className={`inline-flex px-3 py-1 text-xs font-medium rounded-full ${
+                      selectedClient.status === 'Active' 
+                        ? 'bg-green-100 text-green-700' 
+                        : selectedClient.status === 'Pending'
+                        ? 'bg-yellow-100 text-yellow-700'
+                        : 'bg-gray-100 text-gray-700'
+                    }`}>
+                      {selectedClient.status}
+                    </span>
+                  </div>
 
-              {/* Contact Information */}
-              <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Contact Information</h5>
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Email</span>
-                    <span className="text-sm font-medium text-gray-900">{selectedClient.email}</span>
+                  {/* Client Name */}
+                  <div>
+                    <label htmlFor="edit-name" className="block text-sm font-medium text-gray-700 mb-1">
+                      Client Name <span className="text-red-500">*</span>
+                    </label>
+                    <Input
+                      id="edit-name"
+                      type="text"
+                      value={editClient.name}
+                      onChange={(e) => setEditClient(prev => prev ? ({ ...prev, name: e.target.value }) : null)}
+                      placeholder="John Doe"
+                      required
+                      autoFocus
+                    />
                   </div>
-                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Phone</span>
-                    <span className="text-sm font-medium text-gray-900">{selectedClient.phone}</span>
+
+                  {/* Email Address */}
+                  <div>
+                    <label htmlFor="edit-email" className="block text-sm font-medium text-gray-700 mb-1">
+                      Email Address <span className="text-red-500">*</span>
+                    </label>
+                    <Input
+                      id="edit-email"
+                      type="email"
+                      value={editClient.email}
+                      onChange={(e) => setEditClient(prev => prev ? ({ ...prev, email: e.target.value }) : null)}
+                      placeholder="client@company.com"
+                      required
+                    />
                   </div>
-                </div>
-              </div>
-              
-              {/* Client Information */}
-              <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Client Information</h5>
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Full Name</span>
-                    <span className="text-sm font-medium text-gray-900">{selectedClient.name}</span>
+
+                  {/* Phone Number */}
+                  <div>
+                    <label htmlFor="edit-phone" className="block text-sm font-medium text-gray-700 mb-1">
+                      Phone Number
+                    </label>
+                    <Input
+                      id="edit-phone"
+                      type="tel"
+                      value={editClient.phone}
+                      onChange={(e) => setEditClient(prev => prev ? ({ ...prev, phone: e.target.value }) : null)}
+                      placeholder="+1 (555) 123-4567"
+                    />
                   </div>
-                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Date Joined</span>
-                    <span className="text-sm font-medium text-gray-900">{selectedClient.joinedDate}</span>
+                </>
+              ) : (
+                /* View Mode */
+                <>
+                  {/* Client profile header */}
+                  <div className="text-center">
+                    <div className="inline-flex h-20 w-20 rounded-full overflow-hidden mb-4 bg-gray-50 border-2 border-gray-200 shadow-sm">
+                      <Avatar 
+                        name={selectedClient.name}
+                        variant="beam"
+                        colors={selectedClient.avatarColors}
+                        size={80}
+                      />
+                    </div>
+                    <h4 className="text-lg font-semibold text-gray-900 mb-2">{selectedClient.name}</h4>
+                    <span className={`inline-flex px-3 py-1 text-xs font-medium rounded-full ${
+                      selectedClient.status === 'Active' 
+                        ? 'bg-green-100 text-green-700' 
+                        : selectedClient.status === 'Pending'
+                        ? 'bg-yellow-100 text-yellow-700'
+                        : 'bg-gray-100 text-gray-700'
+                    }`}>
+                      {selectedClient.status}
+                    </span>
                   </div>
-                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Active Projects</span>
-                    <span className="text-sm font-medium text-gray-900">{selectedClient.projects}</span>
+
+                  {/* Contact Information */}
+                  <div>
+                    <h5 className="text-sm font-medium text-gray-700 mb-3">Contact Information</h5>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                        <span className="text-sm text-gray-600">Email</span>
+                        <span className="text-sm font-medium text-gray-900">{selectedClient.email}</span>
+                      </div>
+                      <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                        <span className="text-sm text-gray-600">Phone</span>
+                        <span className="text-sm font-medium text-gray-900">{selectedClient.phone}</span>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
+                  
+                  {/* Client Information */}
+                  <div>
+                    <h5 className="text-sm font-medium text-gray-700 mb-3">Client Information</h5>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                        <span className="text-sm text-gray-600">Full Name</span>
+                        <span className="text-sm font-medium text-gray-900">{selectedClient.name}</span>
+                      </div>
+                      <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                        <span className="text-sm text-gray-600">Date Joined</span>
+                        <span className="text-sm font-medium text-gray-900">{selectedClient.joinedDate}</span>
+                      </div>
+                      <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                        <span className="text-sm text-gray-600">Active Projects</span>
+                        <span className="text-sm font-medium text-gray-900">{selectedClient.projects}</span>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-gray-200 bg-gray-50 space-y-3">
-              <Button variant="outline" className="w-full">
-                View Projects
-              </Button>
-              
-              <Button 
-                className="w-full"
-                onClick={() => {
-                  handleEditClient(selectedClient);
-                  setClientDetailPanelOpen(false);
-                }}
-              >
-                Edit Client
-              </Button>
+            <div className="p-4 border-t border-gray-200 bg-gray-50 absolute bottom-0 left-0 right-0">
+              {!isEditMode ? (
+                <div className="space-y-3">
+                  <Button 
+                    variant="outline" 
+                    className="w-full"
+                    onClick={() => {
+                      window.location.href = `/agency-owner/projects?client=${selectedClient.id}`;
+                    }}
+                  >
+                    View Projects
+                  </Button>
+                  
+                  <Button 
+                    className="w-full"
+                    onClick={() => {
+                      handleEditClient(selectedClient);
+                    }}
+                  >
+                    Edit Client
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex justify-end space-x-3">
+                  <Button variant="ghost" onClick={handleCancelEdit}>
+                    Cancel
+                  </Button>
+                  <Button onClick={handleSaveEdit}>
+                    Save Changes
+                  </Button>
+                </div>
+              )}
             </div>
           </>
         )}

@@ -59,7 +59,18 @@ export const getInvoicesForUser = query({
         .collect();
     }
 
-    return invoices;
+    // Fetch items for each invoice
+    const invoicesWithItems = await Promise.all(
+      invoices.map(async (invoice) => {
+        const items = await ctx.db
+          .query("invoiceItems")
+          .withIndex("by_invoice", (q) => q.eq("invoiceId", invoice._id))
+          .collect();
+        return { ...invoice, items };
+      })
+    );
+
+    return invoicesWithItems;
   },
 });
 
@@ -94,6 +105,13 @@ export const createInvoice = mutation({
     dueDate: v.number(),
     taxRate: v.optional(v.number()),
     notes: v.optional(v.string()),
+    // Company info (optional, will use user defaults if not provided)
+    companyName: v.optional(v.string()),
+    companyAddress: v.optional(v.string()),
+    companyCity: v.optional(v.string()),
+    companyState: v.optional(v.string()),
+    companyZip: v.optional(v.string()),
+    companyEmail: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     // Get current user from auth context
@@ -126,6 +144,13 @@ export const createInvoice = mutation({
       total,
       currency: "USD",
       notes: args.notes,
+      // Company info (use provided or fall back to user defaults)
+      companyName: args.companyName || currentUser.company || currentUser.name,
+      companyAddress: args.companyAddress || currentUser.address,
+      companyCity: args.companyCity || currentUser.city,
+      companyState: args.companyState || currentUser.state,
+      companyZip: args.companyZip || currentUser.zip,
+      companyEmail: args.companyEmail || currentUser.email,
       createdAt: now,
       updatedAt: now,
     });

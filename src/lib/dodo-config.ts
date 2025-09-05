@@ -4,7 +4,7 @@ export const DODO_PLANS = {
   freelancer: {
     name: "Freelancer",
     monthlyPrice: 25,
-    yearlyPrice: 240,
+    yearlyPrice: 250,
     monthlyProductId: process.env.NEXT_PUBLIC_DODO_FREELANCER_MONTHLY_PRODUCT_ID!,
     yearlyProductId: process.env.NEXT_PUBLIC_DODO_FREELANCER_YEARLY_PRODUCT_ID!,
     clientLimit: 10,
@@ -20,8 +20,8 @@ export const DODO_PLANS = {
   },
   team_small: {
     name: "Team Small",
-    monthlyPrice: 79,
-    yearlyPrice: 790,
+    monthlyPrice: 145,
+    yearlyPrice: 1450,
     monthlyProductId: process.env.NEXT_PUBLIC_DODO_TEAM_SMALL_MONTHLY_PRODUCT_ID!,
     yearlyProductId: process.env.NEXT_PUBLIC_DODO_TEAM_SMALL_YEARLY_PRODUCT_ID!,
     clientLimit: 75,
@@ -37,8 +37,8 @@ export const DODO_PLANS = {
   },
   team_large: {
     name: "Team Large",
-    monthlyPrice: 149,
-    yearlyPrice: 1490,
+    monthlyPrice: 261,
+    yearlyPrice: 2610,
     monthlyProductId: process.env.NEXT_PUBLIC_DODO_TEAM_LARGE_MONTHLY_PRODUCT_ID!,
     yearlyProductId: process.env.NEXT_PUBLIC_DODO_TEAM_LARGE_YEARLY_PRODUCT_ID!,
     clientLimit: 150,

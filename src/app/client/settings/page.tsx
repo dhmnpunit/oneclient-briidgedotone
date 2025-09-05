@@ -5,11 +5,11 @@ import { useUser, useClerk } from '@clerk/nextjs';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { Button } from "@/components/ui/button";
-import { User, Mail } from 'lucide-react';
+import { User, Mail, LogOut } from 'lucide-react';
 
 export default function ClientSettingsPage() {
   const { user, isLoaded } = useUser();
-  const { openUserProfile } = useClerk();
+  const { openUserProfile, signOut } = useClerk();
   
   // Get client data to find company name
   const clientData = useQuery(
@@ -61,13 +61,25 @@ export default function ClientSettingsPage() {
               {user?.primaryEmailAddress?.emailAddress || 'No email'}
             </div>
           </div>
-          <Button 
-            variant="outline" 
-            size="sm"
-            onClick={() => openUserProfile()}
-          >
-            Manage Account
-          </Button>
+          <div className="flex gap-2">
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => openUserProfile()}
+              className="flex-1"
+            >
+              Manage Account
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => signOut()}
+              className="text-red-600 border-red-200 hover:bg-red-50"
+            >
+              <LogOut className="h-4 w-4 mr-1" />
+              Sign Out
+            </Button>
+          </div>
         </div>
         
         {clientData?.name && (

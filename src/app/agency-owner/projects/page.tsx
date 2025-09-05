@@ -173,10 +173,6 @@ export default function ProjectsPage() {
               <SelectItem value="planned">Planned</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline">
-            <Download className="h-4 w-4 mr-2" />
-            Export
-          </Button>
           <Button onClick={handleAddNewProject}>
             <Plus className="h-4 w-4 mr-2" />
             New Project
@@ -315,7 +311,9 @@ export default function ProjectsPage() {
                           className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left flex items-center"
                           onClick={(e) => {
                             e.stopPropagation();
+                            setSelectedProject(project);
                             handleEditProject(project);
+                            setProjectDetailPanelOpen(true);
                             setActiveDropdown(null);
                           }}
                         >
