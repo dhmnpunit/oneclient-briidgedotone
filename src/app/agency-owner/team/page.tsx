@@ -101,6 +101,12 @@ export default function TeamPage() {
     api.projects.getClientsForUser,
     selectedTeamMember ? { userId: selectedTeamMember.clerkId } : "skip"
   );
+  
+  // Get tasks for the selected team member
+  const memberTasks = useQuery(
+    api.tasks.getTasksForUser,
+    selectedTeamMember ? { userId: selectedTeamMember.clerkId } : "skip"
+  );
 
   // Generate Dicebear avatar URL - Commented out as unused
   // const getAvatarUrl = (seed: string) => {
@@ -408,25 +414,33 @@ export default function TeamPage() {
                       <FolderOpen className="h-4 w-4 text-gray-500" />
                       <span className="text-sm text-gray-600">Active Projects</span>
                     </div>
-                    <span className="text-sm font-medium text-gray-900">0</span>
+                    <span className="text-sm font-medium text-gray-900">
+                      {assignedProjects ? assignedProjects.length : 0}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
                     <div className="flex items-center gap-2">
                       <ListTodo className="h-4 w-4 text-gray-500" />
                       <span className="text-sm text-gray-600">Pending Tasks</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-gray-900">0</span>
-                      <span className="text-xs text-gray-500">(0 overdue)</span>
-                    </div>
+                    <span className="text-sm font-medium text-gray-900">
+                      {memberTasks ? memberTasks.filter(task => task.status === 'pending' || task.status === 'in_progress').length : 0}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
                     <div className="flex items-center gap-2">
                       <CircleCheckBig className="h-4 w-4 text-gray-500" />
                       <span className="text-sm text-gray-600">Availability Status</span>
                     </div>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
-                      Available
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+                      (assignedProjects && assignedProjects.length > 2) || (memberTasks && memberTasks.filter(task => task.status === 'pending' || task.status === 'in_progress').length > 5)
+                        ? 'bg-yellow-100 text-yellow-800' 
+                        : 'bg-green-100 text-green-800'
+                    }`}>
+                      {(assignedProjects && assignedProjects.length > 2) || (memberTasks && memberTasks.filter(task => task.status === 'pending' || task.status === 'in_progress').length > 5)
+                        ? 'Busy' 
+                        : 'Available'
+                      }
                     </span>
                   </div>
                 </div>
