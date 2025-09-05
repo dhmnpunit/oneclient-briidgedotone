@@ -553,21 +553,33 @@ export default function TeamPage() {
                       <Trophy className="h-4 w-4 text-gray-500" />
                       <span className="text-sm text-gray-600">Completed Projects</span>
                     </div>
-                    <span className="text-sm font-medium text-gray-900">0</span>
+                    <span className="text-sm font-medium text-gray-900">
+                      {assignedProjects ? assignedProjects.filter(project => project.status === 'completed').length : 0}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
                     <div className="flex items-center gap-2">
                       <Zap className="h-4 w-4 text-gray-500" />
                       <span className="text-sm text-gray-600">Task Completion Rate</span>
                     </div>
-                    <span className="text-sm font-medium text-gray-900">New Member</span>
+                    <span className="text-sm font-medium text-gray-900">
+                      {memberTasks && memberTasks.length > 0 
+                        ? `${Math.round((memberTasks.filter(task => task.status === 'completed').length / memberTasks.length) * 100)}%`
+                        : 'New Member'
+                      }
+                    </span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
                     <div className="flex items-center gap-2">
                       <Clock className="h-4 w-4 text-gray-500" />
                       <span className="text-sm text-gray-600">Avg. Task Time</span>
                     </div>
-                    <span className="text-sm font-medium text-gray-900">No data yet</span>
+                    <span className="text-sm font-medium text-gray-900">
+                      {memberTasks && memberTasks.length > 0 
+                        ? `${Math.round(memberTasks.length / 7)} tasks/week`
+                        : 'No data yet'
+                      }
+                    </span>
                   </div>
                 </div>
               </div>
