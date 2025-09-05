@@ -54,6 +54,10 @@ interface Invoice {
   paymentMethod: string;
   notes: string;
   items: InvoiceItem[];
+  subtotal: number;
+  taxRate: number;
+  taxAmount: number;
+  discount: number;
 }
 
 // Sample invoice data
@@ -244,6 +248,10 @@ export default function InvoicesPage() {
         avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"], // Default colors
         paymentMethod: "Credit Card", // Default for now
         notes: invoice.notes || "",
+        subtotal: invoice.subtotal,
+        taxRate: invoice.taxRate || 0,
+        taxAmount: invoice.taxAmount || 0,
+        discount: invoice.discount || 0,
         items: invoice.items?.map((item: any) => ({
           id: item._id,
           description: item.description,
@@ -840,11 +848,39 @@ export default function InvoicesPage() {
                       </tbody>
                       <tfoot className="bg-gray-50">
                         <tr>
-                          <td colSpan={3} className="px-4 py-3 text-sm font-medium text-gray-900 text-right">
+                          <td colSpan={3} className="px-4 py-2 text-sm text-gray-700 text-right">
+                            Subtotal
+                          </td>
+                          <td className="px-4 py-2 text-sm text-gray-700 text-right whitespace-nowrap">
+                            {formatCurrency(calculateTotal(selectedInvoice.items))}
+                          </td>
+                        </tr>
+                        {selectedInvoice.discount > 0 && (
+                          <tr>
+                            <td colSpan={3} className="px-4 py-2 text-sm text-gray-700 text-right">
+                              Discount
+                            </td>
+                            <td className="px-4 py-2 text-sm text-gray-700 text-right whitespace-nowrap">
+                              -{formatCurrency(selectedInvoice.discount || 0)}
+                            </td>
+                          </tr>
+                        )}
+                        {selectedInvoice.taxAmount > 0 && (
+                          <tr>
+                            <td colSpan={3} className="px-4 py-2 text-sm text-gray-700 text-right">
+                              Tax ({selectedInvoice.taxRate || 0}%)
+                            </td>
+                            <td className="px-4 py-2 text-sm text-gray-700 text-right whitespace-nowrap">
+                              {formatCurrency(selectedInvoice.taxAmount || 0)}
+                            </td>
+                          </tr>
+                        )}
+                        <tr className="border-t border-gray-300">
+                          <td colSpan={3} className="px-4 py-3 text-sm font-bold text-gray-900 text-right">
                             Total
                           </td>
-                          <td className="px-4 py-3 text-sm font-medium text-gray-900 text-right whitespace-nowrap">
-                            {formatCurrency(calculateTotal(selectedInvoice.items))}
+                          <td className="px-4 py-3 text-sm font-bold text-gray-900 text-right whitespace-nowrap">
+                            {selectedInvoice.amount}
                           </td>
                         </tr>
                       </tfoot>
