@@ -311,7 +311,9 @@ export default function ProjectsPage() {
                           className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left flex items-center"
                           onClick={(e) => {
                             e.stopPropagation();
+                            setSelectedProject(project);
                             handleEditProject(project);
+                            setProjectDetailPanelOpen(true);
                             setActiveDropdown(null);
                           }}
                         >
