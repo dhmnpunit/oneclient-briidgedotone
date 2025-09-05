@@ -159,6 +159,34 @@ export const getAgencyClients = query({
   },
 });
 
+// Get client by user ID (for client settings page)
+export const getClientByUserId = query({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    // First check if user exists in users table
+    const user = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("clerkId"), args.userId))
+      .first();
+    
+    if (!user) return null;
+    
+    // Check if user has client role
+    if (user.businessRole !== "client") {
+      return null;
+    }
+    
+    // Return basic client info (name from user record)
+    return {
+      _id: user._id,
+      clerkId: user.clerkId,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+    };
+  },
+});
+
 // Delete a client
 export const deleteClient = mutation({
   args: { 

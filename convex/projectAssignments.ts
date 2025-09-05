@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { logActivity } from "./lib/activityLogger";
 
 // Assign a team member to a project
 export const assignTeamMember = mutation({
@@ -10,13 +11,34 @@ export const assignTeamMember = mutation({
     assignedBy: v.string(), // Who assigned them
   },
   handler: async (ctx, args) => {
-    return await ctx.db.insert("projectAssignments", {
+    const assignmentId = await ctx.db.insert("projectAssignments", {
       projectId: args.projectId,
       userId: args.userId,
       role: args.role || "Team Member",
       assignedAt: Date.now(),
       assignedBy: args.assignedBy,
     });
+    
+    // Get user name for activity log
+    const user = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("clerkId"), args.userId))
+      .first();
+    
+    const userName = user?.name || user?.email || "Team member";
+    
+    // Log activity
+    await logActivity(ctx.db, {
+      type: "team_member_assigned",
+      description: `${userName} joined the project`,
+      actorId: args.assignedBy,
+      actorName: userName,
+      projectId: args.projectId,
+      entityId: assignmentId,
+      visibleToClient: true,
+    });
+    
+    return assignmentId;
   },
 });
 

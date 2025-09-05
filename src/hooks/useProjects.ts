@@ -41,10 +41,16 @@ export const useProjects = () => {
     user?.id ? { ownerId: user.id } : "skip"
   ) || [];
 
-  // Get agency members for team assignment
+  // Get user's agency membership first
+  const userAgencyMembership = useQuery(
+    api.customAgencies.getUserAgencyMembership,
+    user?.id ? { userId: user.id } : "skip"
+  );
+
+  // Get agency members for team assignment using custom agency system
   const agencyMembers = useQuery(
-    api.projects.getAgencyMembers,
-    user?.organizationMemberships?.[0]?.organization?.id ? { agencyId: user.organizationMemberships[0].organization.id } : "skip"
+    api.customAgencies.getCustomAgencyMembers,
+    userAgencyMembership?.agency?.id ? { agencyId: userAgencyMembership.agency.id } : "skip"
   ) || [];
 
   // Get all project assignments for team avatar display

@@ -78,7 +78,6 @@ export const ProjectDetailPanel = ({
   const { user } = useUser();
   const [showAddMember, setShowAddMember] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState("");
-  const [selectedRole, setSelectedRole] = useState("Team Member");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   // Query project assignments to show current team
@@ -101,11 +100,10 @@ export const ProjectDetailPanel = ({
   const handleAddTeamMember = async () => {
     if (!selectedMemberId) return;
     
-    const success = await onAssignTeamMember(selectedMemberId, selectedRole);
+    const success = await onAssignTeamMember(selectedMemberId);
     if (success) {
       setShowAddMember(false);
       setSelectedMemberId("");
-      setSelectedRole("Team Member");
     }
   };
 
@@ -519,27 +517,16 @@ export const ProjectDetailPanel = ({
                           <SelectValue placeholder="Select team member" />
                         </SelectTrigger>
                         <SelectContent>
-                          {agencyMembers.map((member) => (
-                            <SelectItem key={member.clerkId} value={member.clerkId}>
-                              {member.name || member.email}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    
-                    <div>
-                      <Label className="text-sm text-gray-500">Role</Label>
-                      <Select value={selectedRole} onValueChange={setSelectedRole}>
-                        <SelectTrigger className="mt-1">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Team Member">Team Member</SelectItem>
-                          <SelectItem value="Lead">Lead</SelectItem>
-                          <SelectItem value="Developer">Developer</SelectItem>
-                          <SelectItem value="Designer">Designer</SelectItem>
-                          <SelectItem value="Project Manager">Project Manager</SelectItem>
+                          {agencyMembers
+                            .filter((member) => 
+                              !projectAssignments.some((assignment) => assignment.userId === member.clerkId)
+                            )
+                            .map((member) => (
+                              <SelectItem key={member.clerkId} value={member.clerkId}>
+                                {member.name || member.email}
+                              </SelectItem>
+                            ))
+                          }
                         </SelectContent>
                       </Select>
                     </div>
@@ -555,13 +542,21 @@ export const ProjectDetailPanel = ({
                   </div>
                 </div>
               ) : (
-                <Button 
-                  className="w-full bg-primary hover:bg-primary/90 text-white h-10"
-                  onClick={() => setShowAddMember(true)}
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Team Member
-                </Button>
+                agencyMembers.filter((member) => 
+                  !projectAssignments.some((assignment) => assignment.userId === member.clerkId)
+                ).length > 0 ? (
+                  <Button 
+                    className="w-full bg-primary hover:bg-primary/90 text-white h-10"
+                    onClick={() => setShowAddMember(true)}
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Team Member
+                  </Button>
+                ) : (
+                  <div className="text-center py-3 text-sm text-gray-500">
+                    All team members are already assigned to this project
+                  </div>
+                )
               )}
             </TabsContent>
             

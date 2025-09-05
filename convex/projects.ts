@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { logActivity } from "./lib/activityLogger";
 
 // Create a new project
 export const createProject = mutation({
@@ -69,6 +70,10 @@ export const updateProject = mutation({
   handler: async (ctx, args) => {
     const { projectId, ...updates } = args;
     
+    // Get old project for comparison
+    const oldProject = await ctx.db.get(projectId);
+    if (!oldProject) throw new Error("Project not found");
+    
     // Only update fields that are provided
     const updateData: any = { updatedAt: Date.now() };
     
@@ -79,7 +84,22 @@ export const updateProject = mutation({
     if (updates.dueDate !== undefined) updateData.dueDate = updates.dueDate;
     if (updates.budget !== undefined) updateData.budget = updates.budget;
     
-    return await ctx.db.patch(projectId, updateData);
+    const result = await ctx.db.patch(projectId, updateData);
+    
+    // Log activity if status changed (most important for clients)
+    if (updates.status && updates.status !== oldProject.status) {
+      await logActivity(ctx.db, {
+        type: "project_status_changed",
+        description: `Project "${oldProject.title}" moved to ${updates.status.replace('_', ' ')}`,
+        actorId: "system", // Could get from auth context
+        projectId: projectId,
+        entityId: projectId,
+        metadata: { oldStatus: oldProject.status, newStatus: updates.status },
+        visibleToClient: true,
+      });
+    }
+    
+    return result;
   },
 });
 
@@ -197,10 +217,44 @@ export const getProjectsByClient = query({
     if (projects.length === 0) {
       return [];
     }
-    
-    // Enrich each project with additional data
-    const enrichedProjects = await Promise.all(
+
+    // Filter projects based on assignment status
+    const filteredProjects = await Promise.all(
       projects.map(async (project) => {
+        // Get project owner to check their role
+        const owner = await ctx.db
+          .query("users")
+          .filter((q) => q.eq(q.field("clerkId"), project.ownerId))
+          .first();
+        
+        // If no owner found, skip this project
+        if (!owner) return null;
+        
+        // For freelancers, show all projects
+        if (owner.businessRole === "freelancer") {
+          return project;
+        }
+        
+        // For agencies, only show projects with team assignments
+        if (owner.businessRole === "agency_owner" || owner.businessRole === "agency_member") {
+          const assignments = await ctx.db
+            .query("projectAssignments")
+            .withIndex("by_project", (q) => q.eq("projectId", project._id))
+            .collect();
+          
+          return assignments.length > 0 ? project : null;
+        }
+        
+        // Default: show project (fallback)
+        return project;
+      })
+    );
+
+    const visibleProjects = filteredProjects.filter(p => p !== null);
+    
+    // Enrich each visible project with additional data
+    const enrichedProjects = await Promise.all(
+      visibleProjects.map(async (project) => {
         // Get tasks for this project
         const tasks = await ctx.db
           .query("tasks")
@@ -341,21 +395,8 @@ export const getClientsForOwner = query({
   },
 });
 
-// Get agency members for team assignment
-export const getAgencyMembers = query({
-  args: { agencyId: v.string() },
-  handler: async (ctx, args) => {
-    return await ctx.db
-      .query("users")
-      .filter((q) => 
-        q.and(
-          q.eq(q.field("agencyId"), args.agencyId),
-          q.neq(q.field("businessRole"), "client")
-        )
-      )
-      .collect();
-  },
-});
+// Note: Agency members are now fetched via customAgencies.getCustomAgencyMembers
+// This ensures we use the proper custom agency system with agencyMemberships table
 
 // Get all projects accessible to a user (owned or assigned as team member)
 export const getProjectsForUser = query({

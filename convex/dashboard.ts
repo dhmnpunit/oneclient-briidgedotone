@@ -1,0 +1,151 @@
+import { query } from "./_generated/server";
+import { v } from "convex/values";
+
+// Get prioritized items needing client attention
+export const getClientAttentionItems = query({
+  args: { clientId: v.string() },
+  handler: async (ctx, args) => {
+    const items = [];
+    
+    // 1. Check overdue and upcoming invoices
+    const invoices = await ctx.db
+      .query("invoices")
+      .filter((q) => q.eq(q.field("clientId"), args.clientId))
+      .collect();
+    
+    const now = Date.now();
+    invoices.forEach(invoice => {
+      if (invoice.status !== "paid" && invoice.dueDate) {
+        const daysUntilDue = Math.floor((invoice.dueDate - now) / (1000 * 60 * 60 * 24));
+        
+        if (daysUntilDue < -7) {
+          // Very overdue
+          items.push({
+            id: invoice._id,
+            type: "invoice_overdue",
+            priority: "critical",
+            title: `Invoice ${invoice.number} is ${Math.abs(daysUntilDue)} days overdue`,
+            amount: invoice.total,
+            link: "/client/billing"
+          });
+        } else if (daysUntilDue < 0) {
+          // Overdue
+          items.push({
+            id: invoice._id,
+            type: "invoice_overdue",
+            priority: "critical",
+            title: `Invoice ${invoice.number} is overdue`,
+            amount: invoice.total,
+            link: "/client/billing"
+          });
+        } else if (daysUntilDue <= 7) {
+          // Due soon
+          items.push({
+            id: invoice._id,
+            type: "invoice_due_soon",
+            priority: "high",
+            title: `Invoice ${invoice.number} due in ${daysUntilDue} days`,
+            amount: invoice.total,
+            link: "/client/billing"
+          });
+        }
+      }
+    });
+    
+    // 2. Check projects with upcoming deadlines
+    const projects = await ctx.db
+      .query("projects")
+      .withIndex("by_client", (q) => q.eq("clientId", args.clientId))
+      .collect();
+    
+    projects.forEach(project => {
+      if (project.dueDate && project.status !== "completed") {
+        const daysUntilDue = Math.floor((project.dueDate - now) / (1000 * 60 * 60 * 24));
+        
+        if (daysUntilDue < 0) {
+          items.push({
+            id: project._id,
+            type: "project_overdue",
+            priority: "critical",
+            title: `Project "${project.title}" is overdue`,
+            link: `/client/projects?projectId=${project._id}`
+          });
+        } else if (daysUntilDue <= 3) {
+          items.push({
+            id: project._id,
+            type: "project_due_soon",
+            priority: "high",
+            title: `Project "${project.title}" due in ${daysUntilDue} days`,
+            link: `/client/projects?projectId=${project._id}`
+          });
+        }
+      }
+    });
+    
+    // 3. Check unread messages (simplified - would need proper conversation query)
+    // For now, just return a placeholder if we have projects
+    if (projects.length > 0) {
+      // This is simplified - in real implementation would check actual conversations
+      items.push({
+        id: "messages",
+        type: "unread_messages",
+        priority: "medium",
+        title: "Check for new team updates",
+        link: "/client/messages"
+      });
+    }
+    
+    // Sort by priority (critical first)
+    items.sort((a, b) => {
+      const order: any = { critical: 0, high: 1, medium: 2, low: 3 };
+      return order[a.priority] - order[b.priority];
+    });
+    
+    return items;
+  },
+});
+
+// Get activity feed for client
+export const getClientActivityFeed = query({
+  args: { 
+    clientId: v.string(),
+    limit: v.optional(v.number())
+  },
+  handler: async (ctx, args) => {
+    const limitCount = args.limit || 20;
+    
+    // Get client's projects
+    const projects = await ctx.db
+      .query("projects")
+      .withIndex("by_client", (q) => q.eq("clientId", args.clientId))
+      .collect();
+    
+    if (projects.length === 0) {
+      return [];
+    }
+    
+    // Get activities for these projects
+    const activities = [];
+    
+    for (const project of projects.slice(0, 5)) { // Limit projects checked for performance
+      const projectActivities = await ctx.db
+        .query("activities")
+        .withIndex("by_project", (q) => q.eq("projectId", project._id))
+        .collect();
+      
+      // Filter for client-visible activities and sort by timestamp desc
+      const visibleActivities = projectActivities
+        .filter((a: any) => a.visibleToClient)
+        .sort((a: any, b: any) => b.timestamp - a.timestamp)
+        .slice(0, 10); // Take top 10
+      
+      activities.push(...visibleActivities);
+    }
+    
+    // Sort all activities by timestamp descending
+    activities.sort((a, b) => b.timestamp - a.timestamp);
+    
+    // Return limited results
+    return activities.slice(0, limitCount);
+  },
+});
