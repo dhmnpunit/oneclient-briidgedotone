@@ -467,7 +467,7 @@ export default function TeamPage() {
                       <div key={project._id} className="py-2 px-3 bg-gray-50 rounded-lg">
                         <div className="flex items-center gap-3">
                           <div className="flex-shrink-0">
-                            <FolderOpen className="h-5 w-5 text-black" />
+                            <FolderOpen className="h-5 w-5 text-gray-500" />
                           </div>
                           <div className="flex-1">
                             <div className="flex items-center justify-between">
