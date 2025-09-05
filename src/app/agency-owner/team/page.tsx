@@ -17,6 +17,7 @@ import { api } from "../../../../convex/_generated/api";
 import { InvitationForm, PendingInvitations } from '@/components/invitations';
 import { useUser } from "@clerk/nextjs";
 import { RemoveMemberModal } from '@/components/RemoveMemberModal';
+import BoringAvatar from "boring-avatars";
 
 // Define the team member type to match Convex data structure
 interface TeamMember {
@@ -460,17 +461,31 @@ export default function TeamPage() {
                   {memberClients && memberClients.length > 0 ? (
                     memberClients.map((client: any) => (
                       <div key={client.id} className="py-2 px-3 bg-gray-50 rounded-lg">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="text-sm font-medium text-gray-900">{client.name || client.email}</p>
-                            <p className="text-xs text-gray-500 mt-1">
-                              {client.projectCount} project{client.projectCount !== 1 ? 's' : ''}
-                            </p>
+                        <div className="flex items-center gap-3">
+                          <div className="flex-shrink-0">
+                            <div className="h-8 w-8 rounded-full overflow-hidden border border-gray-200">
+                              <BoringAvatar 
+                                name={client.name || client.email}
+                                variant="beam"
+                                colors={client.avatarColors || ['#92A1C6', '#146A7C', '#F0AB3D', '#C271B4', '#C20D90']}
+                                size={32}
+                              />
+                            </div>
                           </div>
-                          <div className="text-right">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                              Active
-                            </span>
+                          <div className="flex-1">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="text-sm font-medium text-gray-900">{client.name || client.email}</p>
+                                <p className="text-xs text-gray-500 mt-1">
+                                  {client.projectCount} project{client.projectCount !== 1 ? 's' : ''}
+                                </p>
+                              </div>
+                              <div className="text-right">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                                  Active
+                                </span>
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>

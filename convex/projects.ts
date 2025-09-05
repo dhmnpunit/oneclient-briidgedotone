@@ -389,6 +389,7 @@ export const getClientsForUser = query({
         name: client.name,
         email: client.email,
         avatar: client.avatar,
+        avatarColors: ['#92A1C6', '#146A7C', '#F0AB3D', '#C271B4', '#C20D90'], // Same as clients page
         projectCount: assignedProjects.filter(p => p.clientId === client.clerkId).length
       }));
   },
