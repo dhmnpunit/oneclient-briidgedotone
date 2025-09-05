@@ -244,7 +244,13 @@ export default function InvoicesPage() {
         avatarColors: ["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"], // Default colors
         paymentMethod: "Credit Card", // Default for now
         notes: invoice.notes || "",
-        items: [] // Will be populated when we fetch invoice items
+        items: invoice.items?.map((item: any) => ({
+          id: item._id,
+          description: item.description,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          total: item.quantity * item.unitPrice
+        })) || []
       };
     });
   }, [convexInvoices, isLoading, clients, projects]);

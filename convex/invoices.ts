@@ -59,7 +59,18 @@ export const getInvoicesForUser = query({
         .collect();
     }
 
-    return invoices;
+    // Fetch items for each invoice
+    const invoicesWithItems = await Promise.all(
+      invoices.map(async (invoice) => {
+        const items = await ctx.db
+          .query("invoiceItems")
+          .withIndex("by_invoice", (q) => q.eq("invoiceId", invoice._id))
+          .collect();
+        return { ...invoice, items };
+      })
+    );
+
+    return invoicesWithItems;
   },
 });
 
