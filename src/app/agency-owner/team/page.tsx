@@ -593,7 +593,7 @@ export default function TeamPage() {
                 <Button 
                   variant="outline"
                   onClick={() => {
-                    alert('View tasks functionality coming soon');
+                    window.location.href = `/agency-owner/tasks?user=${selectedTeamMember.clerkId}`;
                   }}
                 >
                   <Calendar className="h-4 w-4 mr-1" />
@@ -602,7 +602,7 @@ export default function TeamPage() {
                 <Button 
                   variant="outline"
                   className=""
-                  onClick={() => window.location.href = `/agency-owner/messages?user=${selectedTeamMember._id}`}
+                  onClick={() => window.location.href = `/agency-owner/messages?user=${selectedTeamMember.clerkId}`}
                 >
                   <Mail className="h-4 w-4 mr-2" />
                   Send Message
