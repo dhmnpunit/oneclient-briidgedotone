@@ -31,6 +31,12 @@ export default function AgencyOwnerSettingsPage() {
     user?.id ? { ownerId: user.id } : "skip"
   );
   
+  // Get real usage data
+  const usageData = useQuery(
+    api.usageLimits.getUserUsage,
+    user?.id ? { ownerId: user.id } : "skip"
+  );
+  
   // Local state
   const [agencyName, setAgencyName] = useState(agency?.name || '');
   
@@ -42,12 +48,12 @@ export default function AgencyOwnerSettingsPage() {
     if (agency?.name) setAgencyName(agency.name);
   }, [agency?.name]);
   
-  // Mock usage data for now
-  const usage = {
-    teamMemberCount: 3,
-    teamMemberLimit: 5,
-    clientCount: 12,
-    clientLimit: 75,
+  // Use real usage data, with fallback for loading states
+  const usage = usageData || {
+    teamMemberCount: 0,
+    teamMemberLimit: 1,
+    clientCount: 0,
+    clientLimit: 10,
   };
 
   const handleSaveAgency = async () => {

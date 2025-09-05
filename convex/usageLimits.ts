@@ -32,12 +32,22 @@ export const getUserUsage = query({
 
     // Count current team members (for agencies)
     let teamMemberCount = 1; // Owner counts as 1
-    if (subscription.planType !== 'freelancer' && subscription.organizationId) {
-      const members = await ctx.db
-        .query("users")
-        .withIndex("by_agency", (q) => q.eq("agencyId", subscription.organizationId))
-        .collect();
-      teamMemberCount = members.length;
+    
+    if (subscription.planType !== 'freelancer') {
+      // Get the user's custom agency
+      const userMembership = await ctx.db
+        .query("agencyMemberships")
+        .withIndex("by_user", (q) => q.eq("userId", args.ownerId))
+        .first();
+      
+      if (userMembership) {
+        // Count all members in the custom agency
+        const allMemberships = await ctx.db
+          .query("agencyMemberships")
+          .withIndex("by_agency", (q) => q.eq("agencyId", userMembership.agencyId))
+          .collect();
+        teamMemberCount = allMemberships.length;
+      }
     }
 
     // Get plan limits
