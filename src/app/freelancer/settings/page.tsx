@@ -5,13 +5,13 @@ import { useUser, useClerk } from '@clerk/nextjs';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { Button } from "@/components/ui/button";
-import { User, Mail, ArrowRight } from 'lucide-react';
+import { User, Mail, ArrowRight, LogOut } from 'lucide-react';
 import { DODO_PLANS } from '@/lib/dodo-config';
 import { useRouter } from 'next/navigation';
 
 export default function FreelancerSettingsPage() {
   const { user, isLoaded } = useUser();
-  const { openUserProfile } = useClerk();
+  const { openUserProfile, signOut } = useClerk();
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
   
@@ -133,6 +133,24 @@ export default function FreelancerSettingsPage() {
           ) : (
             <p className="text-gray-600">No active subscription</p>
           )}
+        </div>
+        
+        {/* Logout Section */}
+        <div className="bg-white p-4 rounded-lg border border-gray-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-medium text-[#444] mb-1">Sign Out</h3>
+              <p className="text-sm text-gray-500">Sign out of your account</p>
+            </div>
+            <Button 
+              variant="outline" 
+              onClick={() => signOut()}
+              className="text-red-600 border-red-200 hover:bg-red-50"
+            >
+              <LogOut className="h-4 w-4 mr-2" />
+              Sign Out
+            </Button>
+          </div>
         </div>
         
       </div>

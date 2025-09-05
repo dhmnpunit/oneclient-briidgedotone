@@ -7,13 +7,13 @@ import { api } from '../../../../convex/_generated/api';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { User, Mail, CreditCard, ArrowRight, Loader2 } from 'lucide-react';
+import { User, Mail, CreditCard, ArrowRight, Loader2, LogOut } from 'lucide-react';
 import { DODO_PLANS } from '@/lib/dodo-config';
 import { useRouter } from 'next/navigation';
 
 export default function AgencyOwnerSettingsPage() {
   const { user, isLoaded } = useUser();
-  const { openUserProfile } = useClerk();
+  const { openUserProfile, signOut } = useClerk();
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
   const [isPortalLoading, setIsPortalLoading] = useState(false);
@@ -278,6 +278,24 @@ export default function AgencyOwnerSettingsPage() {
                 <>Manage Billing & Payments</>
               )}
               {!isPortalLoading && <ArrowRight className="h-4 w-4 ml-2" />}
+            </Button>
+          </div>
+        </div>
+        
+        {/* Logout Section */}
+        <div className="bg-white p-4 rounded-lg border border-gray-200 max-w-2xl">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-medium text-[#444] mb-1">Sign Out</h3>
+              <p className="text-sm text-gray-500">Sign out of your account</p>
+            </div>
+            <Button 
+              variant="outline" 
+              onClick={() => signOut()}
+              className="text-red-600 border-red-200 hover:bg-red-50"
+            >
+              <LogOut className="h-4 w-4 mr-2" />
+              Sign Out
             </Button>
           </div>
         </div>
