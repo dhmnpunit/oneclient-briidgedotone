@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MoreHorizontal, Plus, X, Briefcase, Mail, Clock, Award, Calendar, Download, User, AtSign, CheckCircle, UserPlus } from "lucide-react";
 import { FolderOpenIcon } from "@heroicons/react/24/outline";
+import { FolderOpen } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -433,7 +434,7 @@ export default function TeamPage() {
                       <div key={project._id} className="py-2 px-3 bg-gray-50 rounded-lg">
                         <div className="flex items-center gap-3">
                           <div className="flex-shrink-0">
-                            <FolderOpenIcon className="h-5 w-5 text-black" />
+                            <FolderOpen className="h-5 w-5 text-black" />
                           </div>
                           <div className="flex-1">
                             <div className="flex items-center justify-between">
@@ -484,9 +485,12 @@ export default function TeamPage() {
                             <div className="flex items-center justify-between">
                               <div>
                                 <p className="text-sm font-medium text-gray-900">{client.name || client.email}</p>
-                                <p className="text-xs text-gray-500 mt-1">
-                                  {client.projectCount} project{client.projectCount !== 1 ? 's' : ''}
-                                </p>
+                                <div className="flex items-center gap-1 mt-1">
+                                  <FolderOpen className="h-3 w-3 text-gray-500" />
+                                  <p className="text-xs text-gray-500">
+                                    {client.projectCount} project{client.projectCount !== 1 ? 's' : ''}
+                                  </p>
+                                </div>
                               </div>
                               <div className="text-right">
                                 <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
