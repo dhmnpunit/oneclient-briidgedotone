@@ -558,15 +558,6 @@ export default function TeamPage() {
             <div className="p-4 border-t border-gray-200 bg-gray-50 space-y-3">
               <div className="grid grid-cols-2 gap-2">
                 <Button 
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
-                  onClick={() => {
-                    alert('Assign to project functionality coming soon');
-                  }}
-                >
-                  <Plus className="h-4 w-4 mr-1" />
-                  Assign
-                </Button>
-                <Button 
                   variant="outline"
                   onClick={() => {
                     alert('View tasks functionality coming soon');
@@ -575,15 +566,15 @@ export default function TeamPage() {
                   <Calendar className="h-4 w-4 mr-1" />
                   Tasks
                 </Button>
+                <Button 
+                  variant="outline"
+                  className=""
+                  onClick={() => window.location.href = `/agency-owner/messages?user=${selectedTeamMember._id}`}
+                >
+                  <Mail className="h-4 w-4 mr-2" />
+                  Send Message
+                </Button>
               </div>
-              <Button 
-                variant="outline"
-                className="w-full"
-                onClick={() => window.location.href = `/agency-owner/messages?user=${selectedTeamMember._id}`}
-              >
-                <Mail className="h-4 w-4 mr-2" />
-                Send Message
-              </Button>
             </div>
           </>
         )}
