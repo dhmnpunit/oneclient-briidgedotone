@@ -4,9 +4,7 @@ import React, { useState } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MoreHorizontal, Plus, X, Briefcase, Mail, Clock, Award, Calendar, Download, User, AtSign, CheckCircle, UserPlus } from "lucide-react";
-import { FolderOpenIcon } from "@heroicons/react/24/outline";
-import { FolderOpen } from "lucide-react";
+import { MoreHorizontal, Plus, X, Briefcase, Mail, Clock, Award, Calendar, Download, User, AtSign, CheckCircle, UserPlus, FolderOpen, ListTodo, CircleCheckBig } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -406,18 +404,27 @@ export default function TeamPage() {
                 <h5 className="text-sm font-medium text-gray-700 mb-3">Current Workload</h5>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Active Projects</span>
+                    <div className="flex items-center gap-2">
+                      <FolderOpen className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Active Projects</span>
+                    </div>
                     <span className="text-sm font-medium text-gray-900">0</span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Pending Tasks</span>
+                    <div className="flex items-center gap-2">
+                      <ListTodo className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Pending Tasks</span>
+                    </div>
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-gray-900">0</span>
                       <span className="text-xs text-gray-500">(0 overdue)</span>
                     </div>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Availability Status</span>
+                    <div className="flex items-center gap-2">
+                      <CircleCheckBig className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm text-gray-600">Availability Status</span>
+                    </div>
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
                       Available
                     </span>
