@@ -696,12 +696,11 @@ export const ProjectDetailPanel = ({
         </div>
 
         {/* Fixed Footer */}
-        <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-4 flex gap-4">
-          <Button variant="outline" className="flex-1 h-10 space-x-2">
-            <FileText className="h-4 w-4" />
-            <span>Generate Report</span>
-          </Button>
-          <Button className="flex-1 bg-primary hover:bg-primary/90 text-white h-10 space-x-2">
+        <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-4">
+          <Button 
+            className="w-full bg-primary hover:bg-primary/90 text-white h-10 space-x-2"
+            onClick={() => onEditProject(selectedProject!)}
+          >
             <PencilSquareIcon className="h-4 w-4" />
             <span>Edit Project</span>
           </Button>

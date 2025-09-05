@@ -173,10 +173,6 @@ export default function ProjectsPage() {
               <SelectItem value="planned">Planned</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline">
-            <Download className="h-4 w-4 mr-2" />
-            Export
-          </Button>
           <Button onClick={handleAddNewProject}>
             <Plus className="h-4 w-4 mr-2" />
             New Project
