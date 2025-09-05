@@ -21,15 +21,15 @@ export default function FreelancerSettingsPage() {
     user?.id ? { ownerId: user.id } : "skip"
   );
   
-  // Get client count for usage
-  const clients = useQuery(
-    api.clients.getClientsByOwner,
+  // Get real usage data
+  const usageData = useQuery(
+    api.usageLimits.getUserUsage,
     user?.id ? { ownerId: user.id } : "skip"
   );
   
-  // Calculate usage
-  const usage = {
-    clientCount: clients?.length || 0,
+  // Use real usage data, with fallback for loading states
+  const usage = usageData || {
+    clientCount: 0,
     clientLimit: 10,
   };
 
@@ -119,10 +119,15 @@ export default function FreelancerSettingsPage() {
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-1.5">
                   <div 
-                    className="h-1.5 rounded-full bg-green-500"
+                    className={`h-1.5 rounded-full ${
+                      (usage.clientCount / usage.clientLimit) > 0.8 ? 'bg-yellow-500' : 'bg-green-500'
+                    }`}
                     style={{ width: `${Math.min(usage.clientCount / usage.clientLimit * 100, 100)}%` }}
                   />
                 </div>
+                <p className="text-xs text-gray-500 mt-1">
+                  {usage.clientLimit - usage.clientCount} client slots available
+                </p>
               </div>
             </div>
           ) : (
