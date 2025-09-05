@@ -115,7 +115,7 @@ const defaultTiers: PricingTier[] = [
       name: "Freelancer",
       price: {
         monthly: 25,
-        yearly: 240,
+        yearly: 250,
       },
       description: "For independent freelancers managing their own clients",
       color: "amber",
@@ -166,8 +166,8 @@ const defaultTiers: PricingTier[] = [
     {
       name: "Agency",
       price: {
-        monthly: 79, // Default to team_small
-        yearly: 790,
+        monthly: 145, // Default to team_small
+        yearly: 1450,
       },
       description: "Perfect for growing teams",
       highlight: true,
