@@ -167,6 +167,10 @@ export default function TasksTablePage() {
   // Mutation for creating tasks
   const createTaskMutation = useMutation(api.tasks.createTask);
   
+  // Mutations for editing and updating tasks
+  const updateTaskMutation = useMutation(api.tasks.updateTask);
+  const updateTaskStatusMutation = useMutation(api.tasks.updateTaskStatus);
+  
   
   // Comment mutations
   const createCommentMutation = useMutation(api.taskComments.createComment);
@@ -197,6 +201,10 @@ export default function TasksTablePage() {
   const [newComment, setNewComment] = useState("");
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState("");
+  
+  // Edit task state
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editedTask, setEditedTask] = useState<Partial<Task> | null>(null);
   // Tasks are now managed by Convex real-time queries
   // const [tasksData, setTasksData] = useState<Task[]>(tasks);
 
@@ -432,6 +440,67 @@ export default function TasksTablePage() {
     setTaskDetailPanelOpen(true);
     setIsEditingTitle(false);
     setEditedTitle(task.title);
+    setIsEditMode(false);
+    setEditedTask(null);
+  };
+  
+  // Handle edit task mode
+  const handleEditTask = () => {
+    if (!selectedTask) return;
+    
+    setIsEditMode(true);
+    setEditedTask({
+      title: selectedTask.title,
+      description: selectedTask.description || '',
+      priority: selectedTask.priority,
+      dueDate: selectedTask.dueDate,
+      assignedTo: selectedTask.assignedTo
+    });
+  };
+  
+  // Handle save task edits
+  const handleSaveTaskEdits = async () => {
+    if (!selectedTask || !editedTask || !editedTask.title?.trim()) return;
+    
+    try {
+      await updateTaskMutation({
+        taskId: selectedTask._id as any,
+        title: editedTask.title.trim(),
+        description: editedTask.description || undefined,
+        priority: editedTask.priority,
+        dueDate: editedTask.dueDate,
+        assignedTo: editedTask.assignedTo || undefined
+      });
+      
+      setIsEditMode(false);
+      setEditedTask(null);
+      // Task will be updated automatically via Convex real-time
+    } catch (error) {
+      console.error('Failed to update task:', error);
+      alert('Failed to update task. Please try again.');
+    }
+  };
+  
+  // Handle cancel task edits
+  const handleCancelTaskEdits = () => {
+    setIsEditMode(false);
+    setEditedTask(null);
+  };
+  
+  // Handle mark as complete
+  const handleMarkAsComplete = async () => {
+    if (!selectedTask) return;
+    
+    try {
+      await updateTaskStatusMutation({
+        taskId: selectedTask._id as any,
+        status: 'completed'
+      });
+      // Task will be updated automatically via Convex real-time
+    } catch (error) {
+      console.error('Failed to mark task as complete:', error);
+      alert('Failed to mark task as complete. Please try again.');
+    }
   };
 
   // Add comment handler
@@ -779,7 +848,10 @@ export default function TasksTablePage() {
                                 <DropdownMenuItem onClick={() => handleOpenTaskDetail(task)}>
                                   View Details
                                 </DropdownMenuItem>
-                                <DropdownMenuItem>Edit Task</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => {
+                                  handleOpenTaskDetail(task);
+                                  setTimeout(() => handleEditTask(), 100); // Small delay to ensure task is loaded
+                                }}>Edit Task</DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem>Change Status</DropdownMenuItem>
                                 <DropdownMenuItem>Reassign</DropdownMenuItem>
@@ -808,21 +880,129 @@ export default function TasksTablePage() {
         {selectedTask && selectedTask._id && (
           <>
             {/* Header */}
-            <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50 flex justify-between items-center">
-              <div className="flex items-center space-x-3">
-                <h3 className="text-lg font-semibold text-gray-900">{selectedTask.title}</h3>
-                {getStatusBadge(selectedTask.status)}
-                {getPriorityBadge(selectedTask.priority)}
+            <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50">
+              <div className="flex justify-between items-center">
+                <div className="flex items-center space-x-3">
+                  <h3 className="text-lg font-semibold text-gray-900">
+                    {isEditMode ? 'Edit Task' : selectedTask.title}
+                  </h3>
+                  {!isEditMode && (
+                    <>
+                      {getStatusBadge(selectedTask.status)}
+                      {getPriorityBadge(selectedTask.priority)}
+                    </>
+                  )}
+                </div>
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTaskDetailPanelOpen(false)} title="Close Panel">
+                  <X className="h-5 w-5 text-gray-500" />
+                </Button>
               </div>
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTaskDetailPanelOpen(false)} title="Close Panel">
-                <X className="h-5 w-5 text-gray-500" />
-              </Button>
+              {isEditMode && (
+                <div className="mt-2 text-sm text-gray-600">
+                  Update task information
+                </div>
+              )}
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <div className="flex-1 overflow-y-auto p-6 space-y-5 pb-20">
+              {isEditMode && editedTask ? (
+                /* Edit Mode Form */
+                <>
+                  {/* Task Title */}
+                  <div>
+                    <label htmlFor="edit-task-title" className="block text-sm font-medium text-gray-700 mb-1">
+                      Task Title <span className="text-red-500">*</span>
+                    </label>
+                    <Input
+                      id="edit-task-title"
+                      type="text"
+                      value={editedTask.title || ''}
+                      onChange={(e) => setEditedTask(prev => prev ? ({ ...prev, title: e.target.value }) : null)}
+                      placeholder="Enter task title"
+                      required
+                      autoFocus
+                    />
+                  </div>
 
-              {/* Task Overview Information */}
+                  {/* Task Description */}
+                  <div>
+                    <label htmlFor="edit-task-description" className="block text-sm font-medium text-gray-700 mb-1">
+                      Description
+                    </label>
+                    <Textarea
+                      id="edit-task-description"
+                      value={editedTask.description || ''}
+                      onChange={(e) => setEditedTask(prev => prev ? ({ ...prev, description: e.target.value }) : null)}
+                      placeholder="Add details about the task..."
+                      rows={4}
+                    />
+                  </div>
+
+                  {/* Priority and Due Date */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="edit-task-priority" className="block text-sm font-medium text-gray-700 mb-1">
+                        Priority
+                      </label>
+                      <Select 
+                        value={editedTask.priority || 'medium'} 
+                        onValueChange={(value: Task['priority']) => setEditedTask(prev => prev ? ({ ...prev, priority: value }) : null)}
+                      >
+                        <SelectTrigger id="edit-task-priority">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="low">Low</SelectItem>
+                          <SelectItem value="medium">Medium</SelectItem>
+                          <SelectItem value="high">High</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div>
+                      <label htmlFor="edit-task-due-date" className="block text-sm font-medium text-gray-700 mb-1">
+                        Due Date
+                      </label>
+                      <Input
+                        id="edit-task-due-date"
+                        type="date"
+                        value={editedTask.dueDate ? new Date(editedTask.dueDate).toISOString().split('T')[0] : ''}
+                        onChange={(e) => {
+                          const dateValue = e.target.value ? new Date(e.target.value).getTime() : undefined;
+                          setEditedTask(prev => prev ? ({ ...prev, dueDate: dateValue }) : null);
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Assignee */}
+                  <div>
+                    <label htmlFor="edit-task-assignee" className="block text-sm font-medium text-gray-700 mb-1">
+                      Assignee
+                    </label>
+                    <Select 
+                      value={editedTask.assignedTo || 'unassigned'} 
+                      onValueChange={(value) => setEditedTask(prev => prev ? ({ ...prev, assignedTo: value === 'unassigned' ? undefined : value }) : null)}
+                    >
+                      <SelectTrigger id="edit-task-assignee">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="unassigned">Unassigned</SelectItem>
+                        {(agencyMembersFromDb || []).map((member) => (
+                          <SelectItem key={member.clerkId} value={member.clerkId}>
+                            {member.name || member.email?.split('@')[0] || 'Unknown'}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </>
+              ) : (
+                /* View Mode */
+                <>
+                  {/* Task Overview Information */}
               <div>
                 <h5 className="text-sm font-medium text-gray-700 mb-3">Task Overview</h5>
                 <div className="space-y-3">
@@ -945,19 +1125,35 @@ export default function TasksTablePage() {
                   </div>
                 </div>
               </div>
+                </>
+              )}
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-gray-200 bg-gray-50 space-y-3">
-              <Button variant="outline" className="w-full">
-                Edit Task
-              </Button>
-              
-              {selectedTask.status !== 'completed' && (
-                <Button className="w-full">
-                  <CheckCircle className="h-4 w-4 mr-2" />
-                  Mark as Complete
-                </Button>
+            <div className="p-4 border-t border-gray-200 bg-gray-50 absolute bottom-0 left-0 right-0">
+              {!isEditMode ? (
+                <div className="space-y-3">
+                  <Button variant="outline" className="w-full" onClick={handleEditTask}>
+                    <PencilSquareIcon className="h-4 w-4 mr-2" />
+                    Edit Task
+                  </Button>
+                  
+                  {selectedTask.status !== 'completed' && (
+                    <Button className="w-full" onClick={handleMarkAsComplete}>
+                      <CheckCircle className="h-4 w-4 mr-2" />
+                      Mark as Complete
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <div className="flex justify-end space-x-3">
+                  <Button variant="ghost" onClick={handleCancelTaskEdits}>
+                    Cancel
+                  </Button>
+                  <Button onClick={handleSaveTaskEdits} disabled={!editedTask?.title?.trim()}>
+                    Save Changes
+                  </Button>
+                </div>
               )}
             </div>
           </>
