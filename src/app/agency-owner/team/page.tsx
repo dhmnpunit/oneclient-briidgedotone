@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MoreHorizontal, Plus, X, Briefcase, Mail, Clock, Award, Calendar, Download, User, AtSign, CheckCircle, UserPlus, FolderOpen, ListTodo, CircleCheckBig, Shield, Hash, Target, TrendingUp } from "lucide-react";
+import { MoreHorizontal, Plus, X, Briefcase, Mail, Clock, Award, Calendar, Download, User, AtSign, CheckCircle, UserPlus, FolderOpen, ListTodo, CircleCheckBig, Shield, Hash, Target, TrendingUp, UserCheck, Trophy, Zap } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -381,7 +381,7 @@ export default function TeamPage() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
                     <div className="flex items-center gap-2">
-                      <AtSign className="h-4 w-4 text-gray-500" />
+                      <Mail className="h-4 w-4 text-gray-500" />
                       <span className="text-sm text-gray-600">Email</span>
                     </div>
                     <span className="text-sm font-medium text-gray-900">{selectedTeamMember.email || 'No email'}</span>
@@ -395,7 +395,7 @@ export default function TeamPage() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
                     <div className="flex items-center gap-2">
-                      <Shield className="h-4 w-4 text-gray-500" />
+                      <UserCheck className="h-4 w-4 text-gray-500" />
                       <span className="text-sm text-gray-600">Role</span>
                     </div>
                     <span className="text-sm font-medium text-gray-900">{formatRole(selectedTeamMember.businessRole)}</span>
@@ -550,14 +550,14 @@ export default function TeamPage() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
                     <div className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 text-gray-500" />
+                      <Trophy className="h-4 w-4 text-gray-500" />
                       <span className="text-sm text-gray-600">Completed Projects</span>
                     </div>
                     <span className="text-sm font-medium text-gray-900">0</span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
                     <div className="flex items-center gap-2">
-                      <Target className="h-4 w-4 text-gray-500" />
+                      <Zap className="h-4 w-4 text-gray-500" />
                       <span className="text-sm text-gray-600">Task Completion Rate</span>
                     </div>
                     <span className="text-sm font-medium text-gray-900">New Member</span>
