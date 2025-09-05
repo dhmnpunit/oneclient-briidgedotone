@@ -30,6 +30,7 @@ import type * as subscriptions from "../subscriptions.js";
 import type * as taskComments from "../taskComments.js";
 import type * as taskSubtasks from "../taskSubtasks.js";
 import type * as tasks from "../tasks.js";
+import type * as testActivity from "../testActivity.js";
 import type * as usageLimits from "../usageLimits.js";
 import type * as userMetrics from "../userMetrics.js";
 import type * as userSettings from "../userSettings.js";
@@ -61,6 +62,7 @@ declare const fullApi: ApiFromModules<{
   taskComments: typeof taskComments;
   taskSubtasks: typeof taskSubtasks;
   tasks: typeof tasks;
+  testActivity: typeof testActivity;
   usageLimits: typeof usageLimits;
   userMetrics: typeof userMetrics;
   userSettings: typeof userSettings;
