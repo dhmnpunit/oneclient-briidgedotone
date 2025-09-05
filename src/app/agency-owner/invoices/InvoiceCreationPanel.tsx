@@ -169,6 +169,13 @@ export default function InvoiceCreationPanel({ isOpen, onClose }: InvoiceCreatio
         taxRate: taxRate ? parseFloat(taxRate) : undefined,
         notes: notes || undefined,
         items,
+        // Pass company info (only if different from defaults)
+        companyName: companyName,
+        companyAddress: companyAddress,
+        companyCity: companyCity,
+        companyState: companyState,
+        companyZip: companyZip,
+        companyEmail: companyEmail,
       });
       
       // Close panel on success

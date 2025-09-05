@@ -58,6 +58,13 @@ interface Invoice {
   taxRate: number;
   taxAmount: number;
   discount: number;
+  // Company info fields
+  companyName: string;
+  companyAddress: string;
+  companyCity: string;
+  companyState: string;
+  companyZip: string;
+  companyEmail: string;
 }
 
 // Sample invoice data
@@ -255,6 +262,13 @@ export default function InvoicesPage() {
         taxRate: invoice.taxRate || 0,
         taxAmount: invoice.taxAmount || 0,
         discount: invoice.discount || 0,
+        // Company info from invoice (falls back to current user if not set)
+        companyName: invoice.companyName || currentUserInfo?.company || currentUserInfo?.name || "Your Company Name",
+        companyAddress: invoice.companyAddress || currentUserInfo?.address || "123 Business Street", 
+        companyCity: invoice.companyCity || currentUserInfo?.city || "City",
+        companyState: invoice.companyState || currentUserInfo?.state || "State",
+        companyZip: invoice.companyZip || currentUserInfo?.zip || "12345",
+        companyEmail: invoice.companyEmail || currentUserInfo?.email || "contact@yourcompany.com",
         items: invoice.items?.map((item: any) => ({
           id: item._id,
           description: item.description,
@@ -399,14 +413,14 @@ export default function InvoicesPage() {
       
       // Company info
       pdf.setFontSize(16);
-      pdf.text(currentUserInfo?.company || currentUserInfo?.name || "Your Company Name", 190, 20, { align: 'right' });
+      pdf.text(selectedInvoice.companyName, 190, 20, { align: 'right' });
       pdf.setFontSize(10);
-      pdf.text(currentUserInfo?.address || "123 Business Street", 190, 28, { align: 'right' });
-      const cityStateLine = currentUserInfo?.city && currentUserInfo?.state ? 
-        `${currentUserInfo.city}, ${currentUserInfo.state} ${currentUserInfo?.zip || ''}`.trim() : 
-        "City, State 12345";
-      pdf.text(cityStateLine, 190, 34, { align: 'right' });
-      pdf.text(currentUserInfo?.email || "contact@yourcompany.com", 190, 40, { align: 'right' });
+      pdf.text(selectedInvoice.companyAddress, 190, 28, { align: 'right' });
+      const cityStateLine = selectedInvoice.companyCity && selectedInvoice.companyState ? 
+        `${selectedInvoice.companyCity}, ${selectedInvoice.companyState} ${selectedInvoice.companyZip || ''}`.trim() : 
+        "";
+      if (cityStateLine) pdf.text(cityStateLine, 190, 34, { align: 'right' });
+      pdf.text(selectedInvoice.companyEmail, 190, 40, { align: 'right' });
       
       // Divider
       pdf.setDrawColor(220, 220, 220);
@@ -984,14 +998,14 @@ export default function InvoicesPage() {
                   </div>
                   <div className="text-right">
                     <div className="text-xl font-bold mb-1">
-                      {currentUserInfo?.company || currentUserInfo?.name || "Your Company Name"}
+                      {selectedInvoice.companyName}
                     </div>
                     <div className="text-sm text-gray-600">
-                      <p>{currentUserInfo?.address || "123 Business Street"}</p>
-                      <p>{currentUserInfo?.city && currentUserInfo?.state ? 
-                         `${currentUserInfo.city}, ${currentUserInfo.state} ${currentUserInfo?.zip || ''}`.trim() : 
-                         "City, State 12345"}</p>
-                      <p>{currentUserInfo?.email || "contact@yourcompany.com"}</p>
+                      <p>{selectedInvoice.companyAddress}</p>
+                      <p>{selectedInvoice.companyCity && selectedInvoice.companyState ? 
+                         `${selectedInvoice.companyCity}, ${selectedInvoice.companyState} ${selectedInvoice.companyZip || ''}`.trim() : 
+                         ""}</p>
+                      <p>{selectedInvoice.companyEmail}</p>
                     </div>
                   </div>
                 </div>

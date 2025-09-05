@@ -335,6 +335,14 @@ export default defineSchema({
     total: v.number(),
     currency: v.string(), // ISO currency code (USD, EUR, etc.)
     
+    // Company information (for display on invoice)
+    companyName: v.optional(v.string()),
+    companyAddress: v.optional(v.string()),
+    companyCity: v.optional(v.string()),
+    companyState: v.optional(v.string()),
+    companyZip: v.optional(v.string()),
+    companyEmail: v.optional(v.string()),
+    
     // Additional information
     notes: v.optional(v.string()),
     termsAndConditions: v.optional(v.string()),
