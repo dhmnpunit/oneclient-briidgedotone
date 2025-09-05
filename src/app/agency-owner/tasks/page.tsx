@@ -453,6 +453,7 @@ export default function TasksTablePage() {
       title: selectedTask.title,
       description: selectedTask.description || '',
       priority: selectedTask.priority,
+      status: selectedTask.status,
       dueDate: selectedTask.dueDate,
       assignedTo: selectedTask.assignedTo
     });
@@ -463,6 +464,7 @@ export default function TasksTablePage() {
     if (!selectedTask || !editedTask || !editedTask.title?.trim()) return;
     
     try {
+      // Update basic task fields
       await updateTaskMutation({
         taskId: selectedTask._id as any,
         title: editedTask.title.trim(),
@@ -471,6 +473,14 @@ export default function TasksTablePage() {
         dueDate: editedTask.dueDate,
         assignedTo: editedTask.assignedTo || undefined
       });
+      
+      // Update status if it changed
+      if (editedTask.status && editedTask.status !== selectedTask.status) {
+        await updateTaskStatusMutation({
+          taskId: selectedTask._id as any,
+          status: editedTask.status
+        });
+      }
       
       setIsEditMode(false);
       setEditedTask(null);
@@ -939,8 +949,29 @@ export default function TasksTablePage() {
                     />
                   </div>
 
-                  {/* Priority and Due Date */}
+                  {/* Status and Priority */}
                   <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="edit-task-status" className="block text-sm font-medium text-gray-700 mb-1">
+                        Status
+                      </label>
+                      <Select 
+                        value={editedTask.status || 'todo'} 
+                        onValueChange={(value: Task['status']) => setEditedTask(prev => prev ? ({ ...prev, status: value }) : null)}
+                      >
+                        <SelectTrigger id="edit-task-status">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="todo">To Do</SelectItem>
+                          <SelectItem value="in_progress">In Progress</SelectItem>
+                          <SelectItem value="review">In Review</SelectItem>
+                          <SelectItem value="blocked">Blocked</SelectItem>
+                          <SelectItem value="completed">Completed</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
                     <div>
                       <label htmlFor="edit-task-priority" className="block text-sm font-medium text-gray-700 mb-1">
                         Priority
@@ -959,21 +990,22 @@ export default function TasksTablePage() {
                         </SelectContent>
                       </Select>
                     </div>
-                    
-                    <div>
-                      <label htmlFor="edit-task-due-date" className="block text-sm font-medium text-gray-700 mb-1">
-                        Due Date
-                      </label>
-                      <Input
-                        id="edit-task-due-date"
-                        type="date"
-                        value={editedTask.dueDate ? new Date(editedTask.dueDate).toISOString().split('T')[0] : ''}
-                        onChange={(e) => {
-                          const dateValue = e.target.value ? new Date(e.target.value).getTime() : undefined;
-                          setEditedTask(prev => prev ? ({ ...prev, dueDate: dateValue }) : null);
-                        }}
-                      />
-                    </div>
+                  </div>
+
+                  {/* Due Date */}
+                  <div>
+                    <label htmlFor="edit-task-due-date" className="block text-sm font-medium text-gray-700 mb-1">
+                      Due Date
+                    </label>
+                    <Input
+                      id="edit-task-due-date"
+                      type="date"
+                      value={editedTask.dueDate ? new Date(editedTask.dueDate).toISOString().split('T')[0] : ''}
+                      onChange={(e) => {
+                        const dateValue = e.target.value ? new Date(e.target.value).getTime() : undefined;
+                        setEditedTask(prev => prev ? ({ ...prev, dueDate: dateValue }) : null);
+                      }}
+                    />
                   </div>
 
                   {/* Assignee */}
@@ -1137,13 +1169,6 @@ export default function TasksTablePage() {
                     <PencilSquareIcon className="h-4 w-4 mr-2" />
                     Edit Task
                   </Button>
-                  
-                  {selectedTask.status !== 'completed' && (
-                    <Button className="w-full" onClick={handleMarkAsComplete}>
-                      <CheckCircle className="h-4 w-4 mr-2" />
-                      Mark as Complete
-                    </Button>
-                  )}
                 </div>
               ) : (
                 <div className="flex justify-end space-x-3">
