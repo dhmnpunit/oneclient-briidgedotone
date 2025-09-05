@@ -79,6 +79,8 @@ export const ProjectDetailPanel = ({
   const [showAddMember, setShowAddMember] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showAddTask, setShowAddTask] = useState(false);
+  const [newTaskTitle, setNewTaskTitle] = useState("");
 
   // Query project assignments to show current team
   const projectAssignments = useQuery(
@@ -108,17 +110,16 @@ export const ProjectDetailPanel = ({
   };
 
   const handleCreateTask = async () => {
-    if (!selectedProject || !user?.id) return;
-    
-    const taskTitle = prompt("Enter task title:");
-    if (!taskTitle || taskTitle.trim() === "") return;
+    if (!newTaskTitle.trim() || !selectedProject || !user?.id) return;
     
     try {
       await createTask({
-        title: taskTitle.trim(),
+        title: newTaskTitle.trim(),
         projectId: selectedProject._id,
         createdBy: user.id,
       });
+      setNewTaskTitle("");
+      setShowAddTask(false);
     } catch (error) {
       console.error("Failed to create task:", error);
       alert("Failed to create task");
@@ -562,15 +563,58 @@ export const ProjectDetailPanel = ({
             
             {/* Tasks tab content */}
             <TabsContent value="tasks" className="space-y-4">
-              {/* Simple Add Task Button */}
-              <Button 
-                onClick={handleCreateTask}
-                variant="outline"
-                className="w-full h-10 border-dashed border-gray-300 hover:border-gray-400 hover:bg-gray-50 text-gray-600"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Add Task
-              </Button>
+              {/* Add Task Form or Button */}
+              {showAddTask ? (
+                <div className="bg-white rounded-lg p-4 border border-gray-200 space-y-4">
+                  <h4 className="text-sm font-medium text-gray-700">Add New Task</h4>
+                  
+                  <div className="space-y-3">
+                    <div>
+                      <Label className="text-sm text-gray-500">Task Title</Label>
+                      <Input
+                        value={newTaskTitle}
+                        onChange={(e) => setNewTaskTitle(e.target.value)}
+                        placeholder="Enter task title"
+                        className="mt-1"
+                        onKeyPress={(e) => {
+                          if (e.key === 'Enter' && newTaskTitle.trim()) {
+                            handleCreateTask();
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="flex gap-2">
+                    <Button 
+                      variant="outline" 
+                      onClick={() => {
+                        setShowAddTask(false);
+                        setNewTaskTitle("");
+                      }} 
+                      className="flex-1"
+                    >
+                      Cancel
+                    </Button>
+                    <Button 
+                      onClick={handleCreateTask}
+                      disabled={!newTaskTitle.trim()}
+                      className="flex-1 bg-black hover:bg-gray-800 text-white"
+                    >
+                      Add Task
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button 
+                  onClick={() => setShowAddTask(true)}
+                  variant="outline"
+                  className="w-full h-10 border-dashed border-gray-300 hover:border-gray-400 hover:bg-gray-50 text-gray-600"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Task
+                </Button>
+              )}
 
               {/* Clean Tasks List */}
               {projectTasks.length > 0 ? (
