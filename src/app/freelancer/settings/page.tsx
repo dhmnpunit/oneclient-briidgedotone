@@ -132,7 +132,7 @@ export default function FreelancerSettingsPage() {
                 <div className="w-full bg-gray-200 rounded-full h-1.5">
                   <div 
                     className={`h-1.5 rounded-full ${
-                      (usage.clientCount / usage.clientLimit) > 0.8 ? 'bg-yellow-500' : 'bg-green-500'
+                      (usage.clientCount / usage.clientLimit) > 0.8 ? 'bg-yellow-500' : 'bg-black'
                     }`}
                     style={{ width: `${Math.min(usage.clientCount / usage.clientLimit * 100, 100)}%` }}
                   />

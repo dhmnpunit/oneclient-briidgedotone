@@ -245,7 +245,7 @@ export default function AgencyOwnerSettingsPage() {
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
                       className={`h-2 rounded-full ${
-                        (usage.teamMemberCount / usage.teamMemberLimit) > 0.8 ? 'bg-yellow-500' : 'bg-green-500'
+                        (usage.teamMemberCount / usage.teamMemberLimit) > 0.8 ? 'bg-yellow-500' : 'bg-black'
                       }`}
                       style={{ width: `${Math.min((usage.teamMemberCount / usage.teamMemberLimit) * 100, 100)}%` }}
                     />
@@ -263,7 +263,7 @@ export default function AgencyOwnerSettingsPage() {
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
                       className={`h-2 rounded-full ${
-                        (usage.clientCount / usage.clientLimit) > 0.8 ? 'bg-yellow-500' : 'bg-green-500'
+                        (usage.clientCount / usage.clientLimit) > 0.8 ? 'bg-yellow-500' : 'bg-black'
                       }`}
                       style={{ width: `${Math.min(usage.clientCount / usage.clientLimit * 100, 100)}%` }}
                     />
