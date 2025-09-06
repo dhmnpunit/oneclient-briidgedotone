@@ -160,7 +160,7 @@ export default function ClientBillingPage() {
     }
   };
 
-  // Generate PDF (reusable function)
+  // Generate PDF (reusable function) - Updated to match agency owner format exactly
   const generateInvoicePDF = async (invoice: ClientInvoice) => {
     const pdf = new jsPDF({
       orientation: 'portrait',
@@ -171,31 +171,42 @@ export default function ClientBillingPage() {
     // Set font styles
     pdf.setFont("helvetica", "normal");
     
-    // Add PDF content directly
+    // Add PDF content directly - matching agency owner format
     // Header section
     pdf.setFontSize(22);
     pdf.text("INVOICE", 20, 20);
     pdf.setFontSize(12);
     pdf.text(invoice.number, 20, 28);
     
-    // Company info (from service provider)
+    // Company info - Use real company data from invoice details
+    const companyName = selectedInvoiceDetails?.companyName || "Your Service Provider";
+    const companyAddress = selectedInvoiceDetails?.companyAddress || "123 Business Street";
+    const companyCity = selectedInvoiceDetails?.companyCity || "City";
+    const companyState = selectedInvoiceDetails?.companyState || "State";
+    const companyZip = selectedInvoiceDetails?.companyZip || "12345";
+    const companyEmail = selectedInvoiceDetails?.companyEmail || "contact@provider.com";
+    
     pdf.setFontSize(16);
-    pdf.text("Service Provider", 190, 20, { align: 'right' });
+    pdf.text(companyName, 190, 20, { align: 'right' });
     pdf.setFontSize(10);
-    pdf.text("Contact your provider", 190, 28, { align: 'right' });
-    pdf.text("for company details", 190, 34, { align: 'right' });
+    pdf.text(companyAddress, 190, 28, { align: 'right' });
+    const cityStateLine = companyCity && companyState ? 
+      `${companyCity}, ${companyState} ${companyZip || ''}`.trim() : 
+      "";
+    if (cityStateLine) pdf.text(cityStateLine, 190, 34, { align: 'right' });
+    pdf.text(companyEmail, 190, 40, { align: 'right' });
     
     // Divider
     pdf.setDrawColor(220, 220, 220);
     pdf.line(20, 45, 190, 45);
     
-    // Client and Invoice Details
+    // Client and Invoice Details - Match agency owner format
     pdf.setFontSize(11);
     pdf.setFont("helvetica", "bold");
-    pdf.text("Billed To:", 20, 55);
+    pdf.text("Bill To:", 20, 55);
     pdf.setFont("helvetica", "normal");
-    pdf.text("You (Client)", 20, 62);
-    pdf.text(user?.primaryEmailAddress?.emailAddress || "Client Email", 20, 68);
+    pdf.text(user?.fullName || "Client Name", 20, 62);
+    pdf.text(user?.primaryEmailAddress?.emailAddress || "client@email.com", 20, 68);
     
     // Invoice dates and status
     pdf.setFont("helvetica", "bold");
@@ -211,18 +222,17 @@ export default function ClientBillingPage() {
     pdf.setFont("helvetica", "bold");
     pdf.text("Status:", 130, 69);
     pdf.setFont("helvetica", "normal");
-    pdf.text(invoice.status, 190, 69, { align: 'right' });
+    const status = invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1);
+    pdf.text(status, 190, 69, { align: 'right' });
     
     // Project info
-    if (invoice.project) {
-      pdf.setFont("helvetica", "bold");
-      pdf.text("Project:", 20, 80);
-      pdf.setFont("helvetica", "normal");
-      pdf.text(invoice.project, 20, 87);
-    }
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Project:", 20, 80);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(invoice.project || "General Services", 20, 87);
     
     // Create table for line items manually
-    const startY = invoice.project ? 95 : 85;
+    const startY = 95;
     const colStart = [20, 120, 135, 165];
     
     // Headers
@@ -250,7 +260,7 @@ export default function ClientBillingPage() {
         pdf.text(item.description, colStart[0], currentY + 5);
         pdf.text(item.quantity.toString(), colStart[1] + 5, currentY + 5, { align: 'center' });
         pdf.text(formatCurrency(item.unitPrice), colStart[2] + 15, currentY + 5, { align: 'right' });
-        pdf.text(formatCurrency(item.totalAmount), colStart[3] + 15, currentY + 5, { align: 'right' });
+        pdf.text(formatCurrency(item.quantity * item.unitPrice), colStart[3] + 15, currentY + 5, { align: 'right' });
         
         currentY += 8;
       });
@@ -264,16 +274,49 @@ export default function ClientBillingPage() {
       currentY += 8;
     }
     
-    // Total row
+    // Calculate totals like agency owner
+    const subtotal = itemsToUse.length > 0 ? 
+      itemsToUse.reduce((sum: number, item: any) => sum + (item.quantity * item.unitPrice), 0) : 
+      invoice.amount;
+    const discount = selectedInvoiceDetails?.discount || 0;
+    const taxRate = selectedInvoiceDetails?.taxRate || 0;
+    const taxAmount = selectedInvoiceDetails?.taxAmount || 0;
+    const total = selectedInvoiceDetails?.total || invoice.amount;
+    
+    // Add some space before totals section
+    currentY += 3;
+    
+    // Subtotal row
     pdf.setDrawColor(220, 220, 220);
     pdf.line(20, currentY, 190, currentY);
-    currentY += 5;
-    pdf.setFont("helvetica", "bold");
-    pdf.text("Total:", 165, currentY + 5);
-    pdf.text(formatCurrency(selectedInvoiceDetails?.total || invoice.amount), 190, currentY + 5, { align: 'right' });
+    currentY += 8;
+    pdf.setFont("helvetica", "normal");
+    pdf.text("Subtotal:", 155, currentY);
+    pdf.text(formatCurrency(subtotal), 190, currentY, { align: 'right' });
+    currentY += 8;
     
-    // Final Y position is after the table
-    const finalY = currentY + 15;
+    // Discount if applicable
+    if (discount > 0) {
+      pdf.text("Discount:", 155, currentY);
+      pdf.text(`-${formatCurrency(discount)}`, 190, currentY, { align: 'right' });
+      currentY += 8;
+    }
+    
+    // Tax if applicable
+    if (taxAmount > 0) {
+      pdf.text(`Tax (${taxRate}%):`, 155, currentY);
+      pdf.text(formatCurrency(taxAmount), 190, currentY, { align: 'right' });
+      currentY += 8;
+    }
+    
+    // Total row with more space
+    currentY += 3;
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Total:", 155, currentY);
+    pdf.text(formatCurrency(total), 190, currentY, { align: 'right' });
+    
+    // Final Y position is after the table with proper spacing
+    const finalY = currentY + 20;
     
     // Add notes if they exist
     if (selectedInvoiceDetails?.notes) {
@@ -283,12 +326,19 @@ export default function ClientBillingPage() {
       pdf.text(selectedInvoiceDetails.notes, 20, finalY + 7);
     }
     
-    // Add footer
+    // Add payment method with proper spacing
+    const paymentY = selectedInvoiceDetails?.notes ? finalY + 25 : finalY;
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Payment Method:", 20, paymentY);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(selectedInvoiceDetails?.paymentMethod || "Credit Card", 20, paymentY + 7);
+    
+    // Add footer with proper spacing
     pdf.setDrawColor(220, 220, 220);
-    pdf.line(20, finalY + 35, 190, finalY + 35);
+    pdf.line(20, paymentY + 20, 190, paymentY + 20);
     pdf.setFontSize(10);
     pdf.setTextColor(100, 100, 100);
-    pdf.text("Thank you for your business!", 105, finalY + 42, { align: 'center' });
+    pdf.text("Thank you for your business!", 105, paymentY + 27, { align: 'center' });
     
     return pdf;
   };
