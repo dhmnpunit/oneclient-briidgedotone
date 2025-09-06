@@ -233,16 +233,16 @@ export default function ClientBillingPage() {
     
     // Create table for line items manually
     const startY = 95;
-    const colStart = [20, 120, 135, 165];
+    const colStart = [20, 105, 140, 170];
     
     // Headers
     pdf.setFont("helvetica", "bold");
     pdf.setFillColor(240, 240, 240);
     pdf.rect(20, startY, 170, 8, 'F');
     pdf.text("Description", colStart[0], startY + 5);
-    pdf.text("Qty", colStart[1] + 5, startY + 5);
+    pdf.text("Qty", colStart[1] + 8, startY + 5, { align: 'center' });
     pdf.text("Unit Price", colStart[2] + 15, startY + 5, { align: 'right' });
-    pdf.text("Total", colStart[3] + 15, startY + 5, { align: 'right' });
+    pdf.text("Total", colStart[3] + 10, startY + 5, { align: 'right' });
     
     // Draw line items - use real data if available
     let currentY = startY + 8;
@@ -258,9 +258,9 @@ export default function ClientBillingPage() {
         
         pdf.setFont("helvetica", "normal");
         pdf.text(item.description, colStart[0], currentY + 5);
-        pdf.text(item.quantity.toString(), colStart[1] + 5, currentY + 5, { align: 'center' });
+        pdf.text(item.quantity.toString(), colStart[1] + 8, currentY + 5, { align: 'center' });
         pdf.text(formatCurrency(item.unitPrice), colStart[2] + 15, currentY + 5, { align: 'right' });
-        pdf.text(formatCurrency(item.quantity * item.unitPrice), colStart[3] + 15, currentY + 5, { align: 'right' });
+        pdf.text(formatCurrency(item.quantity * item.unitPrice), colStart[3] + 10, currentY + 5, { align: 'right' });
         
         currentY += 8;
       });
@@ -268,9 +268,9 @@ export default function ClientBillingPage() {
       // If no items, add a single line item with the total
       pdf.setFont("helvetica", "normal");
       pdf.text("Services Rendered", colStart[0], currentY + 5);
-      pdf.text("1", colStart[1] + 5, currentY + 5, { align: 'center' });
+      pdf.text("1", colStart[1] + 8, currentY + 5, { align: 'center' });
       pdf.text(formatCurrency(invoice.amount), colStart[2] + 15, currentY + 5, { align: 'right' });
-      pdf.text(formatCurrency(invoice.amount), colStart[3] + 15, currentY + 5, { align: 'right' });
+      pdf.text(formatCurrency(invoice.amount), colStart[3] + 10, currentY + 5, { align: 'right' });
       currentY += 8;
     }
     
