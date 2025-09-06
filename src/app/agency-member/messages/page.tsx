@@ -319,7 +319,7 @@ function MessagesContent() {
     if (activeConversation && formattedMessages.length > 0) {
       setActiveConversation(prev => prev ? { ...prev, messages: formattedMessages } : null);
     }
-  }, [formattedMessages.length, activeConversation?.id]);
+  }, [formattedMessages.length]);
 
   // Pre-fill message based on URL context
   useEffect(() => {

@@ -251,7 +251,7 @@ export default function FreelancerMessagesPage() {
     if (activeConversation && formattedMessages.length > 0) {
       setActiveConversation(prev => prev ? { ...prev, messages: formattedMessages } : null);
     }
-  }, [formattedMessages.length, activeConversation?.id]);
+  }, [formattedMessages.length]);
 
   // Filter conversations by search term
   const filteredConversations = formattedConversations.filter(conversation => {
