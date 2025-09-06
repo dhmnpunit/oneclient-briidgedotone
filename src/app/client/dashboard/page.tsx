@@ -485,11 +485,11 @@ export default function ClientDashboardPage() {
             <h2 className="text-xl font-semibold mb-4">Items Needing Your Attention</h2>
             <div className="bg-white border border-gray-200 rounded-lg p-4 h-80">
               {attentionItems.length > 0 ? (
-                <div className="space-y-3 h-full">
-                  {attentionItems.slice(0, 4).map((item: any) => (
+                <div className="space-y-3 h-full overflow-y-auto scrollbar-hide">
+                  {attentionItems.map((item: any) => (
                     <div 
                       key={item.id}
-                      className={`flex items-center justify-between p-3 rounded-md border h-16 ${
+                      className={`flex items-center justify-between p-3 rounded-md border h-16 flex-shrink-0 ${
                         item.priority === 'critical' ? 'bg-red-50 border-red-200' :
                         item.priority === 'high' ? 'bg-amber-50 border-amber-200' :
                         item.priority === 'medium' ? 'bg-purple-50 border-purple-200' :
@@ -520,10 +520,6 @@ export default function ClientDashboardPage() {
                       </Link>
                     </div>
                   ))}
-                  {/* Fill remaining space with empty items if needed */}
-                  {Array.from({ length: Math.max(0, 4 - attentionItems.length) }).map((_, index) => (
-                    <div key={`empty-${index}`} className="h-16"></div>
-                  ))}
                 </div>
               ) : (
                 <div className="h-full flex items-center justify-center">
@@ -546,8 +542,8 @@ export default function ClientDashboardPage() {
             <h2 className="text-xl font-semibold mb-4">What's Happening</h2>
             <div className="bg-white border border-gray-200 rounded-lg p-4 h-80">
               {realActivityFeed.length > 0 ? (
-                <div className="space-y-3 h-full">
-                  {realActivityFeed.slice(0, 4).map((activity: any) => {
+                <div className="space-y-3 h-full overflow-y-auto scrollbar-hide">
+                  {realActivityFeed.map((activity: any) => {
                     // Simple time formatting
                     const getTimeAgo = (timestamp: number) => {
                       const seconds = Math.floor((Date.now() - timestamp) / 1000);
@@ -558,7 +554,7 @@ export default function ClientDashboardPage() {
                     };
                     
                     return (
-                      <div key={activity._id} className="flex items-center justify-between p-3 bg-gray-50 rounded-md border border-gray-200 h-16">
+                      <div key={activity._id} className="flex items-center justify-between p-3 bg-gray-50 rounded-md border border-gray-200 h-16 flex-shrink-0">
                         <div className="flex items-center gap-3">
                           <div className={`h-2 w-2 rounded-full ${
                             activity.type === 'task_completed' ? 'bg-green-500' :
@@ -587,10 +583,6 @@ export default function ClientDashboardPage() {
                       </div>
                     );
                   })}
-                  {/* Fill remaining space with empty items if needed */}
-                  {Array.from({ length: Math.max(0, 4 - realActivityFeed.length) }).map((_, index) => (
-                    <div key={`empty-${index}`} className="h-16"></div>
-                  ))}
                 </div>
               ) : (
                 <div className="h-full flex items-center justify-center">
