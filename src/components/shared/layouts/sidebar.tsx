@@ -22,6 +22,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { useUser, useClerk } from '@clerk/nextjs';
+import { useUnreadMessageCount } from '@/hooks/useUnreadMessageCount';
 
 // Navigation items for each user role
 const navigationItems: Record<UserRole, Array<{
@@ -96,6 +97,7 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { user } = useUser();
   const { openUserProfile } = useClerk();
+  const { unreadCount, hasUnreadMessages } = useUnreadMessageCount();
 
   // Get navigation items for the current user role
   const navItems = navigationItems[userRole];
@@ -147,21 +149,29 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
         <nav className="flex-1 px-2 py-1 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const isActive = pathname === item.href;
+            const isMessagesItem = item.name === 'Messages';
 
             return (
               <Link
                 key={item.name}
                 href={item.href}
                 className={cn(
-                  'flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors',
+                  'flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors',
                   isActive 
                     ? 'bg-white text-[#101828]' 
                     : 'text-[#636c7a] hover:bg-muted/50'
                 )}
                 onClick={() => setIsOpen(false)}
               >
-                <item.icon className={cn('mr-3 h-5 w-5 flex-shrink-0')} />
-                {item.name}
+                <div className="flex items-center">
+                  <item.icon className={cn('mr-3 h-5 w-5 flex-shrink-0')} />
+                  {item.name}
+                </div>
+                {isMessagesItem && hasUnreadMessages && (
+                  <div className="bg-black text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </div>
+                )}
               </Link>
             );
           })}

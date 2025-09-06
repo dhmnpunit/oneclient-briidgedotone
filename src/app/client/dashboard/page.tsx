@@ -8,7 +8,18 @@ import { api } from '../../../../convex/_generated/api';
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { List, MessageSquare, FileText, Package, DollarSign, MoreHorizontal } from "lucide-react"
-import { CheckCircleIcon, ClipboardDocumentListIcon } from "@heroicons/react/24/outline"
+import { 
+  CheckCircleIcon, 
+  ClipboardDocumentListIcon,
+  ExclamationTriangleIcon,
+  InformationCircleIcon,
+  BellAlertIcon,
+  ClockIcon,
+  UserPlusIcon,
+  DocumentCheckIcon,
+  PlusCircleIcon,
+  ArrowPathIcon
+} from "@heroicons/react/24/outline"
 import Link from "next/link"
 import {
   Table,
@@ -241,7 +252,7 @@ export default function ClientDashboardPage() {
   const nextDeadline = getNextDeadline();
 
   const handleRowClick = (projectId: string) => {
-    router.push(`/client/projects?projectId=${projectId}`);
+    router.push('/client/projects');
   };
 
   // Loading state
@@ -483,13 +494,13 @@ export default function ClientDashboardPage() {
           {/* Items Needing Your Attention */}
           <div className="flex flex-col">
             <h2 className="text-xl font-semibold mb-4">Items Needing Your Attention</h2>
-            {attentionItems.length > 0 ? (
-              <div className="bg-white border border-gray-200 rounded-lg p-4">
-                <div className="space-y-3">
+            <div className="bg-white border border-gray-200 rounded-lg p-4 h-80">
+              {attentionItems.length > 0 ? (
+                <div className="space-y-3 h-full overflow-y-auto scrollbar-hide">
                   {attentionItems.map((item: any) => (
                     <div 
                       key={item.id}
-                      className={`flex items-center justify-between p-3 rounded-md border ${
+                      className={`flex items-center justify-between p-3 rounded-md border h-16 flex-shrink-0 ${
                         item.priority === 'critical' ? 'bg-red-50 border-red-200' :
                         item.priority === 'high' ? 'bg-amber-50 border-amber-200' :
                         item.priority === 'medium' ? 'bg-purple-50 border-purple-200' :
@@ -497,12 +508,22 @@ export default function ClientDashboardPage() {
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <div className={`h-2 w-2 rounded-full animate-pulse ${
-                          item.priority === 'critical' ? 'bg-red-500' :
-                          item.priority === 'high' ? 'bg-amber-500' :
-                          item.priority === 'medium' ? 'bg-purple-500' :
-                          'bg-blue-500'
-                        }`}></div>
+                        <div className={`h-7 w-7 ${
+                          item.priority === 'critical' ? 'text-red-500' :
+                          item.priority === 'high' ? 'text-amber-500' :
+                          item.priority === 'medium' ? 'text-purple-500' :
+                          'text-blue-500'
+                        }`}>
+                          {item.priority === 'critical' ? (
+                            <ExclamationTriangleIcon className="h-7 w-7" />
+                          ) : item.priority === 'high' ? (
+                            <BellAlertIcon className="h-7 w-7" />
+                          ) : item.priority === 'medium' ? (
+                            <ClockIcon className="h-7 w-7" />
+                          ) : (
+                            <InformationCircleIcon className="h-7 w-7" />
+                          )}
+                        </div>
                         <span className="text-sm font-medium text-gray-800">
                           {item.title}
                         </span>
@@ -521,28 +542,28 @@ export default function ClientDashboardPage() {
                     </div>
                   ))}
                 </div>
-              </div>
-            ) : (
-              <div className="bg-white border border-gray-200 rounded-lg flex-1 flex items-center justify-center px-6 min-h-[12rem]">
-                <div className="text-center max-w-sm mx-auto">
-                  <div className="w-12 h-12 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
-                    <CheckCircleIcon className="w-6 h-6 text-black" />
+              ) : (
+                <div className="h-full flex items-center justify-center">
+                  <div className="text-center max-w-sm mx-auto">
+                    <div className="w-12 h-12 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
+                      <CheckCircleIcon className="w-6 w-6 text-black" />
+                    </div>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Everything's On Track</h3>
+                    <p className="text-sm text-gray-600">
+                      No urgent items require your attention right now.
+                    </p>
                   </div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Everything's On Track</h3>
-                  <p className="text-sm text-gray-600">
-                    No urgent items require your attention right now.
-                  </p>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           {/* What's Happening */}
           <div className="flex flex-col">
             <h2 className="text-xl font-semibold mb-4">What's Happening</h2>
-            <div className="bg-white border border-gray-200 rounded-lg p-4 flex-1">
+            <div className="bg-white border border-gray-200 rounded-lg p-4 h-80">
               {realActivityFeed.length > 0 ? (
-                <div className="space-y-3 max-h-[400px] overflow-y-auto">
+                <div className="space-y-3 h-full overflow-y-auto scrollbar-hide">
                   {realActivityFeed.map((activity: any) => {
                     // Simple time formatting
                     const getTimeAgo = (timestamp: number) => {
@@ -554,15 +575,27 @@ export default function ClientDashboardPage() {
                     };
                     
                     return (
-                      <div key={activity._id} className="flex items-center justify-between p-3 bg-gray-50 rounded-md border border-gray-200">
+                      <div key={activity._id} className="flex items-center justify-between p-3 bg-gray-50 rounded-md border border-gray-200 h-16 flex-shrink-0">
                         <div className="flex items-center gap-3">
-                          <div className={`h-2 w-2 rounded-full ${
-                            activity.type === 'task_completed' ? 'bg-green-500' :
-                            activity.type === 'task_created' ? 'bg-blue-500' :
-                            activity.type === 'project_status_changed' ? 'bg-purple-500' :
-                            activity.type === 'team_member_assigned' ? 'bg-orange-500' :
-                            'bg-gray-400'
-                          }`}></div>
+                          <div className={`h-7 w-7 ${
+                            activity.type === 'task_completed' ? 'text-green-500' :
+                            activity.type === 'task_created' ? 'text-blue-500' :
+                            activity.type === 'project_status_changed' ? 'text-purple-500' :
+                            activity.type === 'team_member_assigned' ? 'text-orange-500' :
+                            'text-gray-400'
+                          }`}>
+                            {activity.type === 'task_completed' ? (
+                              <DocumentCheckIcon className="h-7 w-7" />
+                            ) : activity.type === 'task_created' ? (
+                              <PlusCircleIcon className="h-7 w-7" />
+                            ) : activity.type === 'project_status_changed' ? (
+                              <ArrowPathIcon className="h-7 w-7" />
+                            ) : activity.type === 'team_member_assigned' ? (
+                              <UserPlusIcon className="h-7 w-7" />
+                            ) : (
+                              <InformationCircleIcon className="h-7 w-7" />
+                            )}
+                          </div>
                           <div>
                             <span className="text-sm font-medium text-gray-800">
                               {activity.description}
@@ -585,7 +618,7 @@ export default function ClientDashboardPage() {
                   })}
                 </div>
               ) : (
-                <div className="flex items-center justify-center px-6 py-8">
+                <div className="h-full flex items-center justify-center">
                   <div className="text-center max-w-sm mx-auto">
                     <div className="w-12 h-12 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
                       <ClipboardDocumentListIcon className="w-6 h-6 text-black" />

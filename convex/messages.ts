@@ -612,3 +612,108 @@ export const getAvailableUsersForConversations = query({
     return availableUsers;
   },
 });
+
+// Get total unread message count for current user (for sidebar badge)
+export const getTotalUnreadMessageCount = query({
+  args: {},
+  handler: async (ctx) => {
+    const user = await getCurrentUser(ctx);
+    
+    // Get all conversations for the user
+    const allConversations = await ctx.db
+      .query("conversations")
+      .order("desc")
+      .collect();
+    
+    // Filter conversations the user is part of
+    const userConversations = allConversations.filter(conv => 
+      conv.participants.includes(user.clerkId)
+    );
+    
+    let totalUnreadCount = 0;
+    
+    // Count unread messages across all conversations
+    for (const conv of userConversations) {
+      const messages = await ctx.db
+        .query("messages")
+        .withIndex("by_conversation", (q: any) => 
+          q.eq("conversationId", conv._id)
+        )
+        .filter((q: any) => q.eq(q.field("isDeleted"), false))
+        .collect();
+      
+      // Count messages not sent by current user and not read
+      for (const message of messages) {
+        if (message.senderId !== user.clerkId) {
+          const readRecord = await ctx.db
+            .query("messageReads")
+            .withIndex("by_message_user", (q: any) => 
+              q.eq("messageId", message._id).eq("userId", user.clerkId)
+            )
+            .first();
+          
+          if (!readRecord) {
+            totalUnreadCount++;
+          }
+        }
+      }
+    }
+    
+    return totalUnreadCount;
+  },
+});
+
+// Test utility - create sample message data (for development/testing only)
+export const createTestMessage = mutation({
+  args: {
+    fromUserId: v.string(),
+    toUserId: v.string(), 
+    content: v.string()
+  },
+  handler: async (ctx, args) => {
+    // Create or get conversation between these users
+    const allConversations = await ctx.db
+      .query("conversations")
+      .filter((q: any) => q.eq(q.field("type"), "direct"))
+      .collect();
+    
+    let conversation = allConversations.find(conv => 
+      conv.participants.includes(args.fromUserId) && 
+      conv.participants.includes(args.toUserId)
+    );
+    
+    if (!conversation) {
+      // Create new conversation
+      const conversationId = await ctx.db.insert("conversations", {
+        type: "direct",
+        participants: [args.fromUserId, args.toUserId],
+        createdBy: args.fromUserId,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+      const newConversation = await ctx.db.get(conversationId);
+      if (!newConversation) throw new Error("Failed to retrieve created conversation");
+      conversation = newConversation;
+    }
+    
+    const now = Date.now();
+    
+    // Create the message
+    const messageId = await ctx.db.insert("messages", {
+      conversationId: conversation._id,
+      senderId: args.fromUserId,
+      content: args.content,
+      timestamp: now,
+      isDeleted: false,
+    });
+    
+    // Update conversation with last message info
+    await ctx.db.patch(conversation._id, {
+      lastMessage: args.content,
+      lastMessageAt: now,
+      updatedAt: now,
+    });
+    
+    return { messageId, conversationId: conversation._id };
+  },
+});
