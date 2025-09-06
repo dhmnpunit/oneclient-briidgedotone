@@ -216,7 +216,7 @@ export default function MessagesPage() {
     if (activeConversation && formattedMessages.length > 0) {
       setActiveConversation(prev => prev ? { ...prev, messages: formattedMessages } : null);
     }
-  }, [formattedMessages.length, activeConversation?.id]);
+  }, [formattedMessages.length]);
 
   // Format timestamp
   const formatTimestamp = (timestamp: string) => {
