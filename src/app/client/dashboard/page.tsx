@@ -508,20 +508,20 @@ export default function ClientDashboardPage() {
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <div className={`h-6 w-6 ${
+                        <div className={`h-7 w-7 ${
                           item.priority === 'critical' ? 'text-red-500' :
                           item.priority === 'high' ? 'text-amber-500' :
                           item.priority === 'medium' ? 'text-purple-500' :
                           'text-blue-500'
                         }`}>
                           {item.priority === 'critical' ? (
-                            <ExclamationTriangleIcon className="h-6 w-6" />
+                            <ExclamationTriangleIcon className="h-7 w-7" />
                           ) : item.priority === 'high' ? (
-                            <BellAlertIcon className="h-6 w-6" />
+                            <BellAlertIcon className="h-7 w-7" />
                           ) : item.priority === 'medium' ? (
-                            <ClockIcon className="h-6 w-6" />
+                            <ClockIcon className="h-7 w-7" />
                           ) : (
-                            <InformationCircleIcon className="h-6 w-6" />
+                            <InformationCircleIcon className="h-7 w-7" />
                           )}
                         </div>
                         <span className="text-sm font-medium text-gray-800">
@@ -577,7 +577,7 @@ export default function ClientDashboardPage() {
                     return (
                       <div key={activity._id} className="flex items-center justify-between p-3 bg-gray-50 rounded-md border border-gray-200 h-16 flex-shrink-0">
                         <div className="flex items-center gap-3">
-                          <div className={`h-6 w-6 ${
+                          <div className={`h-7 w-7 ${
                             activity.type === 'task_completed' ? 'text-green-500' :
                             activity.type === 'task_created' ? 'text-blue-500' :
                             activity.type === 'project_status_changed' ? 'text-purple-500' :
@@ -585,15 +585,15 @@ export default function ClientDashboardPage() {
                             'text-gray-400'
                           }`}>
                             {activity.type === 'task_completed' ? (
-                              <DocumentCheckIcon className="h-6 w-6" />
+                              <DocumentCheckIcon className="h-7 w-7" />
                             ) : activity.type === 'task_created' ? (
-                              <PlusCircleIcon className="h-6 w-6" />
+                              <PlusCircleIcon className="h-7 w-7" />
                             ) : activity.type === 'project_status_changed' ? (
-                              <ArrowPathIcon className="h-6 w-6" />
+                              <ArrowPathIcon className="h-7 w-7" />
                             ) : activity.type === 'team_member_assigned' ? (
-                              <UserPlusIcon className="h-6 w-6" />
+                              <UserPlusIcon className="h-7 w-7" />
                             ) : (
-                              <InformationCircleIcon className="h-6 w-6" />
+                              <InformationCircleIcon className="h-7 w-7" />
                             )}
                           </div>
                           <div>
