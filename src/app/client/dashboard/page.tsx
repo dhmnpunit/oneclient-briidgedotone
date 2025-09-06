@@ -252,7 +252,7 @@ export default function ClientDashboardPage() {
   const nextDeadline = getNextDeadline();
 
   const handleRowClick = (projectId: string) => {
-    router.push(`/client/projects?projectId=${projectId}`);
+    router.push('/client/projects');
   };
 
   // Loading state
