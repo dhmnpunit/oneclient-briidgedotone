@@ -500,7 +500,7 @@ export default function ClientBillingPage() {
                   Preview
                 </Button>
                 <Button 
-                  className="flex-1 bg-emerald-600 hover:bg-emerald-700"
+                  className="flex-1 bg-black hover:bg-gray-800"
                   onClick={downloadInvoicePDF}
                   disabled={isGeneratingPDF}
                 >
