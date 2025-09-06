@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Download, X, FileText } from "lucide-react"
+import { Download, X, FileText, Calendar, Clock, Building, CreditCard, AlertCircle, Check, Eye } from "lucide-react"
 import { useQuery } from "convex/react"
 import { useUser } from "@clerk/nextjs"
 import { api } from "../../../../convex/_generated/api"
@@ -355,86 +355,158 @@ export default function ClientBillingPage() {
 
       {/* Invoice Details Slide Panel */}
       <div 
-        className={`fixed top-0 right-0 w-full md:w-[550px] h-full bg-gray-50 shadow-lg transform transition-transform duration-300 ease-in-out z-50 ${
+        className={`fixed top-0 right-0 w-full md:w-[550px] h-full bg-gray-50 transform transition-transform duration-300 ease-in-out z-50 ${
           invoiceDetailPanelOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         {selectedInvoice && (
           <div className="h-full flex flex-col">
-            {/* Header */}
-            <div className="bg-white px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <h3 className="text-xl font-bold text-gray-900">Invoice {selectedInvoice.number}</h3>
-                <StatusBadge status={selectedInvoice.status} />
-              </div>
-              <button
-                onClick={() => setInvoiceDetailPanelOpen(false)}
-                className="text-gray-400 hover:text-gray-600 transition-colors"
+            {/* Fixed Header with Client-friendly Gradient */}
+            <div className="px-6 py-6 border-b border-gray-200 bg-gradient-to-r from-green-50 via-emerald-50 to-green-100">
+              {/* Close button */}
+              <button 
+                onClick={() => setInvoiceDetailPanelOpen(false)} 
+                className="absolute top-4 right-4 text-gray-500 hover:text-gray-700 transition-colors"
               >
-                <X className="h-5 w-5" />
+                <X className="h-6 w-6" />
               </button>
+              
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-xl font-bold text-gray-900">Invoice {selectedInvoice.number}</h3>
+                  <StatusBadge status={selectedInvoice.status} />
+                </div>
+                
+                <div className="flex items-center mt-1">
+                  <div className="flex items-center">
+                    <div className="h-9 w-9 mr-3 bg-white rounded-full border-2 border-emerald-200 flex items-center justify-center">
+                      <FileText className="h-5 w-5 text-emerald-600" />
+                    </div>
+                    <div>
+                      <span className="text-sm font-medium text-gray-700">From your service provider</span>
+                      {selectedInvoice.project && (
+                        <p className="text-xs text-gray-500">Project: {selectedInvoice.project}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-gray-600">Amount Due</span>
+                  <span className="text-xl font-bold text-gray-900">{formatCurrency(selectedInvoice.amount)}</span>
+                </div>
+              </div>
+            </div>
+            
+            {/* Scrollable Content */}
+            <div className="flex-1 overflow-y-auto pb-24">
+              <div className="p-6 space-y-4">
+                {/* Invoice Information */}
+                <div className="bg-white rounded-lg p-4 border border-gray-200">
+                  <h4 className="text-sm font-medium text-gray-700 mb-3">Invoice Information</h4>
+                  
+                  <div className="divide-y divide-gray-100">
+                    <div className="py-2 flex">
+                      <div className="w-1/3 text-sm text-gray-500 flex items-center">
+                        <Calendar className="h-4 w-4 mr-2" />
+                        Received
+                      </div>
+                      <div className="w-2/3 text-sm font-medium text-gray-700">
+                        {selectedInvoice.issueDate}
+                      </div>
+                    </div>
+                    
+                    <div className="py-2 flex">
+                      <div className="w-1/3 text-sm text-gray-500 flex items-center">
+                        <Clock className="h-4 w-4 mr-2" />
+                        Due Date
+                      </div>
+                      <div className="w-2/3 text-sm font-medium text-gray-700">
+                        {selectedInvoice.dueDate}
+                      </div>
+                    </div>
+                    
+                    <div className="py-2 flex">
+                      <div className="w-1/3 text-sm text-gray-500 flex items-center">
+                        <Building className="h-4 w-4 mr-2" />
+                        Invoice #
+                      </div>
+                      <div className="w-2/3 text-sm font-medium text-gray-700">
+                        {selectedInvoice.number}
+                      </div>
+                    </div>
+                    
+                    <div className="py-2 flex">
+                      <div className="w-1/3 text-sm text-gray-500 flex items-center">
+                        <CreditCard className="h-4 w-4 mr-2" />
+                        Status
+                      </div>
+                      <div className="w-2/3 text-sm font-medium text-gray-700">
+                        <StatusBadge status={selectedInvoice.status} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Payment Information - Client Perspective */}
+                <div className="bg-white rounded-lg p-4 border border-gray-200">
+                  <h4 className="text-sm font-medium text-gray-700 mb-3">Payment Details</h4>
+                  
+                  <div className="divide-y divide-gray-100">
+                    <div className="py-2 flex justify-between">
+                      <span className="text-sm text-gray-500">Amount Due</span>
+                      <span className="text-sm font-bold text-gray-900">{formatCurrency(selectedInvoice.amount)}</span>
+                    </div>
+                    
+                    {selectedInvoice.status === 'Overdue' && (
+                      <div className="py-2">
+                        <div className="flex items-center text-red-600 bg-red-50 px-3 py-2 rounded-md">
+                          <AlertCircle className="h-4 w-4 mr-2" />
+                          <span className="text-sm font-medium">Payment overdue - please contact your provider</span>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {selectedInvoice.status === 'Paid' && (
+                      <div className="py-2">
+                        <div className="flex items-center text-green-600 bg-green-50 px-3 py-2 rounded-md">
+                          <Check className="h-4 w-4 mr-2" />
+                          <span className="text-sm font-medium">Payment completed - thank you!</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Notes Section */}
+                {selectedInvoiceDetails?.notes && (
+                  <div className="bg-white rounded-lg p-4 border border-gray-200">
+                    <h4 className="text-sm font-medium text-gray-700 mb-3">Additional Notes</h4>
+                    <p className="text-sm text-gray-600 leading-relaxed">{selectedInvoiceDetails.notes}</p>
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* Content */}
-            <div className="flex-1 overflow-y-auto p-6">
-              <div className="space-y-6">
-                {/* Invoice Info */}
-                <div className="bg-white rounded-lg p-6 shadow-sm">
-                  <h4 className="font-semibold text-gray-900 mb-4">Invoice Details</h4>
-                  <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div>
-                      <p className="text-gray-500">Invoice Number</p>
-                      <p className="font-medium text-gray-900">{selectedInvoice.number}</p>
-                    </div>
-                    <div>
-                      <p className="text-gray-500">Status</p>
-                      <StatusBadge status={selectedInvoice.status} />
-                    </div>
-                    <div>
-                      <p className="text-gray-500">Issue Date</p>
-                      <p className="font-medium text-gray-900">{selectedInvoice.issueDate}</p>
-                    </div>
-                    <div>
-                      <p className="text-gray-500">Due Date</p>
-                      <p className="font-medium text-gray-900">{selectedInvoice.dueDate}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Amount Summary */}
-                <div className="bg-white rounded-lg p-6 shadow-sm">
-                  <h4 className="font-semibold text-gray-900 mb-4">Amount Summary</h4>
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center py-2 border-t border-gray-200">
-                      <span className="font-semibold text-gray-900">Total Amount</span>
-                      <span className="font-bold text-xl text-gray-900">{formatCurrency(selectedInvoice.amount)}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="bg-white rounded-lg p-6 shadow-sm">
-                  <h4 className="font-semibold text-gray-900 mb-4">Actions</h4>
-                  <div className="flex gap-3">
-                    <Button 
-                      variant="outline" 
-                      className="flex-1"
-                      onClick={previewInvoice}
-                    >
-                      <FileText className="h-4 w-4 mr-2" />
-                      View Full Invoice
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      className="flex-1"
-                      onClick={downloadInvoicePDF}
-                      disabled={isGeneratingPDF}
-                    >
-                      <Download className="h-4 w-4 mr-2" />
-                      {isGeneratingPDF ? 'Generating...' : 'Download PDF'}
-                    </Button>
-                  </div>
-                </div>
+            {/* Fixed Footer Actions */}
+            <div className="bg-white border-t border-gray-200 px-6 py-4">
+              <div className="flex gap-3">
+                <Button 
+                  variant="outline" 
+                  className="flex-1"
+                  onClick={previewInvoice}
+                >
+                  <Eye className="h-4 w-4 mr-2" />
+                  Preview
+                </Button>
+                <Button 
+                  className="flex-1 bg-emerald-600 hover:bg-emerald-700"
+                  onClick={downloadInvoicePDF}
+                  disabled={isGeneratingPDF}
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  {isGeneratingPDF ? 'Generating...' : 'Download'}
+                </Button>
               </div>
             </div>
           </div>
