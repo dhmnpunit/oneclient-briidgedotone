@@ -58,8 +58,9 @@ export default function ClientBillingPage() {
   const { user } = useUser();
   const [selectedInvoice, setSelectedInvoice] = React.useState<ClientInvoice | null>(null);
   const [invoiceDetailPanelOpen, setInvoiceDetailPanelOpen] = React.useState(false);
-  const [previewModalOpen, setPreviewModalOpen] = React.useState(false);
   const [isGeneratingPDF, setIsGeneratingPDF] = React.useState(false);
+  const [isPreviewingPDF, setIsPreviewingPDF] = React.useState(false);
+  const [previewStatus, setPreviewStatus] = React.useState<'idle' | 'success' | 'error'>('idle');
   
   // Get real invoice data from database (read-only - clients cannot create/edit invoices)
   const convexInvoices = useQuery(
@@ -130,9 +131,166 @@ export default function ClientBillingPage() {
     setInvoiceDetailPanelOpen(true);
   };
 
-  // Show invoice preview
-  const previewInvoice = () => {
-    setPreviewModalOpen(true);
+  // Preview invoice PDF in new tab
+  const previewInvoicePDF = async () => {
+    if (!selectedInvoice) return;
+    
+    try {
+      setIsPreviewingPDF(true);
+      
+      // Generate PDF
+      const pdf = await generateInvoicePDF(selectedInvoice);
+      
+      // Create blob URL and open in new tab
+      const pdfBlob = pdf.output('blob');
+      const blobUrl = URL.createObjectURL(pdfBlob);
+      
+      // Open in new tab
+      window.open(blobUrl, '_blank');
+      
+      // Clean up blob URL after a delay
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+      
+    } catch (error) {
+      console.error('Error previewing PDF:', error);
+      setPreviewStatus('error');
+      setTimeout(() => setPreviewStatus('idle'), 5000);
+    } finally {
+      setIsPreviewingPDF(false);
+    }
+  };
+
+  // Generate PDF (reusable function)
+  const generateInvoicePDF = async (invoice: ClientInvoice) => {
+    const pdf = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4'
+    });
+    
+    // Set font styles
+    pdf.setFont("helvetica", "normal");
+    
+    // Add PDF content directly
+    // Header section
+    pdf.setFontSize(22);
+    pdf.text("INVOICE", 20, 20);
+    pdf.setFontSize(12);
+    pdf.text(invoice.number, 20, 28);
+    
+    // Company info (from service provider)
+    pdf.setFontSize(16);
+    pdf.text("Service Provider", 190, 20, { align: 'right' });
+    pdf.setFontSize(10);
+    pdf.text("Contact your provider", 190, 28, { align: 'right' });
+    pdf.text("for company details", 190, 34, { align: 'right' });
+    
+    // Divider
+    pdf.setDrawColor(220, 220, 220);
+    pdf.line(20, 45, 190, 45);
+    
+    // Client and Invoice Details
+    pdf.setFontSize(11);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Billed To:", 20, 55);
+    pdf.setFont("helvetica", "normal");
+    pdf.text("You (Client)", 20, 62);
+    pdf.text(user?.primaryEmailAddress?.emailAddress || "Client Email", 20, 68);
+    
+    // Invoice dates and status
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Issue Date:", 130, 55);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(invoice.issueDate, 190, 55, { align: 'right' });
+    
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Due Date:", 130, 62);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(invoice.dueDate, 190, 62, { align: 'right' });
+    
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Status:", 130, 69);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(invoice.status, 190, 69, { align: 'right' });
+    
+    // Project info
+    if (invoice.project) {
+      pdf.setFont("helvetica", "bold");
+      pdf.text("Project:", 20, 80);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(invoice.project, 20, 87);
+    }
+    
+    // Create table for line items manually
+    const startY = invoice.project ? 95 : 85;
+    const colStart = [20, 120, 135, 165];
+    
+    // Headers
+    pdf.setFont("helvetica", "bold");
+    pdf.setFillColor(240, 240, 240);
+    pdf.rect(20, startY, 170, 8, 'F');
+    pdf.text("Description", colStart[0], startY + 5);
+    pdf.text("Qty", colStart[1] + 5, startY + 5);
+    pdf.text("Unit Price", colStart[2] + 15, startY + 5, { align: 'right' });
+    pdf.text("Total", colStart[3] + 15, startY + 5, { align: 'right' });
+    
+    // Draw line items - use real data if available
+    let currentY = startY + 8;
+    const itemsToUse = selectedInvoiceDetails?.items || [];
+    
+    if (itemsToUse.length > 0) {
+      itemsToUse.forEach((item: any, index: number) => {
+        // Stripe alternating rows for readability
+        if (index % 2 === 0) {
+          pdf.setFillColor(250, 250, 250);
+          pdf.rect(20, currentY, 170, 8, 'F');
+        }
+        
+        pdf.setFont("helvetica", "normal");
+        pdf.text(item.description, colStart[0], currentY + 5);
+        pdf.text(item.quantity.toString(), colStart[1] + 5, currentY + 5, { align: 'center' });
+        pdf.text(formatCurrency(item.unitPrice), colStart[2] + 15, currentY + 5, { align: 'right' });
+        pdf.text(formatCurrency(item.totalAmount), colStart[3] + 15, currentY + 5, { align: 'right' });
+        
+        currentY += 8;
+      });
+    } else {
+      // If no items, add a single line item with the total
+      pdf.setFont("helvetica", "normal");
+      pdf.text("Services Rendered", colStart[0], currentY + 5);
+      pdf.text("1", colStart[1] + 5, currentY + 5, { align: 'center' });
+      pdf.text(formatCurrency(invoice.amount), colStart[2] + 15, currentY + 5, { align: 'right' });
+      pdf.text(formatCurrency(invoice.amount), colStart[3] + 15, currentY + 5, { align: 'right' });
+      currentY += 8;
+    }
+    
+    // Total row
+    pdf.setDrawColor(220, 220, 220);
+    pdf.line(20, currentY, 190, currentY);
+    currentY += 5;
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Total:", 165, currentY + 5);
+    pdf.text(formatCurrency(selectedInvoiceDetails?.total || invoice.amount), 190, currentY + 5, { align: 'right' });
+    
+    // Final Y position is after the table
+    const finalY = currentY + 15;
+    
+    // Add notes if they exist
+    if (selectedInvoiceDetails?.notes) {
+      pdf.setFont("helvetica", "bold");
+      pdf.text("Notes:", 20, finalY);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(selectedInvoiceDetails.notes, 20, finalY + 7);
+    }
+    
+    // Add footer
+    pdf.setDrawColor(220, 220, 220);
+    pdf.line(20, finalY + 35, 190, finalY + 35);
+    pdf.setFontSize(10);
+    pdf.setTextColor(100, 100, 100);
+    pdf.text("Thank you for your business!", 105, finalY + 42, { align: 'center' });
+    
+    return pdf;
   };
 
   // Download invoice as PDF
@@ -141,139 +299,8 @@ export default function ClientBillingPage() {
     
     try {
       setIsGeneratingPDF(true);
-      
-      // Create a new PDF document
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4'
-      });
-      
-      // Set font styles
-      pdf.setFont("helvetica", "normal");
-      
-      // Add PDF content directly
-      // Header section
-      pdf.setFontSize(22);
-      pdf.text("INVOICE", 20, 20);
-      pdf.setFontSize(12);
-      pdf.text(selectedInvoice.number, 20, 28);
-      
-      // Company info (from service provider)
-      pdf.setFontSize(16);
-      pdf.text("Service Provider", 190, 20, { align: 'right' });
-      pdf.setFontSize(10);
-      pdf.text("Contact your provider", 190, 28, { align: 'right' });
-      pdf.text("for company details", 190, 34, { align: 'right' });
-      
-      // Divider
-      pdf.setDrawColor(220, 220, 220);
-      pdf.line(20, 45, 190, 45);
-      
-      // Client and Invoice Details
-      pdf.setFontSize(11);
-      pdf.setFont("helvetica", "bold");
-      pdf.text("Billed To:", 20, 55);
-      pdf.setFont("helvetica", "normal");
-      pdf.text("You (Client)", 20, 62);
-      pdf.text(user?.primaryEmailAddress?.emailAddress || "Client Email", 20, 68);
-      
-      // Invoice dates and status
-      pdf.setFont("helvetica", "bold");
-      pdf.text("Issue Date:", 130, 55);
-      pdf.setFont("helvetica", "normal");
-      pdf.text(selectedInvoice.issueDate, 190, 55, { align: 'right' });
-      
-      pdf.setFont("helvetica", "bold");
-      pdf.text("Due Date:", 130, 62);
-      pdf.setFont("helvetica", "normal");
-      pdf.text(selectedInvoice.dueDate, 190, 62, { align: 'right' });
-      
-      pdf.setFont("helvetica", "bold");
-      pdf.text("Status:", 130, 69);
-      pdf.setFont("helvetica", "normal");
-      pdf.text(selectedInvoice.status, 190, 69, { align: 'right' });
-      
-      // Project info
-      if (selectedInvoice.project) {
-        pdf.setFont("helvetica", "bold");
-        pdf.text("Project:", 20, 80);
-        pdf.setFont("helvetica", "normal");
-        pdf.text(selectedInvoice.project, 20, 87);
-      }
-      
-      // Create table for line items manually
-      const startY = selectedInvoice.project ? 95 : 85;
-      const colStart = [20, 120, 135, 165];
-      
-      // Headers
-      pdf.setFont("helvetica", "bold");
-      pdf.setFillColor(240, 240, 240);
-      pdf.rect(20, startY, 170, 8, 'F');
-      pdf.text("Description", colStart[0], startY + 5);
-      pdf.text("Qty", colStart[1] + 5, startY + 5);
-      pdf.text("Unit Price", colStart[2] + 15, startY + 5, { align: 'right' });
-      pdf.text("Total", colStart[3] + 15, startY + 5, { align: 'right' });
-      
-      // Draw line items - use real data if available
-      let currentY = startY + 8;
-      const itemsToUse = selectedInvoiceDetails?.items || [];
-      
-      if (itemsToUse.length > 0) {
-        itemsToUse.forEach((item: any, index: number) => {
-          // Stripe alternating rows for readability
-          if (index % 2 === 0) {
-            pdf.setFillColor(250, 250, 250);
-            pdf.rect(20, currentY, 170, 8, 'F');
-          }
-          
-          pdf.setFont("helvetica", "normal");
-          pdf.text(item.description, colStart[0], currentY + 5);
-          pdf.text(item.quantity.toString(), colStart[1] + 5, currentY + 5, { align: 'center' });
-          pdf.text(formatCurrency(item.unitPrice), colStart[2] + 15, currentY + 5, { align: 'right' });
-          pdf.text(formatCurrency(item.totalAmount), colStart[3] + 15, currentY + 5, { align: 'right' });
-          
-          currentY += 8;
-        });
-      } else {
-        // If no items, add a single line item with the total
-        pdf.setFont("helvetica", "normal");
-        pdf.text("Services Rendered", colStart[0], currentY + 5);
-        pdf.text("1", colStart[1] + 5, currentY + 5, { align: 'center' });
-        pdf.text(formatCurrency(selectedInvoice.amount), colStart[2] + 15, currentY + 5, { align: 'right' });
-        pdf.text(formatCurrency(selectedInvoice.amount), colStart[3] + 15, currentY + 5, { align: 'right' });
-        currentY += 8;
-      }
-      
-      // Total row
-      pdf.setDrawColor(220, 220, 220);
-      pdf.line(20, currentY, 190, currentY);
-      currentY += 5;
-      pdf.setFont("helvetica", "bold");
-      pdf.text("Total:", 165, currentY + 5);
-      pdf.text(formatCurrency(selectedInvoiceDetails?.total || selectedInvoice.amount), 190, currentY + 5, { align: 'right' });
-      
-      // Final Y position is after the table
-      const finalY = currentY + 15;
-      
-      // Add notes if they exist
-      if (selectedInvoiceDetails?.notes) {
-        pdf.setFont("helvetica", "bold");
-        pdf.text("Notes:", 20, finalY);
-        pdf.setFont("helvetica", "normal");
-        pdf.text(selectedInvoiceDetails.notes, 20, finalY + 7);
-      }
-      
-      // Add footer
-      pdf.setDrawColor(220, 220, 220);
-      pdf.line(20, finalY + 35, 190, finalY + 35);
-      pdf.setFontSize(10);
-      pdf.setTextColor(100, 100, 100);
-      pdf.text("Thank you for your business!", 105, finalY + 42, { align: 'center' });
-      
-      // Save the PDF
+      const pdf = await generateInvoicePDF(selectedInvoice);
       pdf.save(`Invoice-${selectedInvoice.number}.pdf`);
-      
     } catch (error) {
       console.error('Error generating PDF:', error);
     } finally {
@@ -490,14 +517,23 @@ export default function ClientBillingPage() {
 
             {/* Fixed Footer Actions */}
             <div className="bg-white border-t border-gray-200 px-6 py-4">
+              {/* Status Messages */}
+              {previewStatus === 'error' && (
+                <div className="mb-3 flex items-center text-red-600 bg-red-50 px-3 py-2 rounded-md text-sm">
+                  <AlertCircle className="h-4 w-4 mr-2" />
+                  Failed to open PDF preview. Please try again.
+                </div>
+              )}
+              
               <div className="flex gap-3">
                 <Button 
                   variant="outline" 
                   className="flex-1"
-                  onClick={previewInvoice}
+                  onClick={previewInvoicePDF}
+                  disabled={isPreviewingPDF}
                 >
                   <Eye className="h-4 w-4 mr-2" />
-                  Preview
+                  {isPreviewingPDF ? 'Opening...' : 'Preview PDF'}
                 </Button>
                 <Button 
                   className="flex-1 bg-black hover:bg-gray-800"
@@ -514,142 +550,11 @@ export default function ClientBillingPage() {
       </div>
 
       {/* Overlay for slide panel */}
-      {invoiceDetailPanelOpen && !previewModalOpen && (
+      {invoiceDetailPanelOpen && (
         <div 
           className="fixed inset-0 bg-black/10 z-40"
           onClick={() => setInvoiceDetailPanelOpen(false)}
         />
-      )}
-
-      {/* Invoice Preview Modal */}
-      {previewModalOpen && selectedInvoice && (
-        <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-hidden">
-            <div className="flex items-center justify-between p-4 border-b">
-              <h2 className="text-lg font-semibold">Invoice Preview</h2>
-              <button
-                onClick={() => setPreviewModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            
-            <div className="p-8 overflow-y-auto max-h-[calc(90vh-120px)] bg-white">
-              {/* Invoice Preview Content - matching PDF format */}
-              <div className="max-w-3xl mx-auto">
-                {/* Header */}
-                <div className="flex justify-between mb-8">
-                  <div>
-                    <h1 className="text-3xl font-bold text-gray-900">INVOICE</h1>
-                    <p className="text-gray-600 mt-1">{selectedInvoice.number}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-lg font-semibold">Service Provider</p>
-                    <p className="text-sm text-gray-600">Contact your provider</p>
-                    <p className="text-sm text-gray-600">for company details</p>
-                  </div>
-                </div>
-
-                <hr className="border-gray-300 mb-6" />
-
-                {/* Client and Invoice Details */}
-                <div className="grid grid-cols-2 gap-8 mb-8">
-                  <div>
-                    <h3 className="font-semibold text-gray-900 mb-2">Billed To:</h3>
-                    <p className="text-sm text-gray-700">You (Client)</p>
-                    <p className="text-sm text-gray-700">{user?.primaryEmailAddress?.emailAddress || "Client Email"}</p>
-                    {selectedInvoice.project && (
-                      <div className="mt-4">
-                        <h3 className="font-semibold text-gray-900">Project:</h3>
-                        <p className="text-sm text-gray-700">{selectedInvoice.project}</p>
-                      </div>
-                    )}
-                  </div>
-                  <div className="text-right">
-                    <div className="mb-2">
-                      <span className="font-semibold text-gray-900">Issue Date: </span>
-                      <span className="text-gray-700">{selectedInvoice.issueDate}</span>
-                    </div>
-                    <div className="mb-2">
-                      <span className="font-semibold text-gray-900">Due Date: </span>
-                      <span className="text-gray-700">{selectedInvoice.dueDate}</span>
-                    </div>
-                    <div>
-                      <span className="font-semibold text-gray-900">Status: </span>
-                      <span className="text-gray-700">{selectedInvoice.status}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Line Items Table */}
-                <div className="mb-8">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="bg-gray-100">
-                        <th className="text-left p-2 font-semibold">Description</th>
-                        <th className="text-center p-2 font-semibold w-20">Qty</th>
-                        <th className="text-right p-2 font-semibold w-28">Unit Price</th>
-                        <th className="text-right p-2 font-semibold w-28">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {selectedInvoiceDetails?.items && selectedInvoiceDetails.items.length > 0 ? (
-                        selectedInvoiceDetails.items.map((item: any, index: number) => (
-                          <tr key={index} className={index % 2 === 0 ? "bg-gray-50" : ""}>
-                            <td className="p-2">{item.description}</td>
-                            <td className="text-center p-2">{item.quantity}</td>
-                            <td className="text-right p-2">{formatCurrency(item.unitPrice)}</td>
-                            <td className="text-right p-2">{formatCurrency(item.totalAmount)}</td>
-                          </tr>
-                        ))
-                      ) : (
-                        <tr>
-                          <td className="p-2">Services Rendered</td>
-                          <td className="text-center p-2">1</td>
-                          <td className="text-right p-2">{formatCurrency(selectedInvoice.amount)}</td>
-                          <td className="text-right p-2">{formatCurrency(selectedInvoice.amount)}</td>
-                        </tr>
-                      )}
-                    </tbody>
-                    <tfoot>
-                      <tr className="border-t-2 border-gray-300">
-                        <td colSpan={3} className="text-right p-2 font-bold">Total:</td>
-                        <td className="text-right p-2 font-bold text-lg">
-                          {formatCurrency(selectedInvoiceDetails?.total || selectedInvoice.amount)}
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-
-                {/* Notes */}
-                {selectedInvoiceDetails?.notes && (
-                  <div className="mb-8">
-                    <h3 className="font-semibold text-gray-900 mb-2">Notes:</h3>
-                    <p className="text-sm text-gray-700">{selectedInvoiceDetails.notes}</p>
-                  </div>
-                )}
-
-                <hr className="border-gray-300 mb-4" />
-
-                <div className="text-center text-sm text-gray-500">
-                  <p>Thank you for your business!</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 p-4 border-t">
-              <Button variant="outline" onClick={() => setPreviewModalOpen(false)}>
-                Close
-              </Button>
-              <Button onClick={downloadInvoicePDF} disabled={isGeneratingPDF}>
-                <Download className="h-4 w-4 mr-2" />
-                {isGeneratingPDF ? 'Generating...' : 'Download PDF'}
-              </Button>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );
