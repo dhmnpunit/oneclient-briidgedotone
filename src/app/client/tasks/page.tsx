@@ -372,11 +372,8 @@ export default function ClientTasksPage() {
                             return (
                               <tr key={task._id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handleOpenTaskDetail(task)}>
                                 <td className="px-6 py-3 whitespace-nowrap">
-                                  <div className="flex items-center">
-                                    <ClipboardDocumentListIcon className="h-4 w-4 text-gray-400 mr-3 flex-shrink-0" />
-                                    <div className="text-sm font-medium text-gray-900 truncate" title={task.title}>
-                                      {task.title}
-                                    </div>
+                                  <div className="text-sm font-medium text-gray-900 truncate" title={task.title}>
+                                    {task.title}
                                   </div>
                                 </td>
                                 <td className="px-6 py-3 whitespace-nowrap text-center">
