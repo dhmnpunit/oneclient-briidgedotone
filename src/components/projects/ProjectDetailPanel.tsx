@@ -12,6 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge } from "./StatusBadge";
 import { TeamAvatars } from "./TeamAvatars";
 
@@ -225,348 +226,202 @@ export const ProjectDetailPanel = ({
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto p-6 pb-24">
           {isEditMode ? (
-            /* Full Edit Mode - Takes over entire panel */
-            <div className="space-y-6">
-              {/* Project Overview Card */}
-              <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 rounded-lg border border-gray-200 p-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center">
-                    <Avatar className="h-12 w-12 mr-4 border-2 border-white shadow-sm">
-                      <AvatarImage src={getClientAvatar(getClientName(selectedProject.clientId))} alt={getClientName(selectedProject.clientId)} />
-                      <AvatarFallback className="bg-blue-100 text-blue-600">
-                        <Building className="h-5 w-5" />
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <h4 className="text-lg font-semibold text-gray-900 flex items-center">
-                        <PencilSquareIcon className="h-5 w-5 mr-2 text-blue-600" />
-                        Edit Project
-                      </h4>
-                      <p className="text-sm text-gray-600">Client: {getClientName(selectedProject.clientId)}</p>
-                    </div>
-                  </div>
-                  <StatusBadge status={editProject?.status} />
+            /* Edit Mode Form - Inspired by client/task edit patterns */
+            <div className="space-y-5">
+              {/* Project Header - Centered like client edit */}
+              <div className="text-center">
+                <div className="inline-flex h-20 w-20 rounded-full overflow-hidden mb-4 bg-gray-50 border-2 border-gray-200 shadow-sm">
+                  <Avatar className="h-20 w-20">
+                    <AvatarImage src={getClientAvatar(getClientName(selectedProject.clientId))} alt={getClientName(selectedProject.clientId)} />
+                    <AvatarFallback className="bg-blue-100 text-blue-600">
+                      <Building className="h-6 w-6" />
+                    </AvatarFallback>
+                  </Avatar>
+                </div>
+                <h4 className="text-lg font-semibold text-gray-900 mb-2">{selectedProject.title}</h4>
+                <p className="text-sm text-gray-600 mb-3">for {getClientName(selectedProject.clientId)}</p>
+                <StatusBadge status={editProject?.status} />
+              </div>
+
+              {/* Project Title */}
+              <div>
+                <label htmlFor="edit-title" className="block text-sm font-medium text-gray-700 mb-1">
+                  Project Title <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  id="edit-title"
+                  type="text"
+                  value={editProject?.title || ''}
+                  onChange={(e) => setEditProject(prev => prev ? { ...prev, title: e.target.value } : null)}
+                  placeholder="Enter project title"
+                  required
+                  autoFocus
+                />
+              </div>
+
+              {/* Project Description */}
+              <div>
+                <label htmlFor="edit-description" className="block text-sm font-medium text-gray-700 mb-1">
+                  Description
+                </label>
+                <Textarea
+                  id="edit-description"
+                  value={editProject?.description || ''}
+                  onChange={(e) => setEditProject(prev => prev ? { ...prev, description: e.target.value } : null)}
+                  placeholder="Describe the project scope and objectives..."
+                  rows={4}
+                />
+              </div>
+
+              {/* Status and Priority - Grid layout like task edit */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="edit-status" className="block text-sm font-medium text-gray-700 mb-1">
+                    Status <span className="text-red-500">*</span>
+                  </label>
+                  <Select 
+                    value={editProject?.status} 
+                    onValueChange={(value: any) => setEditProject(prev => prev ? { ...prev, status: value } : null)}
+                  >
+                    <SelectTrigger id="edit-status">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="planned">Planned</SelectItem>
+                      <SelectItem value="in_progress">In Progress</SelectItem>
+                      <SelectItem value="on_hold">On Hold</SelectItem>
+                      <SelectItem value="completed">Completed</SelectItem>
+                      <SelectItem value="cancelled">Cancelled</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div>
+                  <label htmlFor="edit-priority" className="block text-sm font-medium text-gray-700 mb-1">
+                    Priority
+                  </label>
+                  <Select 
+                    value={editProject?.priority} 
+                    onValueChange={(value: any) => setEditProject(prev => prev ? { ...prev, priority: value } : null)}
+                  >
+                    <SelectTrigger id="edit-priority">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="low">Low</SelectItem>
+                      <SelectItem value="medium">Medium</SelectItem>
+                      <SelectItem value="high">High</SelectItem>
+                      <SelectItem value="urgent">Urgent</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
-              {/* Project Details Section */}
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <div className="pb-4 border-b border-gray-100 mb-6">
-                  <h5 className="text-lg font-semibold text-gray-800 flex items-center">
-                    <Briefcase className="h-5 w-5 mr-2 text-gray-600" />
-                    Project Details
-                  </h5>
-                  <p className="text-sm text-gray-500 mt-1">Basic project information and description</p>
+              {/* Timeline and Budget */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="edit-duedate" className="block text-sm font-medium text-gray-700 mb-1">
+                    Due Date
+                  </label>
+                  <Input
+                    id="edit-duedate"
+                    type="date"
+                    value={editProject?.dueDate ? new Date(editProject.dueDate).toISOString().split('T')[0] : ''}
+                    onChange={(e) => setEditProject(prev => prev ? { ...prev, dueDate: new Date(e.target.value).getTime() } : null)}
+                  />
                 </div>
                 
-                <div className="space-y-6">
-                  <div>
-                    <label htmlFor="edit-title" className="flex items-center text-sm font-medium text-gray-700 mb-2">
-                      Project Title <span className="text-red-500 ml-1">*</span>
-                    </label>
+                <div>
+                  <label htmlFor="edit-budget" className="block text-sm font-medium text-gray-700 mb-1">
+                    Budget
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">$</span>
                     <Input
-                      id="edit-title"
-                      value={editProject?.title || ''}
-                      onChange={(e) => setEditProject(prev => prev ? { ...prev, title: e.target.value } : null)}
-                      placeholder="Enter a descriptive project name"
-                      className="h-11 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="edit-description" className="flex items-center text-sm font-medium text-gray-700 mb-2">
-                      Description
-                    </label>
-                    <textarea
-                      id="edit-description"
-                      value={editProject?.description || ''}
-                      onChange={(e) => setEditProject(prev => prev ? { ...prev, description: e.target.value } : null)}
-                      placeholder="Describe the project scope, objectives, and key deliverables..."
-                      rows={4}
-                      className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-100 resize-none text-sm placeholder:text-gray-400 transition-all"
+                      id="edit-budget"
+                      type="number"
+                      value={editProject?.budget || ''}
+                      onChange={(e) => setEditProject(prev => prev ? { ...prev, budget: parseFloat(e.target.value) || 0 } : null)}
+                      placeholder="0.00"
+                      step="0.01"
+                      min="0"
+                      className="pl-7"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Project Configuration Section */}
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <div className="pb-4 border-b border-gray-100 mb-6">
-                  <h5 className="text-lg font-semibold text-gray-800 flex items-center">
-                    <CheckCircle className="h-5 w-5 mr-2 text-gray-600" />
-                    Configuration
-                  </h5>
-                  <p className="text-sm text-gray-500 mt-1">Status, priority, timeline, and budget settings</p>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="flex items-center text-sm font-medium text-gray-700 mb-3">
-                      Status <span className="text-red-500 ml-1">*</span>
-                    </label>
-                    <Select 
-                      value={editProject?.status} 
-                      onValueChange={(value: any) => setEditProject(prev => prev ? { ...prev, status: value } : null)}
-                    >
-                      <SelectTrigger className="h-11 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
-                        <SelectValue placeholder="Select project status" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="planned">
-                          <div className="flex items-center py-1">
-                            <div className="w-3 h-3 rounded-full bg-slate-400 mr-3" />
-                            <div>
-                              <div className="font-medium">Planned</div>
-                              <div className="text-xs text-gray-500">Project is being prepared</div>
-                            </div>
-                          </div>
-                        </SelectItem>
-                        <SelectItem value="in_progress">
-                          <div className="flex items-center py-1">
-                            <div className="w-3 h-3 rounded-full bg-blue-500 mr-3" />
-                            <div>
-                              <div className="font-medium">In Progress</div>
-                              <div className="text-xs text-gray-500">Active development</div>
-                            </div>
-                          </div>
-                        </SelectItem>
-                        <SelectItem value="on_hold">
-                          <div className="flex items-center py-1">
-                            <div className="w-3 h-3 rounded-full bg-amber-500 mr-3" />
-                            <div>
-                              <div className="font-medium">On Hold</div>
-                              <div className="text-xs text-gray-500">Temporarily paused</div>
-                            </div>
-                          </div>
-                        </SelectItem>
-                        <SelectItem value="completed">
-                          <div className="flex items-center py-1">
-                            <div className="w-3 h-3 rounded-full bg-emerald-500 mr-3" />
-                            <div>
-                              <div className="font-medium">Completed</div>
-                              <div className="text-xs text-gray-500">Project delivered</div>
-                            </div>
-                          </div>
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  <div>
-                    <label className="flex items-center text-sm font-medium text-gray-700 mb-3">
-                      Priority Level
-                    </label>
-                    <Select 
-                      value={editProject?.priority} 
-                      onValueChange={(value: any) => setEditProject(prev => prev ? { ...prev, priority: value } : null)}
-                    >
-                      <SelectTrigger className="h-11 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
-                        <SelectValue placeholder="Select priority" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="low">
-                          <div className="flex items-center py-1">
-                            <div className="w-3 h-3 rounded-full bg-gray-400 mr-3" />
-                            <div>
-                              <div className="font-medium">Low</div>
-                              <div className="text-xs text-gray-500">Standard timeline</div>
-                            </div>
-                          </div>
-                        </SelectItem>
-                        <SelectItem value="medium">
-                          <div className="flex items-center py-1">
-                            <div className="w-3 h-3 rounded-full bg-blue-500 mr-3" />
-                            <div>
-                              <div className="font-medium">Medium</div>
-                              <div className="text-xs text-gray-500">Moderate urgency</div>
-                            </div>
-                          </div>
-                        </SelectItem>
-                        <SelectItem value="high">
-                          <div className="flex items-center py-1">
-                            <div className="w-3 h-3 rounded-full bg-orange-500 mr-3" />
-                            <div>
-                              <div className="font-medium">High</div>
-                              <div className="text-xs text-gray-500">Needs attention</div>
-                            </div>
-                          </div>
-                        </SelectItem>
-                        <SelectItem value="urgent">
-                          <div className="flex items-center py-1">
-                            <div className="w-3 h-3 rounded-full bg-red-500 mr-3" />
-                            <div>
-                              <div className="font-medium">Urgent</div>
-                              <div className="text-xs text-gray-500">Critical priority</div>
-                            </div>
-                          </div>
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  <div>
-                    <label className="flex items-center text-sm font-medium text-gray-700 mb-3">
-                      <Calendar className="h-4 w-4 mr-2 text-gray-500" />
-                      Due Date
-                    </label>
-                    <Input
-                      type="date"
-                      value={editProject?.dueDate ? new Date(editProject.dueDate).toISOString().split('T')[0] : ''}
-                      onChange={(e) => setEditProject(prev => prev ? { ...prev, dueDate: new Date(e.target.value).getTime() } : null)}
-                      className="h-11 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all"
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="flex items-center text-sm font-medium text-gray-700 mb-3">
-                      <DollarSign className="h-4 w-4 mr-2 text-gray-500" />
-                      Project Budget
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 text-sm">$</span>
-                      <Input
-                        type="number"
-                        value={editProject?.budget || ''}
-                        onChange={(e) => setEditProject(prev => prev ? { ...prev, budget: parseFloat(e.target.value) || 0 } : null)}
-                        placeholder="0.00"
-                        step="0.01"
-                        min="0"
-                        className="pl-8 h-11 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Team Management Section */}
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <div className="pb-4 border-b border-gray-100 mb-6">
-                  <h5 className="text-lg font-semibold text-gray-800 flex items-center">
-                    <UsersIcon className="h-5 w-5 mr-2 text-gray-600" />
-                    Team Management
-                  </h5>
-                  <p className="text-sm text-gray-500 mt-1">Current team members and assignments</p>
-                </div>
-                
-                {projectAssignments.length > 0 ? (
-                  <div className="space-y-3 mb-4">
-                    {projectAssignments.map((assignment) => {
+              {/* Team Members */}
+              {projectAssignments.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-3">
+                    Team Members ({projectAssignments.length})
+                  </label>
+                  <div className="space-y-2">
+                    {projectAssignments.slice(0, 3).map((assignment) => {
                       const member = agencyMembers.find(m => m.clerkId === assignment.userId);
                       if (!member) return null;
                       
                       return (
-                        <div key={assignment._id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                        <div key={assignment._id} className="flex items-center justify-between p-2 bg-gray-50 rounded">
                           <div className="flex items-center">
-                            <Avatar className="h-10 w-10 mr-3 border border-gray-200">
+                            <Avatar className="h-6 w-6 mr-2">
                               <AvatarImage 
                                 src={`https://api.dicebear.com/7.x/micah/svg?seed=${member.name?.toLowerCase().replace(/\s+/g, '-')}`} 
                                 alt={member.name} 
                               />
-                              <AvatarFallback>{member.name?.[0] || member.email[0]}</AvatarFallback>
+                              <AvatarFallback className="text-xs">{member.name?.[0] || member.email[0]}</AvatarFallback>
                             </Avatar>
-                            <div>
-                              <p className="text-sm font-medium text-gray-900">{member.name || member.email}</p>
-                              <p className="text-xs text-gray-500">{assignment.role}</p>
-                            </div>
+                            <span className="text-sm text-gray-900">{member.name || member.email}</span>
                           </div>
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            className="text-red-500 hover:text-red-700"
-                            onClick={() => onRemoveTeamMember(assignment._id)}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
+                          <span className="text-xs text-gray-500">{assignment.role}</span>
                         </div>
                       );
                     })}
-                  </div>
-                ) : (
-                  <p className="text-sm text-gray-500 py-4 text-center bg-gray-50 rounded-lg mb-4">
-                    No team members assigned yet
-                  </p>
-                )}
-
-                {agencyMembers.filter((member) => 
-                  !projectAssignments.some((assignment) => assignment.userId === member.clerkId)
-                ).length > 0 && (
-                  <Button 
-                    className="w-full border-dashed border-gray-300 hover:border-gray-400 hover:bg-gray-50 text-gray-600"
-                    variant="outline"
-                    onClick={() => setShowAddMember(true)}
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Team Member
-                  </Button>
-                )}
-              </div>
-
-              {/* Quick Task Overview Section */}
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <div className="pb-4 border-b border-gray-100 mb-6">
-                  <h5 className="text-lg font-semibold text-gray-800 flex items-center">
-                    <ListTodo className="h-5 w-5 mr-2 text-gray-600" />
-                    Task Overview
-                  </h5>
-                  <p className="text-sm text-gray-500 mt-1">Quick view of project tasks</p>
-                </div>
-                
-                {projectTasks.length > 0 ? (
-                  <div className="space-y-2">
-                    {projectTasks.slice(0, 5).map((task) => (
-                      <div key={task._id} className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                        <div className="flex items-center gap-3">
-                          <div className={`h-3 w-3 rounded-full ${
-                            task.status === 'completed' ? 'bg-green-500' : 
-                            task.status === 'in_progress' ? 'bg-blue-500' : 'bg-gray-400'
-                          }`} />
-                          <span className={`text-sm ${task.status === 'completed' ? 'line-through text-gray-500' : 'text-gray-900'}`}>
-                            {task.title}
-                          </span>
-                        </div>
-                        <span className="text-xs text-gray-500 capitalize">{task.status.replace('_', ' ')}</span>
-                      </div>
-                    ))}
-                    {projectTasks.length > 5 && (
-                      <p className="text-xs text-gray-500 text-center py-2">
-                        +{projectTasks.length - 5} more tasks
+                    {projectAssignments.length > 3 && (
+                      <p className="text-xs text-gray-500 pl-2">
+                        +{projectAssignments.length - 3} more members
                       </p>
                     )}
                   </div>
-                ) : (
-                  <p className="text-sm text-gray-500 text-center py-4 bg-gray-50 rounded-lg">
-                    No tasks created yet
-                  </p>
-                )}
-              </div>
+                </div>
+              )}
 
-              {/* Save/Cancel Actions */}
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center text-sm text-gray-500">
-                    <Clock className="h-4 w-4 mr-2" />
-                    Last updated: {new Date(selectedProject.updatedAt).toLocaleDateString()}
-                  </div>
-                  <div className="flex gap-3">
-                    <Button 
-                      variant="outline" 
-                      onClick={onCancelEdit}
-                      className="px-6 hover:bg-gray-100 transition-colors"
-                    >
-                      Cancel
-                    </Button>
-                    <Button 
-                      onClick={onSaveEdit}
-                      disabled={!editProject?.title?.trim()}
-                      className="px-6 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <CheckCircle className="h-4 w-4 mr-2" />
-                      Save Changes
-                    </Button>
+              {/* Task Progress Summary */}
+              {projectTasks.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-3">
+                    Tasks ({projectTasks.length} total)
+                  </label>
+                  <div className="grid grid-cols-4 gap-2">
+                    <div className="text-center p-2 bg-blue-50 rounded">
+                      <div className="text-lg font-semibold text-blue-600">
+                        {projectTasks.filter(t => t.status === 'todo').length}
+                      </div>
+                      <div className="text-xs text-gray-600">To Do</div>
+                    </div>
+                    <div className="text-center p-2 bg-yellow-50 rounded">
+                      <div className="text-lg font-semibold text-yellow-600">
+                        {projectTasks.filter(t => t.status === 'in_progress').length}
+                      </div>
+                      <div className="text-xs text-gray-600">Active</div>
+                    </div>
+                    <div className="text-center p-2 bg-green-50 rounded">
+                      <div className="text-lg font-semibold text-green-600">
+                        {projectTasks.filter(t => t.status === 'completed').length}
+                      </div>
+                      <div className="text-xs text-gray-600">Done</div>
+                    </div>
+                    <div className="text-center p-2 bg-red-50 rounded">
+                      <div className="text-lg font-semibold text-red-600">
+                        {projectTasks.filter(t => t.status === 'blocked').length}
+                      </div>
+                      <div className="text-xs text-gray-600">Blocked</div>
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
+
             </div>
           ) : (
             /* Normal Tab View */
@@ -905,13 +760,35 @@ export const ProjectDetailPanel = ({
 
         {/* Fixed Footer */}
         <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-4">
-          <Button 
-            className="w-full bg-primary hover:bg-primary/90 text-white h-10 space-x-2"
-            onClick={() => onEditProject(selectedProject!)}
-          >
-            <PencilSquareIcon className="h-4 w-4" />
-            <span>Edit Project</span>
-          </Button>
+          {isEditMode ? (
+            /* Edit Mode Actions */
+            <div className="flex gap-3">
+              <Button 
+                variant="outline" 
+                onClick={onCancelEdit}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={onSaveEdit}
+                disabled={!editProject?.title?.trim()}
+                className="flex-1 bg-primary hover:bg-primary/90 text-white"
+              >
+                <CheckCircle className="h-4 w-4 mr-2" />
+                Save Changes
+              </Button>
+            </div>
+          ) : (
+            /* Normal Mode - Edit Button */
+            <Button 
+              className="w-full bg-primary hover:bg-primary/90 text-white h-10 space-x-2"
+              onClick={() => onEditProject(selectedProject!)}
+            >
+              <PencilSquareIcon className="h-4 w-4" />
+              <span>Edit Project</span>
+            </Button>
+          )}
         </div>
       </div>
 
