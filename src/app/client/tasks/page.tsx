@@ -15,7 +15,8 @@ import {
   ClipboardList,
   Inbox,
   Loader2,
-  MessageSquare
+  MessageSquare,
+  Folder
 } from "lucide-react";
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -92,6 +93,21 @@ export default function ClientTasksPage() {
         return sortDirection === 'asc' ? comparison : -comparison;
       });
   }, [tasks, statusFilter, searchTerm, sortBy, sortDirection]);
+
+  // Group tasks by project (same as agency owner)
+  const tasksByProject = useMemo(() => {
+    const groupedTasks: Record<string, typeof filteredTasks> = {};
+    
+    filteredTasks.forEach(task => {
+      const projectKey = `${task.projectId}-${task.projectTitle}`;
+      if (!groupedTasks[projectKey]) {
+        groupedTasks[projectKey] = [];
+      }
+      groupedTasks[projectKey].push(task);
+    });
+    
+    return groupedTasks;
+  }, [filteredTasks]);
   
   // Format date
   const formatDate = (timestamp: number | undefined) => {
@@ -307,153 +323,113 @@ export default function ClientTasksPage() {
         </div>
       )}
       
-      {/* Tasks table - desktop view */}
+      {/* Tasks tables by project - desktop view */}
       {!isLoading && (
-        <Card className="hidden lg:block">
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[300px] cursor-pointer" onClick={() => toggleSort('title')}>
-                    <div className="flex items-center">
-                      Task
-                      {sortBy === 'title' && (
-                        <ArrowUpDown className={cn(
-                          "ml-2 h-4 w-4", 
-                          sortDirection === 'desc' && "transform rotate-180"
-                        )} />
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead className="cursor-pointer" onClick={() => toggleSort('project')}>
-                    <div className="flex items-center">
-                      Project
-                      {sortBy === 'project' && (
-                        <ArrowUpDown className={cn(
-                          "ml-2 h-4 w-4", 
-                          sortDirection === 'desc' && "transform rotate-180"
-                        )} />
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead className="cursor-pointer" onClick={() => toggleSort('status')}>
-                    <div className="flex items-center">
-                      Status
-                      {sortBy === 'status' && (
-                        <ArrowUpDown className={cn(
-                          "ml-2 h-4 w-4", 
-                          sortDirection === 'desc' && "transform rotate-180"
-                        )} />
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead className="cursor-pointer" onClick={() => toggleSort('priority')}>
-                    <div className="flex items-center">
-                      Priority
-                      {sortBy === 'priority' && (
-                        <ArrowUpDown className={cn(
-                          "ml-2 h-4 w-4", 
-                          sortDirection === 'desc' && "transform rotate-180"
-                        )} />
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead className="cursor-pointer" onClick={() => toggleSort('dueDate')}>
-                    <div className="flex items-center">
-                      Due Date
-                      {sortBy === 'dueDate' && (
-                        <ArrowUpDown className={cn(
-                          "ml-2 h-4 w-4", 
-                          sortDirection === 'desc' && "transform rotate-180"
-                        )} />
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredTasks.length > 0 ? (
-                  filteredTasks.map(task => {
-                    const daysUntilDue = getDaysUntilDue(task.dueDate);
-                    const isOverdue = daysUntilDue !== null && daysUntilDue < 0 && task.status !== 'completed';
-                    
-                    return (
-                      <TableRow key={task._id}>
-                        <TableCell>
-                          <div>
-                            <p className="font-medium">{task.title}</p>
-                            {task.description && (
-                              <p className="text-sm text-muted-foreground line-clamp-1 mt-1">
-                                {task.description}
-                              </p>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell>{task.projectTitle}</TableCell>
-                        <TableCell>
-                          <StatusBadge status={task.status} />
-                        </TableCell>
-                        <TableCell>
-                          <PriorityBadge priority={task.priority} />
-                        </TableCell>
-                        <TableCell>
-                          <div className={cn(
-                            isOverdue && "text-red-500 font-medium"
-                          )}>
-                            {formatDate(task.dueDate)}
-                            {isOverdue && (
-                              <div className="flex items-center text-xs mt-1">
-                                <AlertCircle className="h-3 w-3 mr-1" />
-                                <span>Overdue</span>
-                              </div>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            <Button asChild variant="ghost" size="sm">
-                              <Link href={`/client/projects`}>
-                                View Project
-                              </Link>
-                            </Button>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem asChild>
-                                  <Link href={`/client/messages?task=${task._id}`}>
-                                    <MessageSquare className="h-4 w-4 mr-2" />
-                                    Discuss Task
-                                  </Link>
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center">
-                      <div className="flex flex-col items-center justify-center">
-                        <Inbox className="h-8 w-8 text-muted-foreground/60 mb-2" />
-                        <h3 className="font-medium">No tasks found</h3>
-                        <p className="text-sm text-muted-foreground">
-                          No tasks matching your search criteria.
-                        </p>
+        <div className="hidden lg:block">
+          {Object.keys(tasksByProject).length === 0 ? (
+            <div className="text-center py-10">
+              <div className="mx-auto h-12 w-12 text-gray-400 mb-4">
+                <CheckCircle className="h-12 w-12" />
+              </div>
+              <h3 className="text-lg font-medium">No tasks found</h3>
+              <p className="text-gray-500 mt-1">Try adjusting your filters</p>
+            </div>
+          ) : (
+            <div className="space-y-8">
+              {Object.entries(tasksByProject).map(([projectKey, projectTasks]) => {
+                const projectTitle = projectTasks[0]?.projectTitle || 'Unknown Project';
+                
+                return (
+                  <div key={projectKey} className="space-y-4">
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center">
+                        <Folder className="h-5 w-5 text-gray-500 mr-2" />
+                        <h2 className="text-base font-medium">{projectTitle}</h2>
                       </div>
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+                      <Badge variant="outline">
+                        {projectTasks.length} {projectTasks.length === 1 ? 'task' : 'tasks'}
+                      </Badge>
+                    </div>
+                    
+                    <div className="rounded-md border overflow-hidden">
+                      <table className="min-w-full divide-y divide-gray-200">
+                        <thead className="bg-gray-50">
+                          <tr>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[30%]">Task</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[10%]">Status</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[10%]">Priority</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[15%]">Due Date</th>
+                            <th scope="col" className="relative px-6 py-3 w-[5%]">
+                              <span className="sr-only">Actions</span>
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="bg-white divide-y divide-gray-200">
+                          {projectTasks.map(task => {
+                            const daysUntilDue = getDaysUntilDue(task.dueDate);
+                            const isOverdue = daysUntilDue !== null && daysUntilDue < 0 && task.status !== 'completed';
+
+                            return (
+                              <tr key={task._id} className="hover:bg-gray-50">
+                                <td className="px-6 py-3">
+                                  <div className="text-sm font-medium text-gray-900 truncate" title={task.title}>{task.title}</div>
+                                  {task.description && (
+                                    <div className="text-sm text-gray-500 line-clamp-1 mt-1" title={task.description}>
+                                      {task.description}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="px-6 py-3 whitespace-nowrap text-center">
+                                  <StatusBadge status={task.status} />
+                                </td>
+                                <td className="px-6 py-3 whitespace-nowrap text-center">
+                                  <PriorityBadge priority={task.priority} />
+                                </td>
+                                <td className="px-6 py-3 whitespace-nowrap">
+                                  <div className={`text-sm ${isOverdue ? 'text-red-600' : 'text-gray-500'}`}>
+                                    {formatDate(task.dueDate)}
+                                    {isOverdue && (
+                                      <div className="flex items-center text-xs mt-1">
+                                        <AlertCircle className="h-3 w-3 mr-1" />
+                                        <span>Overdue</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="px-6 py-3 whitespace-nowrap text-right text-sm font-medium">
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                                        <MoreHorizontal className="h-4 w-4" />
+                                      </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                      <DropdownMenuItem asChild>
+                                        <Link href={`/client/projects`}>
+                                          View Project
+                                        </Link>
+                                      </DropdownMenuItem>
+                                      <DropdownMenuItem asChild>
+                                        <Link href={`/client/messages?task=${task._id}`}>
+                                          <MessageSquare className="h-4 w-4 mr-2" />
+                                          Discuss Task
+                                        </Link>
+                                      </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
