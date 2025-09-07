@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { 
   CheckCircle,
@@ -12,7 +12,8 @@ import {
   Inbox,
   Loader2,
   MessageSquare,
-  Folder
+  Folder,
+  X
 } from "lucide-react";
 import { 
   ClipboardDocumentListIcon,
@@ -32,6 +33,7 @@ import {
 import { useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { useUser } from '@clerk/nextjs';
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export default function ClientTasksPage() {
   const { user } = useUser();
@@ -44,8 +46,18 @@ export default function ClientTasksPage() {
   
   const isLoading = tasks === undefined;
   
+  // Task detail panel state
+  const [taskDetailPanelOpen, setTaskDetailPanelOpen] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<any>(null);
+  
   // Use all tasks (no filtering/searching for client)
   const allTasks = tasks || [];
+  
+  // Handler to open task detail panel
+  const handleOpenTaskDetail = (task: any) => {
+    setSelectedTask(task);
+    setTaskDetailPanelOpen(true);
+  };
 
   // Group tasks by project
   const tasksByProject = useMemo(() => {
@@ -339,7 +351,7 @@ export default function ClientTasksPage() {
                             const isOverdue = daysUntilDue !== null && daysUntilDue < 0 && task.status !== 'completed';
 
                             return (
-                              <tr key={task._id} className="hover:bg-gray-50">
+                              <tr key={task._id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handleOpenTaskDetail(task)}>
                                 <td className="px-6 py-3 whitespace-nowrap">
                                   <div className="flex items-center">
                                     <ClipboardDocumentListIcon className="h-4 w-4 text-gray-400 mr-3 flex-shrink-0" />
@@ -371,11 +383,14 @@ export default function ClientTasksPage() {
                                 <td className="px-6 py-3 whitespace-nowrap text-right text-sm font-medium">
                                   <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => e.stopPropagation()}>
                                         <MoreHorizontal className="h-4 w-4" />
                                       </Button>
                                     </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
+                                    <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                                      <DropdownMenuItem onClick={() => handleOpenTaskDetail(task)}>
+                                        View Details
+                                      </DropdownMenuItem>
                                       <DropdownMenuItem asChild>
                                         <Link href={`/client/projects`}>
                                           View Project
@@ -402,6 +417,104 @@ export default function ClientTasksPage() {
             </div>
           )}
         </div>
+      )}
+
+      {/* Task Detail Panel */}
+      <div 
+        className={`fixed top-0 right-0 w-full md:w-[450px] h-full bg-white shadow-lg transform transition-transform duration-300 ease-in-out z-50 flex flex-col ${
+          taskDetailPanelOpen ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      >
+        {selectedTask && (
+          <>
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50">
+              <div className="flex justify-between items-center">
+                <div className="flex items-center space-x-3">
+                  <h3 className="text-lg font-semibold text-gray-900">
+                    {selectedTask.title}
+                  </h3>
+                  <StatusBadge status={selectedTask.status} />
+                  <PriorityBadge priority={selectedTask.priority} />
+                </div>
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTaskDetailPanelOpen(false)}>
+                  <X className="h-5 w-5 text-gray-500" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+              {/* Task Overview */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Task Overview</h5>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Project</span>
+                    <span className="text-sm font-medium text-gray-900">{selectedTask.projectTitle}</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Due Date</span>
+                    <span className={`text-sm font-medium ${getDaysUntilDue(selectedTask.dueDate) !== null && getDaysUntilDue(selectedTask.dueDate)?.includes('overdue') ? 'text-red-600' : 'text-gray-900'}`}>
+                      {formatDate(selectedTask.dueDate)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Description</h5>
+                <div className="py-3 px-3 bg-gray-50 rounded-lg">
+                  <p className="text-sm text-gray-600 whitespace-pre-wrap">
+                    {selectedTask.description || "No description provided."}
+                  </p>
+                </div>
+              </div>
+
+              {/* Task Information */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Task Information</h5>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Created Date</span>
+                    <span className="text-sm font-medium text-gray-900">{formatDate(selectedTask.createdAt)}</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Last Updated</span>
+                    <span className="text-sm font-medium text-gray-900">{formatDate(selectedTask.updatedAt)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 border-t border-gray-200 bg-gray-50">
+              <div className="space-y-3">
+                <Button asChild variant="outline" className="w-full">
+                  <Link href={`/client/projects`}>
+                    <Folder className="h-4 w-4 mr-2" />
+                    View Project
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="w-full">
+                  <Link href={`/client/messages?task=${selectedTask._id}`}>
+                    <MessageSquare className="h-4 w-4 mr-2" />
+                    Discuss Task
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Overlay */}
+      {taskDetailPanelOpen && (
+        <div 
+          className="fixed inset-0 bg-black/20 z-40" 
+          onClick={() => setTaskDetailPanelOpen(false)}
+        />
       )}
     </div>
   );
