@@ -50,6 +50,12 @@ export default function ClientTasksPage() {
   const [taskDetailPanelOpen, setTaskDetailPanelOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<any>(null);
   
+  // Query comments for selected task
+  const selectedTaskComments = useQuery(
+    api.taskComments.getCommentsByTask,
+    selectedTask?._id ? { taskId: selectedTask._id } : "skip"
+  );
+  
   // Use all tasks (no filtering/searching for client)
   const allTasks = tasks || [];
   
@@ -57,6 +63,13 @@ export default function ClientTasksPage() {
   const handleOpenTaskDetail = (task: any) => {
     setSelectedTask(task);
     setTaskDetailPanelOpen(true);
+  };
+
+  // Get team member name (simplified for client view)
+  const getTeamMemberName = (userId: string | undefined) => {
+    if (!userId) return 'Unassigned';
+    // For clients, we'll just show a generic name since they may not have access to full team details
+    return 'Team Member';
   };
 
   // Group tasks by project
@@ -454,6 +467,16 @@ export default function ClientTasksPage() {
                     <span className="text-sm font-medium text-gray-900">{selectedTask.projectTitle}</span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-sm text-gray-600">Assigned To</span>
+                    <div className="flex items-center space-x-2">
+                      <Avatar className="h-6 w-6">
+                        <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMemberName(selectedTask.assignedTo))}`} alt={getTeamMemberName(selectedTask.assignedTo)} />
+                        <AvatarFallback className="text-xs">{getTeamMemberName(selectedTask.assignedTo).charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <span className="text-sm font-medium text-gray-900">{getTeamMemberName(selectedTask.assignedTo)}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
                     <span className="text-sm text-gray-600">Due Date</span>
                     <span className={`text-sm font-medium ${getDaysUntilDue(selectedTask.dueDate) !== null && getDaysUntilDue(selectedTask.dueDate)! < 0 && selectedTask.status !== 'completed' ? 'text-red-600' : 'text-gray-900'}`}>
                       {formatDate(selectedTask.dueDate)}
@@ -484,6 +507,45 @@ export default function ClientTasksPage() {
                     <span className="text-sm text-gray-600">Last Updated</span>
                     <span className="text-sm font-medium text-gray-900">{formatDate(selectedTask.updatedAt)}</span>
                   </div>
+                </div>
+              </div>
+
+              {/* Comments Section */}
+              <div>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Comments ({(selectedTaskComments || []).length})</h5>
+                
+                {/* Comments Container */}
+                <div className="space-y-3">
+                  {selectedTaskComments && selectedTaskComments.length > 0 ? (
+                    selectedTaskComments.map(comment => (
+                      <div key={comment._id} className="flex items-start justify-between py-2 px-3 bg-gray-50 rounded-lg">
+                        <div className="flex items-start space-x-3 flex-1">
+                          <Avatar className="h-6 w-6">
+                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMemberName(comment.userId))}`} alt={getTeamMemberName(comment.userId)} />
+                            <AvatarFallback className="text-xs">{getTeamMemberName(comment.userId).charAt(0)}</AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1">
+                            <div className="flex items-center space-x-2 mb-1">
+                              <span className="text-sm font-medium text-gray-900">{getTeamMemberName(comment.userId)}</span>
+                              <span className="text-xs text-gray-500">{formatDate(comment.createdAt)}</span>
+                            </div>
+                            <p className="text-sm text-gray-600">{comment.content}</p>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="py-2 px-3 bg-gray-50 rounded-lg">
+                      <p className="text-sm text-gray-500 text-center">No comments yet</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Note for clients about commenting */}
+                <div className="mt-4 py-2 px-3 bg-blue-50 rounded-lg border border-blue-200">
+                  <p className="text-sm text-blue-700">
+                    💬 To add comments or discuss this task, use the "Discuss Task" button below to start a conversation.
+                  </p>
                 </div>
               </div>
             </div>
