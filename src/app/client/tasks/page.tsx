@@ -455,7 +455,7 @@ export default function ClientTasksPage() {
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
                     <span className="text-sm text-gray-600">Due Date</span>
-                    <span className={`text-sm font-medium ${getDaysUntilDue(selectedTask.dueDate) !== null && getDaysUntilDue(selectedTask.dueDate)?.includes('overdue') ? 'text-red-600' : 'text-gray-900'}`}>
+                    <span className={`text-sm font-medium ${getDaysUntilDue(selectedTask.dueDate) !== null && getDaysUntilDue(selectedTask.dueDate)! < 0 && selectedTask.status !== 'completed' ? 'text-red-600' : 'text-gray-900'}`}>
                       {formatDate(selectedTask.dueDate)}
                     </span>
                   </div>
