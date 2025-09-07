@@ -219,6 +219,62 @@ export const getTasksForUser = query({
   },
 });
 
+// Get tasks for a client (all tasks from client's projects)
+export const getTasksForClient = query({
+  args: { clientId: v.string() },
+  handler: async (ctx, args) => {
+    // Get all projects for this client
+    const projects = await ctx.db
+      .query("projects")
+      .withIndex("by_client", (q) => q.eq("clientId", args.clientId))
+      .collect();
+    
+    if (projects.length === 0) {
+      return [];
+    }
+    
+    // Get tasks for all client projects
+    const allTasks = [];
+    for (const project of projects) {
+      const projectTasks = await ctx.db
+        .query("tasks")
+        .withIndex("by_project", (q) => q.eq("projectId", project._id))
+        .collect();
+      
+      // Add project info to each task for easier display
+      const enrichedTasks = projectTasks.map(task => ({
+        ...task,
+        projectTitle: project.title,
+        projectStatus: project.status,
+      }));
+      
+      allTasks.push(...enrichedTasks);
+    }
+    
+    // Sort by due date and priority
+    return allTasks.sort((a, b) => {
+      // First by status (in_progress first, then todo, then completed)
+      const statusOrder = { 'in_progress': 0, 'todo': 1, 'completed': 2, 'blocked': 3 };
+      const aStatus = statusOrder[a.status as keyof typeof statusOrder] ?? 4;
+      const bStatus = statusOrder[b.status as keyof typeof statusOrder] ?? 4;
+      
+      if (aStatus !== bStatus) return aStatus - bStatus;
+      
+      // Then by due date (overdue first)
+      if (a.dueDate && b.dueDate) {
+        return a.dueDate - b.dueDate;
+      } else if (a.dueDate) {
+        return -1;
+      } else if (b.dueDate) {
+        return 1;
+      }
+      
+      // Finally by creation date (newest first)
+      return b.createdAt - a.createdAt;
+    });
+  },
+});
+
 // Delete task
 export const deleteTask = mutation({
   args: { taskId: v.id("tasks") },

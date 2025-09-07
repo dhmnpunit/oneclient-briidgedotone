@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { 
@@ -13,10 +13,11 @@ import {
   AlertCircle,
   MoreHorizontal,
   ClipboardList,
-  Inbox
+  Inbox,
+  Loader2,
+  MessageSquare
 } from "lucide-react";
 import Link from 'next/link';
-import { mockClients, mockProjects, mockTasks } from '@/lib/mock-data';
 import { cn } from '@/lib/utils';
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -34,80 +35,76 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-// Get the first client for demonstration
-const clientData = mockClients[0];
-
-// Get projects for this client
-const clientProjects = mockProjects.filter(project => 
-  project.clientId === clientData.id
-);
-
-// Get tasks for client projects
-const clientTasks = mockTasks.filter(task => 
-  clientProjects.some(project => project.id === task.projectId)
-);
-
-// Get project name from id
-const getProjectName = (projectId: string) => {
-  const project = clientProjects.find(project => project.id === projectId);
-  return project ? project.name : 'Unknown Project';
-};
+import { useQuery } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
+import { useUser } from '@clerk/nextjs';
 
 export default function ClientTasksPage() {
+  const { user } = useUser();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<string>('dueDate');
+  const [sortBy, setSortBy] = useState<string>('status');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   
-  // Filter and sort tasks
-  const filteredTasks = clientTasks
-    .filter(task => 
-      (statusFilter ? task.status === statusFilter : true) &&
-      (
-        task.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        task.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        getProjectName(task.projectId).toLowerCase().includes(searchTerm.toLowerCase())
-      )
-    )
-    .sort((a, b) => {
-      if (sortBy === 'dueDate') {
-        // Handle potential null values
-        if (!a.dueDate && !b.dueDate) return 0;
-        if (!a.dueDate) return 1;
-        if (!b.dueDate) return -1;
-        
-        return sortDirection === 'asc' 
-          ? new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()
-          : new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime();
-      } else if (sortBy === 'title') {
-        return sortDirection === 'asc'
-          ? a.title.localeCompare(b.title)
-          : b.title.localeCompare(a.title);
-      } else if (sortBy === 'status') {
-        return sortDirection === 'asc'
-          ? a.status.localeCompare(b.status)
-          : b.status.localeCompare(a.status);
-      } else if (sortBy === 'project') {
-        return sortDirection === 'asc'
-          ? getProjectName(a.projectId).localeCompare(getProjectName(b.projectId))
-          : getProjectName(b.projectId).localeCompare(getProjectName(a.projectId));
-      }
-      return 0;
-    });
+  // Get tasks for current client
+  const tasks = useQuery(
+    api.tasks.getTasksForClient,
+    user?.id ? { clientId: user.id } : "skip"
+  );
   
-  // Function to format date
-  const formatDate = (date: Date | null) => {
-    if (!date) return 'No due date';
+  const isLoading = tasks === undefined;
+  
+  // Filter and sort tasks
+  const filteredTasks = useMemo(() => {
+    if (!tasks || tasks.length === 0) return [];
+    
+    return tasks
+      .filter(task => 
+        (statusFilter ? task.status === statusFilter : true) &&
+        (
+          task.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          task.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          task.projectTitle.toLowerCase().includes(searchTerm.toLowerCase())
+        )
+      )
+      .sort((a, b) => {
+        let comparison = 0;
+        
+        if (sortBy === 'dueDate') {
+          if (!a.dueDate && !b.dueDate) comparison = 0;
+          else if (!a.dueDate) comparison = 1;
+          else if (!b.dueDate) comparison = -1;
+          else comparison = a.dueDate - b.dueDate;
+        } else if (sortBy === 'title') {
+          comparison = a.title.localeCompare(b.title);
+        } else if (sortBy === 'status') {
+          const statusOrder = { 'in_progress': 0, 'todo': 1, 'blocked': 2, 'completed': 3 };
+          comparison = (statusOrder[a.status as keyof typeof statusOrder] ?? 4) - 
+                      (statusOrder[b.status as keyof typeof statusOrder] ?? 4);
+        } else if (sortBy === 'project') {
+          comparison = a.projectTitle.localeCompare(b.projectTitle);
+        } else if (sortBy === 'priority') {
+          const priorityOrder = { 'high': 0, 'medium': 1, 'low': 2 };
+          comparison = (priorityOrder[a.priority as keyof typeof priorityOrder] ?? 3) - 
+                      (priorityOrder[b.priority as keyof typeof priorityOrder] ?? 3);
+        }
+        
+        return sortDirection === 'asc' ? comparison : -comparison;
+      });
+  }, [tasks, statusFilter, searchTerm, sortBy, sortDirection]);
+  
+  // Format date
+  const formatDate = (timestamp: number | undefined) => {
+    if (!timestamp) return 'No due date';
     return new Intl.DateTimeFormat('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric'
-    }).format(date);
+    }).format(new Date(timestamp));
   };
   
   // Get days until due
-  const getDaysUntilDue = (dueDate: Date | null) => {
+  const getDaysUntilDue = (dueDate: number | undefined) => {
     if (!dueDate) return null;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -125,17 +122,21 @@ export default function ClientTasksPage() {
     switch (status) {
       case 'completed':
         return <Badge className="bg-green-100 text-green-800 hover:bg-green-200">Completed</Badge>;
-      case 'in-progress':
+      case 'in_progress':
         return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">In Progress</Badge>;
-      case 'pending':
-        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-200">Pending</Badge>;
+      case 'todo':
+        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-200">To Do</Badge>;
+      case 'blocked':
+        return <Badge className="bg-red-100 text-red-800 hover:bg-red-200">Blocked</Badge>;
       default:
-        return <Badge>{status}</Badge>;
+        return <Badge variant="secondary">{status}</Badge>;
     }
   };
   
   // Priority badge component
-  const PriorityBadge = ({ priority }: { priority: string }) => {
+  const PriorityBadge = ({ priority }: { priority?: string }) => {
+    if (!priority) return <span className="text-muted-foreground">Normal</span>;
+    
     switch (priority) {
       case 'high':
         return <Badge className="bg-red-100 text-red-800 hover:bg-red-200">High</Badge>;
@@ -144,7 +145,7 @@ export default function ClientTasksPage() {
       case 'low':
         return <Badge className="bg-green-100 text-green-800 hover:bg-green-200">Low</Badge>;
       default:
-        return <Badge>Normal</Badge>;
+        return <Badge variant="secondary">{priority}</Badge>;
     }
   };
   
@@ -158,12 +159,26 @@ export default function ClientTasksPage() {
     }
   };
   
+  // Get task status icon for mobile
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'completed':
+        return <CheckCircle className="h-4 w-4 text-green-600" />;
+      case 'in_progress':
+        return <Clock className="h-4 w-4 text-blue-600" />;
+      case 'blocked':
+        return <AlertCircle className="h-4 w-4 text-red-600" />;
+      default:
+        return <Clock className="h-4 w-4 text-yellow-600" />;
+    }
+  };
+  
   return (
     <div className="p-6 space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold">Tasks</h1>
-          <p className="text-muted-foreground">View tasks for your projects</p>
+          <p className="text-muted-foreground">Track progress on your project tasks</p>
         </div>
       </div>
       
@@ -185,7 +200,7 @@ export default function ClientTasksPage() {
               <Button variant="outline">
                 <Filter className="h-4 w-4 mr-2" />
                 {statusFilter ? (
-                  <>Filter: {statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1)}</>
+                  <>Filter: {statusFilter.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}</>
                 ) : (
                   <>Filter</>
                 )}
@@ -195,231 +210,251 @@ export default function ClientTasksPage() {
               <DropdownMenuItem onClick={() => setStatusFilter(null)}>
                 All Tasks
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setStatusFilter('in-progress')}>
+              <DropdownMenuItem onClick={() => setStatusFilter('in_progress')}>
                 In Progress
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setStatusFilter('todo')}>
+                To Do
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setStatusFilter('completed')}>
                 Completed
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setStatusFilter('pending')}>
-                Pending
+              <DropdownMenuItem onClick={() => setStatusFilter('blocked')}>
+                Blocked
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>
       
-      {/* Tasks list - small screens */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:hidden">
-        {filteredTasks.length > 0 ? (
-          filteredTasks.map(task => {
-            const daysUntilDue = getDaysUntilDue(task.dueDate);
-            const isOverdue = daysUntilDue !== null && daysUntilDue < 0 && task.status !== 'completed';
-            
-            return (
-              <Card key={task.id} className="overflow-hidden">
-                <CardContent className="p-0">
-                  <div className="p-6">
-                    <div className="flex justify-between items-start">
-                      <h3 className="font-medium">{task.title}</h3>
-                      <StatusBadge status={task.status} />
+      {/* Loading state */}
+      {isLoading && (
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      )}
+      
+      {/* Tasks list - mobile view */}
+      {!isLoading && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:hidden">
+          {filteredTasks.length > 0 ? (
+            filteredTasks.map(task => {
+              const daysUntilDue = getDaysUntilDue(task.dueDate);
+              const isOverdue = daysUntilDue !== null && daysUntilDue < 0 && task.status !== 'completed';
+              
+              return (
+                <Card key={task._id} className="overflow-hidden">
+                  <CardContent className="p-0">
+                    <div className="p-4">
+                      <div className="flex justify-between items-start mb-3">
+                        <div className="flex items-center gap-2">
+                          {getStatusIcon(task.status)}
+                          <StatusBadge status={task.status} />
+                        </div>
+                        <PriorityBadge priority={task.priority} />
+                      </div>
+                      
+                      <h3 className="font-medium mb-2">{task.title}</h3>
+                      {task.description && (
+                        <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{task.description}</p>
+                      )}
+                      
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2 text-sm">
+                          <ClipboardList className="h-4 w-4 text-muted-foreground" />
+                          <span className="text-muted-foreground">{task.projectTitle}</span>
+                        </div>
+                        
+                        <div className="flex items-center gap-2 text-sm">
+                          <Calendar className="h-4 w-4 text-muted-foreground" />
+                          <span className={cn(
+                            "text-muted-foreground",
+                            isOverdue && "text-red-500 font-medium"
+                          )}>
+                            {formatDate(task.dueDate)}
+                            {isOverdue && ' (Overdue)'}
+                          </span>
+                        </div>
+                      </div>
                     </div>
                     
-                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{task.description}</p>
-                    
-                    <div className="mt-4 space-y-3">
-                      <div className="flex items-center gap-2 text-sm">
-                        <ClipboardList className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-muted-foreground">
-                          {getProjectName(task.projectId)}
-                        </span>
-                      </div>
-                      
-                      <div className="flex items-center gap-2 text-sm">
-                        <Calendar className="h-4 w-4 text-muted-foreground" />
-                        <span className={cn(
-                          "text-muted-foreground",
-                          isOverdue && "text-red-500 font-medium"
-                        )}>
-                          {task.dueDate ? (
-                            <>
-                              Due {formatDate(task.dueDate)}
-                              {isOverdue && ' (Overdue)'}
-                            </>
-                          ) : (
-                            'No due date'
-                          )}
-                        </span>
-                      </div>
-                      
-                      {task.priority && (
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Priority</span>
-                          <PriorityBadge priority={task.priority} />
-                        </div>
+                    <div className="border-t p-3 bg-muted/30 flex justify-between items-center">
+                      <Button asChild variant="outline" size="sm">
+                        <Link href={`/client/projects`}>
+                          View Project
+                        </Link>
+                      </Button>
+                      <Button asChild variant="ghost" size="sm">
+                        <Link href={`/client/messages?task=${task._id}`}>
+                          <MessageSquare className="h-4 w-4 mr-1" />
+                          Discuss
+                        </Link>
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })
+          ) : (
+            <Card className="col-span-2 p-8 text-center">
+              <div className="flex flex-col items-center">
+                <Inbox className="h-12 w-12 text-muted-foreground/60 mb-4" />
+                <h3 className="text-lg font-medium">No tasks found</h3>
+                <p className="text-muted-foreground">No tasks matching your search criteria.</p>
+              </div>
+            </Card>
+          )}
+        </div>
+      )}
+      
+      {/* Tasks table - desktop view */}
+      {!isLoading && (
+        <Card className="hidden lg:block">
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[300px] cursor-pointer" onClick={() => toggleSort('title')}>
+                    <div className="flex items-center">
+                      Task
+                      {sortBy === 'title' && (
+                        <ArrowUpDown className={cn(
+                          "ml-2 h-4 w-4", 
+                          sortDirection === 'desc' && "transform rotate-180"
+                        )} />
                       )}
                     </div>
-                  </div>
-                  
-                  <div className="border-t p-3 bg-muted/30 flex justify-end">
-                    <Button asChild variant="outline" size="sm">
-                      <Link href={`/client/projects/${task.projectId}`}>
-                        View Project
-                      </Link>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })
-        ) : (
-          <Card className="col-span-2 p-8 text-center">
-            <div className="flex flex-col items-center">
-              <Inbox className="h-10 w-10 text-muted-foreground/60 mb-4" />
-              <h3 className="text-lg font-medium">No tasks found</h3>
-              <p className="text-muted-foreground">No tasks matching your search criteria.</p>
-            </div>
-          </Card>
-        )}
-      </div>
-      
-      {/* Tasks table - large screens */}
-      <Card className="hidden lg:block">
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[300px] cursor-pointer" onClick={() => toggleSort('title')}>
-                  <div className="flex items-center">
-                    Task
-                    {sortBy === 'title' && (
-                      <ArrowUpDown className={cn(
-                        "ml-2 h-4 w-4", 
-                        sortDirection === 'desc' && "transform rotate-180"
-                      )} />
-                    )}
-                  </div>
-                </TableHead>
-                <TableHead className="cursor-pointer" onClick={() => toggleSort('project')}>
-                  <div className="flex items-center">
-                    Project
-                    {sortBy === 'project' && (
-                      <ArrowUpDown className={cn(
-                        "ml-2 h-4 w-4", 
-                        sortDirection === 'desc' && "transform rotate-180"
-                      )} />
-                    )}
-                  </div>
-                </TableHead>
-                <TableHead className="cursor-pointer" onClick={() => toggleSort('status')}>
-                  <div className="flex items-center">
-                    Status
-                    {sortBy === 'status' && (
-                      <ArrowUpDown className={cn(
-                        "ml-2 h-4 w-4", 
-                        sortDirection === 'desc' && "transform rotate-180"
-                      )} />
-                    )}
-                  </div>
-                </TableHead>
-                <TableHead>Priority</TableHead>
-                <TableHead className="cursor-pointer" onClick={() => toggleSort('dueDate')}>
-                  <div className="flex items-center">
-                    Due Date
-                    {sortBy === 'dueDate' && (
-                      <ArrowUpDown className={cn(
-                        "ml-2 h-4 w-4", 
-                        sortDirection === 'desc' && "transform rotate-180"
-                      )} />
-                    )}
-                  </div>
-                </TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredTasks.length > 0 ? (
-                filteredTasks.map(task => {
-                  const daysUntilDue = getDaysUntilDue(task.dueDate);
-                  const isOverdue = daysUntilDue !== null && daysUntilDue < 0 && task.status !== 'completed';
-                  
-                  return (
-                    <TableRow key={task.id}>
-                      <TableCell>
-                        <div>
-                          <p className="font-medium">{task.title}</p>
-                          <p className="text-sm text-muted-foreground line-clamp-1">
-                            {task.description}
-                          </p>
-                        </div>
-                      </TableCell>
-                      <TableCell>{getProjectName(task.projectId)}</TableCell>
-                      <TableCell>
-                        <StatusBadge status={task.status} />
-                      </TableCell>
-                      <TableCell>
-                        {task.priority ? (
-                          <PriorityBadge priority={task.priority} />
-                        ) : (
-                          <span className="text-muted-foreground">Normal</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className={cn(
-                          isOverdue && "text-red-500 font-medium"
-                        )}>
-                          {task.dueDate ? formatDate(task.dueDate) : 'No due date'}
-                          {isOverdue && (
-                            <div className="flex items-center text-xs mt-1">
-                              <AlertCircle className="h-3 w-3 mr-1" />
-                              <span>Overdue</span>
-                            </div>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end">
-                          <Button asChild variant="ghost" size="sm">
-                            <Link href={`/client/projects/${task.projectId}`}>
-                              View Project
-                            </Link>
-                          </Button>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm" className="ml-2">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem asChild>
-                                <Link href={`/client/messages?task=${task.id}`}>
-                                  Discuss Task
-                                </Link>
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">
-                    <div className="flex flex-col items-center justify-center">
-                      <Inbox className="h-8 w-8 text-muted-foreground/60 mb-2" />
-                      <h3 className="font-medium">No tasks found</h3>
-                      <p className="text-sm text-muted-foreground">
-                        No tasks matching your search criteria.
-                      </p>
+                  </TableHead>
+                  <TableHead className="cursor-pointer" onClick={() => toggleSort('project')}>
+                    <div className="flex items-center">
+                      Project
+                      {sortBy === 'project' && (
+                        <ArrowUpDown className={cn(
+                          "ml-2 h-4 w-4", 
+                          sortDirection === 'desc' && "transform rotate-180"
+                        )} />
+                      )}
                     </div>
-                  </TableCell>
+                  </TableHead>
+                  <TableHead className="cursor-pointer" onClick={() => toggleSort('status')}>
+                    <div className="flex items-center">
+                      Status
+                      {sortBy === 'status' && (
+                        <ArrowUpDown className={cn(
+                          "ml-2 h-4 w-4", 
+                          sortDirection === 'desc' && "transform rotate-180"
+                        )} />
+                      )}
+                    </div>
+                  </TableHead>
+                  <TableHead className="cursor-pointer" onClick={() => toggleSort('priority')}>
+                    <div className="flex items-center">
+                      Priority
+                      {sortBy === 'priority' && (
+                        <ArrowUpDown className={cn(
+                          "ml-2 h-4 w-4", 
+                          sortDirection === 'desc' && "transform rotate-180"
+                        )} />
+                      )}
+                    </div>
+                  </TableHead>
+                  <TableHead className="cursor-pointer" onClick={() => toggleSort('dueDate')}>
+                    <div className="flex items-center">
+                      Due Date
+                      {sortBy === 'dueDate' && (
+                        <ArrowUpDown className={cn(
+                          "ml-2 h-4 w-4", 
+                          sortDirection === 'desc' && "transform rotate-180"
+                        )} />
+                      )}
+                    </div>
+                  </TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+              </TableHeader>
+              <TableBody>
+                {filteredTasks.length > 0 ? (
+                  filteredTasks.map(task => {
+                    const daysUntilDue = getDaysUntilDue(task.dueDate);
+                    const isOverdue = daysUntilDue !== null && daysUntilDue < 0 && task.status !== 'completed';
+                    
+                    return (
+                      <TableRow key={task._id}>
+                        <TableCell>
+                          <div>
+                            <p className="font-medium">{task.title}</p>
+                            {task.description && (
+                              <p className="text-sm text-muted-foreground line-clamp-1 mt-1">
+                                {task.description}
+                              </p>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>{task.projectTitle}</TableCell>
+                        <TableCell>
+                          <StatusBadge status={task.status} />
+                        </TableCell>
+                        <TableCell>
+                          <PriorityBadge priority={task.priority} />
+                        </TableCell>
+                        <TableCell>
+                          <div className={cn(
+                            isOverdue && "text-red-500 font-medium"
+                          )}>
+                            {formatDate(task.dueDate)}
+                            {isOverdue && (
+                              <div className="flex items-center text-xs mt-1">
+                                <AlertCircle className="h-3 w-3 mr-1" />
+                                <span>Overdue</span>
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-2">
+                            <Button asChild variant="ghost" size="sm">
+                              <Link href={`/client/projects`}>
+                                View Project
+                              </Link>
+                            </Button>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="sm">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem asChild>
+                                  <Link href={`/client/messages?task=${task._id}`}>
+                                    <MessageSquare className="h-4 w-4 mr-2" />
+                                    Discuss Task
+                                  </Link>
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-24 text-center">
+                      <div className="flex flex-col items-center justify-center">
+                        <Inbox className="h-8 w-8 text-muted-foreground/60 mb-2" />
+                        <h3 className="font-medium">No tasks found</h3>
+                        <p className="text-sm text-muted-foreground">
+                          No tasks matching your search criteria.
+                        </p>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
-} 
+}
