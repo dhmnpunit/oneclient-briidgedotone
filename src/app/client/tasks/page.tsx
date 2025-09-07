@@ -354,10 +354,11 @@ export default function ClientTasksPage() {
                       <table className="min-w-full divide-y divide-gray-200">
                         <thead className="bg-gray-50">
                           <tr>
-                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[40%]">Task</th>
-                            <th scope="col" className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-[15%]">Status</th>
-                            <th scope="col" className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-[15%]">Priority</th>
-                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[20%]">Due Date</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[30%]">Task</th>
+                            <th scope="col" className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-[12%]">Status</th>
+                            <th scope="col" className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-[12%]">Priority</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[18%]">Assigned To</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[18%]">Due Date</th>
                             <th scope="col" className="relative px-6 py-3 w-[10%]">
                               <span className="sr-only">Actions</span>
                             </th>
@@ -383,6 +384,15 @@ export default function ClientTasksPage() {
                                 </td>
                                 <td className="px-6 py-3 whitespace-nowrap text-center">
                                   <PriorityBadge priority={task.priority} />
+                                </td>
+                                <td className="px-6 py-3 whitespace-nowrap">
+                                  <div className="flex items-center space-x-2">
+                                    <Avatar className="h-6 w-6">
+                                      <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMemberName(task))}`} alt={getTeamMemberName(task)} />
+                                      <AvatarFallback className="text-xs">{getTeamMemberName(task).charAt(0)}</AvatarFallback>
+                                    </Avatar>
+                                    <span className="text-sm text-gray-600 truncate" title={getTeamMemberName(task)}>{getTeamMemberName(task)}</span>
+                                  </div>
                                 </td>
                                 <td className="px-6 py-3 whitespace-nowrap">
                                   <div className="flex items-center">
