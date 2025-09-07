@@ -65,10 +65,15 @@ export default function ClientTasksPage() {
     setTaskDetailPanelOpen(true);
   };
 
-  // Get team member name (simplified for client view)
-  const getTeamMemberName = (userId: string | undefined) => {
-    if (!userId) return 'Unassigned';
-    // For clients, we'll just show a generic name since they may not have access to full team details
+  // Get team member name from task data or fallback
+  const getTeamMemberName = (task: any, userId?: string) => {
+    // If we have assignee name in the task data (from enriched query), use it
+    if (task?.assigneeName) {
+      return task.assigneeName;
+    }
+    // Fallback for unassigned tasks
+    if (!userId && !task?.assignedTo) return 'Unassigned';
+    // Generic fallback
     return 'Team Member';
   };
 
@@ -470,10 +475,10 @@ export default function ClientTasksPage() {
                     <span className="text-sm text-gray-600">Assigned To</span>
                     <div className="flex items-center space-x-2">
                       <Avatar className="h-6 w-6">
-                        <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMemberName(selectedTask.assignedTo))}`} alt={getTeamMemberName(selectedTask.assignedTo)} />
-                        <AvatarFallback className="text-xs">{getTeamMemberName(selectedTask.assignedTo).charAt(0)}</AvatarFallback>
+                        <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMemberName(selectedTask))}`} alt={getTeamMemberName(selectedTask)} />
+                        <AvatarFallback className="text-xs">{getTeamMemberName(selectedTask).charAt(0)}</AvatarFallback>
                       </Avatar>
-                      <span className="text-sm font-medium text-gray-900">{getTeamMemberName(selectedTask.assignedTo)}</span>
+                      <span className="text-sm font-medium text-gray-900">{getTeamMemberName(selectedTask)}</span>
                     </div>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
@@ -521,12 +526,12 @@ export default function ClientTasksPage() {
                       <div key={comment._id} className="flex items-start justify-between py-2 px-3 bg-gray-50 rounded-lg">
                         <div className="flex items-start space-x-3 flex-1">
                           <Avatar className="h-6 w-6">
-                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMemberName(comment.userId))}`} alt={getTeamMemberName(comment.userId)} />
-                            <AvatarFallback className="text-xs">{getTeamMemberName(comment.userId).charAt(0)}</AvatarFallback>
+                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(comment.userName || 'User')}`} alt={comment.userName || 'User'} />
+                            <AvatarFallback className="text-xs">{(comment.userName || 'U').charAt(0)}</AvatarFallback>
                           </Avatar>
                           <div className="flex-1">
                             <div className="flex items-center space-x-2 mb-1">
-                              <span className="text-sm font-medium text-gray-900">{getTeamMemberName(comment.userId)}</span>
+                              <span className="text-sm font-medium text-gray-900">{comment.userName || 'Unknown User'}</span>
                               <span className="text-xs text-gray-500">{formatDate(comment.createdAt)}</span>
                             </div>
                             <p className="text-sm text-gray-600">{comment.content}</p>

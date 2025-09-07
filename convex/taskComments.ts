@@ -45,15 +45,34 @@ export const deleteComment = mutation({
   },
 });
 
-// Get comments for a specific task
+// Get comments for a specific task with user information
 export const getCommentsByTask = query({
   args: { taskId: v.id("tasks") },
   handler: async (ctx, args) => {
-    return await ctx.db
+    const comments = await ctx.db
       .query("taskComments")
       .withIndex("by_task_created", (q) => q.eq("taskId", args.taskId))
       .order("asc") // Oldest first
       .collect();
+
+    // Enrich comments with user information
+    const enrichedComments = await Promise.all(
+      comments.map(async (comment) => {
+        // Get user information
+        const user = await ctx.db
+          .query("users")
+          .filter((q) => q.eq(q.field("clerkId"), comment.userId))
+          .first();
+
+        return {
+          ...comment,
+          userName: user ? (user.name || user.email?.split('@')[0] || 'User') : 'Unknown User',
+          userAvatar: user?.avatar || null,
+        };
+      })
+    );
+
+    return enrichedComments;
   },
 });
 

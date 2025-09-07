@@ -242,10 +242,23 @@ export const getTasksForClient = query({
         .collect();
       
       // Add project info to each task for easier display
-      const enrichedTasks = projectTasks.map(task => ({
-        ...task,
-        projectTitle: project.title,
-        projectStatus: project.status,
+      const enrichedTasks = await Promise.all(projectTasks.map(async task => {
+        // Get assignee information if task is assigned
+        let assigneeName = null;
+        if (task.assignedTo) {
+          const assignee = await ctx.db
+            .query("users")
+            .filter((q) => q.eq(q.field("clerkId"), task.assignedTo))
+            .first();
+          assigneeName = assignee ? (assignee.name || assignee.email?.split('@')[0] || 'Team Member') : 'Team Member';
+        }
+        
+        return {
+          ...task,
+          projectTitle: project.title,
+          projectStatus: project.status,
+          assigneeName,
+        };
       }));
       
       allTasks.push(...enrichedTasks);
