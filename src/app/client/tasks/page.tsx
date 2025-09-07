@@ -33,9 +33,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useQuery } from 'convex/react';
+import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { useUser } from '@clerk/nextjs';
+import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export default function ClientTasksPage() {
@@ -53,11 +54,17 @@ export default function ClientTasksPage() {
   const [taskDetailPanelOpen, setTaskDetailPanelOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<any>(null);
   
+  // Comment state
+  const [newComment, setNewComment] = useState("");
+  
   // Query comments for selected task
   const selectedTaskComments = useQuery(
     api.taskComments.getCommentsByTask,
     selectedTask?._id ? { taskId: selectedTask._id } : "skip"
   );
+  
+  // Comment mutation
+  const createCommentMutation = useMutation(api.taskComments.createComment);
   
   // Use all tasks (no filtering/searching for client)
   const allTasks = tasks || [];
@@ -66,6 +73,25 @@ export default function ClientTasksPage() {
   const handleOpenTaskDetail = (task: any) => {
     setSelectedTask(task);
     setTaskDetailPanelOpen(true);
+    setNewComment(""); // Reset comment field when opening new task
+  };
+
+  // Add comment handler
+  const handleAddComment = async () => {
+    if (!selectedTask || !newComment.trim() || !user?.id) return;
+    
+    try {
+      await createCommentMutation({
+        taskId: selectedTask._id,
+        userId: user.id,
+        content: newComment.trim(),
+      });
+      setNewComment("");
+      // No need to update local state - Convex will update in real-time
+    } catch (error) {
+      console.error("Failed to create comment:", error);
+      alert("Failed to add comment. Please try again.");
+    }
   };
 
   // Get team member name from task data or fallback
@@ -571,11 +597,22 @@ export default function ClientTasksPage() {
                   )}
                 </div>
 
-                {/* Note for clients about commenting */}
-                <div className="mt-4 py-2 px-3 bg-blue-50 rounded-lg border border-blue-200">
-                  <p className="text-sm text-blue-700">
-                    💬 To add comments or discuss this task, use the "Discuss Task" button below to start a conversation.
-                  </p>
+                {/* Add Comment */}
+                <div className="mt-4">
+                  <div className="space-y-3">
+                    <Textarea
+                      placeholder="Add a comment..."
+                      className="w-full text-sm"
+                      rows={3}
+                      value={newComment}
+                      onChange={(e) => setNewComment(e.target.value)}
+                    />
+                    <div className="flex justify-end">
+                      <Button size="sm" onClick={handleAddComment} disabled={!newComment.trim()}>
+                        Add Comment
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
