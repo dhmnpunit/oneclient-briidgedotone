@@ -13,7 +13,10 @@ import {
   Loader2,
   MessageSquare,
   Folder,
-  X
+  X,
+  User,
+  FileText,
+  Info
 } from "lucide-react";
 import { 
   ClipboardDocumentListIcon,
@@ -475,11 +478,17 @@ export default function ClientTasksPage() {
                 <h5 className="text-sm font-medium text-gray-700 mb-3">Task Overview</h5>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Project</span>
+                    <div className="flex items-center">
+                      <Folder className="h-4 w-4 text-gray-500 mr-2" />
+                      <span className="text-sm text-gray-600">Project</span>
+                    </div>
                     <span className="text-sm font-medium text-gray-900">{selectedTask.projectTitle}</span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Assigned To</span>
+                    <div className="flex items-center">
+                      <User className="h-4 w-4 text-gray-500 mr-2" />
+                      <span className="text-sm text-gray-600">Assigned To</span>
+                    </div>
                     <div className="flex items-center space-x-2">
                       <Avatar className="h-6 w-6">
                         <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMemberName(selectedTask))}`} alt={getTeamMemberName(selectedTask)} />
@@ -489,7 +498,10 @@ export default function ClientTasksPage() {
                     </div>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Due Date</span>
+                    <div className="flex items-center">
+                      <Calendar className="h-4 w-4 text-gray-500 mr-2" />
+                      <span className="text-sm text-gray-600">Due Date</span>
+                    </div>
                     <span className={`text-sm font-medium ${getDaysUntilDue(selectedTask.dueDate) !== null && getDaysUntilDue(selectedTask.dueDate)! < 0 && selectedTask.status !== 'completed' ? 'text-red-600' : 'text-gray-900'}`}>
                       {formatDate(selectedTask.dueDate)}
                     </span>
@@ -499,7 +511,10 @@ export default function ClientTasksPage() {
 
               {/* Description */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Description</h5>
+                <h5 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
+                  <FileText className="h-4 w-4 text-gray-500 mr-2" />
+                  Description
+                </h5>
                 <div className="py-3 px-3 bg-gray-50 rounded-lg">
                   <p className="text-sm text-gray-600 whitespace-pre-wrap">
                     {selectedTask.description || "No description provided."}
@@ -509,14 +524,23 @@ export default function ClientTasksPage() {
 
               {/* Task Information */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Task Information</h5>
+                <h5 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
+                  <Info className="h-4 w-4 text-gray-500 mr-2" />
+                  Task Information
+                </h5>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Created Date</span>
+                    <div className="flex items-center">
+                      <Calendar className="h-4 w-4 text-gray-500 mr-2" />
+                      <span className="text-sm text-gray-600">Created Date</span>
+                    </div>
                     <span className="text-sm font-medium text-gray-900">{formatDate(selectedTask.createdAt)}</span>
                   </div>
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                    <span className="text-sm text-gray-600">Last Updated</span>
+                    <div className="flex items-center">
+                      <Clock className="h-4 w-4 text-gray-500 mr-2" />
+                      <span className="text-sm text-gray-600">Last Updated</span>
+                    </div>
                     <span className="text-sm font-medium text-gray-900">{formatDate(selectedTask.updatedAt)}</span>
                   </div>
                 </div>
@@ -524,7 +548,10 @@ export default function ClientTasksPage() {
 
               {/* Comments Section */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Comments ({(selectedTaskComments || []).length})</h5>
+                <h5 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
+                  <MessageSquare className="h-4 w-4 text-gray-500 mr-2" />
+                  Comments ({(selectedTaskComments || []).length})
+                </h5>
                 
                 {/* Comments Container */}
                 <div className="space-y-3">
