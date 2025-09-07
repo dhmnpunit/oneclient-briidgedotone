@@ -340,13 +340,13 @@ export default function ClientTasksPage() {
 
                             return (
                               <tr key={task._id} className="hover:bg-gray-50">
-                                <td className="px-6 py-3">
-                                  <div className="text-sm font-medium text-gray-900 truncate" title={task.title}>{task.title}</div>
-                                  {task.description && (
-                                    <div className="text-sm text-gray-500 line-clamp-1 mt-1" title={task.description}>
-                                      {task.description}
+                                <td className="px-6 py-3 whitespace-nowrap">
+                                  <div className="flex items-center">
+                                    <ClipboardDocumentListIcon className="h-4 w-4 text-gray-400 mr-3 flex-shrink-0" />
+                                    <div className="text-sm font-medium text-gray-900 truncate" title={task.title}>
+                                      {task.title}
                                     </div>
-                                  )}
+                                  </div>
                                 </td>
                                 <td className="px-6 py-3 whitespace-nowrap text-center">
                                   <StatusBadge status={task.status} />
@@ -355,14 +355,17 @@ export default function ClientTasksPage() {
                                   <PriorityBadge priority={task.priority} />
                                 </td>
                                 <td className="px-6 py-3 whitespace-nowrap">
-                                  <div className={`text-sm ${isOverdue ? 'text-red-600' : 'text-gray-500'}`}>
-                                    {formatDate(task.dueDate)}
-                                    {isOverdue && (
-                                      <div className="flex items-center text-xs mt-1">
-                                        <AlertCircle className="h-3 w-3 mr-1" />
-                                        <span>Overdue</span>
-                                      </div>
-                                    )}
+                                  <div className="flex items-center">
+                                    <CalendarDaysIcon className="h-4 w-4 text-gray-400 mr-2 flex-shrink-0" />
+                                    <div className={`text-sm ${isOverdue ? 'text-red-600' : 'text-gray-500'}`}>
+                                      {formatDate(task.dueDate)}
+                                      {isOverdue && (
+                                        <div className="flex items-center text-xs mt-1">
+                                          <AlertCircle className="h-3 w-3 mr-1" />
+                                          <span>Overdue</span>
+                                        </div>
+                                      )}
+                                    </div>
                                   </div>
                                 </td>
                                 <td className="px-6 py-3 whitespace-nowrap text-right text-sm font-medium">
