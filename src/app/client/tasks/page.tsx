@@ -511,10 +511,7 @@ export default function ClientTasksPage() {
 
               {/* Description */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                  <FileText className="h-4 w-4 text-gray-500 mr-2" />
-                  Description
-                </h5>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Description</h5>
                 <div className="py-3 px-3 bg-gray-50 rounded-lg">
                   <p className="text-sm text-gray-600 whitespace-pre-wrap">
                     {selectedTask.description || "No description provided."}
@@ -524,10 +521,7 @@ export default function ClientTasksPage() {
 
               {/* Task Information */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                  <Info className="h-4 w-4 text-gray-500 mr-2" />
-                  Task Information
-                </h5>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Task Information</h5>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg">
                     <div className="flex items-center">
@@ -548,10 +542,7 @@ export default function ClientTasksPage() {
 
               {/* Comments Section */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3 flex items-center">
-                  <MessageSquare className="h-4 w-4 text-gray-500 mr-2" />
-                  Comments ({(selectedTaskComments || []).length})
-                </h5>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Comments ({(selectedTaskComments || []).length})</h5>
                 
                 {/* Comments Container */}
                 <div className="space-y-3">
