@@ -153,6 +153,9 @@ export default function FreelancerTasksPage() {
   const updateTaskStatusMutation = useMutation(api.tasks.updateTaskStatus);
   const deleteTaskMutation = useMutation(api.tasks.deleteTask);
   
+  // Comment mutation
+  const createCommentMutation = useMutation(api.taskComments.createComment);
+  
   // Query real tasks from database (freelancer's tasks only)
   const tasks = useQuery(
     api.tasks.getTasksForUser,
@@ -161,8 +164,8 @@ export default function FreelancerTasksPage() {
   
   // Query real projects from database (freelancer's projects only)
   const projects = useQuery(
-    api.projects.getProjectsByOwner,
-    user?.id ? { ownerId: user.id } : "skip"
+    api.projects.getProjectsForUser,
+    user?.id ? { userId: user.id } : "skip"
   ) || [];
 
   // Debug: Verify data is properly filtered to freelancer only
@@ -188,6 +191,12 @@ export default function FreelancerTasksPage() {
   const [newComment, setNewComment] = useState("");
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState("");
+
+  // Query comments for selected task
+  const selectedTaskComments = useQuery(
+    api.taskComments.getCommentsByTask,
+    selectedTask?._id ? { taskId: selectedTask._id } : "skip"
+  );
 
   // State for Add Task Slider
   const [isAddTaskPanelOpen, setIsAddTaskPanelOpen] = useState(false);
@@ -377,12 +386,22 @@ export default function FreelancerTasksPage() {
     setEditedTitle(task.title);
   };
 
-  // Add comment handler (placeholder)
-  const handleAddComment = () => {
-    if (!selectedTask || !newComment.trim()) return;
-    console.log(`Adding comment to task ${selectedTask._id}:`, newComment);
-    // In real app: API call to add comment, update local state/refetch
-    setNewComment("");
+  // Add comment handler
+  const handleAddComment = async () => {
+    if (!selectedTask || !newComment.trim() || !user?.id) return;
+    
+    try {
+      await createCommentMutation({
+        taskId: selectedTask._id,
+        userId: user.id,
+        content: newComment.trim(),
+      });
+      setNewComment("");
+      // No need to update local state - Convex will update in real-time
+    } catch (error) {
+      console.error("Failed to create comment:", error);
+      alert("Failed to add comment. Please try again.");
+    }
   };
 
   const handleTitleEditToggle = async () => {
@@ -836,31 +855,33 @@ export default function FreelancerTasksPage() {
 
               {/* Comments Section */}
               <div>
-                <h5 className="text-sm font-medium text-gray-700 mb-3">Comments ({(selectedTask.comments || []).length})</h5>
+                <h5 className="text-sm font-medium text-gray-700 mb-3">Comments ({(selectedTaskComments || []).length})</h5>
                 
-                {/* Comments Container */}
-                <div className="space-y-3">
-                  {selectedTask.comments && selectedTask.comments.length > 0 ? (
-                    selectedTask.comments.map(comment => (
-                      <div key={comment.id} className="flex items-start justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                        <div className="flex items-start space-x-3 flex-1">
-                          <Avatar className="h-6 w-6">
-                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getUserInfo(comment.userId).name)}`} alt={getUserInfo(comment.userId).name} />
-                            <AvatarFallback className="text-xs">{getUserInfo(comment.userId).name.charAt(0)}</AvatarFallback>
-                          </Avatar>
-                          <div className="flex-1">
-                            <div className="flex items-center space-x-2 mb-1">
-                              <span className="text-sm font-medium text-gray-900">{getUserInfo(comment.userId).name}</span>
-                              <span className="text-xs text-gray-500">{formatRelativeTime(comment.timestamp)}</span>
+                {/* Comments Container with max height and scrolling */}
+                <div className="max-h-64 overflow-y-auto space-y-3 border border-gray-200 rounded-lg p-3 bg-gray-50">
+                  {selectedTaskComments && selectedTaskComments.length > 0 ? (
+                    <div className="space-y-3">
+                      {selectedTaskComments.map(comment => (
+                        <div key={comment._id} className="flex items-start justify-between py-2 px-3 bg-white rounded-lg border border-gray-100">
+                          <div className="flex items-start space-x-3 flex-1">
+                            <Avatar className="h-6 w-6">
+                              <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(comment.userName || 'User')}`} alt={comment.userName || 'User'} />
+                              <AvatarFallback className="text-xs">{(comment.userName || 'U').charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1">
+                              <div className="flex items-center space-x-2 mb-1">
+                                <span className="text-sm font-medium text-gray-900">{comment.userName || 'Unknown User'}</span>
+                                <span className="text-xs text-gray-500">{formatDate(comment.createdAt)}</span>
+                              </div>
+                              <p className="text-sm text-gray-600">{comment.content}</p>
                             </div>
-                            <p className="text-sm text-gray-600">{comment.text}</p>
                           </div>
                         </div>
-                      </div>
-                    ))
+                      ))}
+                    </div>
                   ) : (
-                    <div className="py-2 px-3 bg-gray-50 rounded-lg">
-                      <p className="text-sm text-gray-500 text-center">No comments yet</p>
+                    <div className="py-4 text-center">
+                      <p className="text-sm text-gray-500">No comments yet</p>
                     </div>
                   )}
                 </div>

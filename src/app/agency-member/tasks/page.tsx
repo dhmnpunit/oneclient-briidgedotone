@@ -93,21 +93,7 @@ interface TeamMember {
   avatar: string;
 }
 
-// Mock data
-const projects: Project[] = [
-  { id: "1", name: "Website Redesign", client: "Acme Corp" },
-  { id: "2", name: "Mobile App Development", client: "TechStart" },
-  { id: "3", name: "Brand Identity Package", client: "GreenLife" },
-  { id: "4", name: "Marketing Campaign", client: "InnovateTech" },
-  { id: "5", name: "E-commerce Platform", client: "FashionForward" }
-];
-
-const teamMembers: TeamMember[] = [
-  { id: "1", name: "Ali Demir", email: "ali.demir@example.com", role: "designer", avatar: "/avatars/ali-demir.jpg" },
-  { id: "2", name: "Zeynep Ozturk", email: "zeynep.ozturk@example.com", role: "developer", avatar: "/avatars/zeynep-ozturk.jpg" },
-  { id: "3", name: "Ahmet Yilmaz", email: "ahmet.yilmaz@example.com", role: "manager", avatar: "/avatars/ahmet-yilmaz.jpg" },
-  { id: "4", name: "Sercan Yayla", email: "sercan.yayla@example.com", role: "developer", avatar: "/avatars/sercan-yayla.jpg" }
-];
+// Removed mock data - now using real Convex queries
 
 // Mock tasks data
 const tasks: Task[] = [

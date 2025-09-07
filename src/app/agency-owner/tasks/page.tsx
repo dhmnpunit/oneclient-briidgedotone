@@ -1112,29 +1112,31 @@ export default function TasksTablePage() {
               <div>
                 <h5 className="text-sm font-medium text-gray-700 mb-3">Comments ({(selectedTaskComments || []).length})</h5>
                 
-                {/* Comments Container */}
-                <div className="space-y-3">
+                {/* Comments Container with max height and scrolling */}
+                <div className="max-h-64 overflow-y-auto space-y-3 border border-gray-200 rounded-lg p-3 bg-gray-50">
                   {selectedTaskComments && selectedTaskComments.length > 0 ? (
-                    selectedTaskComments.map(comment => (
-                      <div key={comment._id} className="flex items-start justify-between py-2 px-3 bg-gray-50 rounded-lg">
-                        <div className="flex items-start space-x-3 flex-1">
-                          <Avatar className="h-6 w-6">
-                            <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(comment.userId).name)}`} alt={getTeamMember(comment.userId).name} />
-                            <AvatarFallback className="text-xs">{getTeamMember(comment.userId).name.charAt(0)}</AvatarFallback>
-                          </Avatar>
-                          <div className="flex-1">
-                            <div className="flex items-center space-x-2 mb-1">
-                              <span className="text-sm font-medium text-gray-900">{getTeamMember(comment.userId).name}</span>
-                              <span className="text-xs text-gray-500">{formatDate(comment.createdAt)}</span>
+                    <div className="space-y-3">
+                      {selectedTaskComments.map(comment => (
+                        <div key={comment._id} className="flex items-start justify-between py-2 px-3 bg-white rounded-lg border border-gray-100">
+                          <div className="flex items-start space-x-3 flex-1">
+                            <Avatar className="h-6 w-6">
+                              <AvatarImage src={`https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(getTeamMember(comment.userId).name)}`} alt={getTeamMember(comment.userId).name} />
+                              <AvatarFallback className="text-xs">{getTeamMember(comment.userId).name.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1">
+                              <div className="flex items-center space-x-2 mb-1">
+                                <span className="text-sm font-medium text-gray-900">{getTeamMember(comment.userId).name}</span>
+                                <span className="text-xs text-gray-500">{formatDate(comment.createdAt)}</span>
+                              </div>
+                              <p className="text-sm text-gray-600">{comment.content}</p>
                             </div>
-                            <p className="text-sm text-gray-600">{comment.content}</p>
                           </div>
                         </div>
-                      </div>
-                    ))
+                      ))}
+                    </div>
                   ) : (
-                    <div className="py-2 px-3 bg-gray-50 rounded-lg">
-                      <p className="text-sm text-gray-500 text-center">No comments yet</p>
+                    <div className="py-4 text-center">
+                      <p className="text-sm text-gray-500">No comments yet</p>
                     </div>
                   )}
                 </div>

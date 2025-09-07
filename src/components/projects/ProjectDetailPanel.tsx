@@ -3,7 +3,7 @@ import { useQuery, useMutation } from "convex/react";
 import { useUser } from "@clerk/nextjs";
 import { api } from "../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
-import { X, Calendar, Users as UsersIcon, CheckCircle, Clock, Info, ListTodo, Building, FileText, Plus, Trash2 } from "lucide-react";
+import { X, Calendar, Users as UsersIcon, CheckCircle, Clock, Info, ListTodo, Building, FileText, Plus, Trash2, DollarSign, Briefcase, AlertCircle } from "lucide-react";
 import { PencilSquareIcon, ShareIcon, EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -12,6 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge } from "./StatusBadge";
 import { TeamAvatars } from "./TeamAvatars";
 
@@ -224,244 +225,261 @@ export const ProjectDetailPanel = ({
         
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto p-6 pb-24">
-          <Tabs defaultValue="details" variant="folder" className="w-full">
-            <TabsList className="w-full mb-4">
-              <TabsTrigger value="details" className="flex items-center flex-1">
-                <Info className="h-4 w-4 mr-2" />
-                Details
-              </TabsTrigger>
-              <TabsTrigger value="team" className="flex items-center flex-1">
-                <UsersIcon className="h-4 w-4 mr-2" />
-                Team
-              </TabsTrigger>
-              <TabsTrigger value="tasks" className="flex items-center flex-1">
-                <ListTodo className="h-4 w-4 mr-2" />
-                Tasks
-              </TabsTrigger>
-              <TabsTrigger value="documents" className="flex items-center flex-1 hidden">
-                <FileText className="h-4 w-4 mr-2" />
-                Documents
-              </TabsTrigger>
-            </TabsList>
-            
-            {/* Details tab content */}
-            <TabsContent value="details" className="space-y-4">
-              {isEditMode ? (
-                /* Edit Mode Form - Clean Modern Design */
-                <div className="space-y-6">
-                  <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                    {/* Clean Header */}
-                    <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
-                      <h4 className="text-base font-semibold text-gray-900">Edit Project</h4>
-                      <p className="text-xs text-gray-500 mt-1">Update project information and settings</p>
-                    </div>
-                    
-                    {/* Form Content */}
-                    <div className="p-6">
-                      <div className="space-y-6">
-                        {/* Project Title */}
-                        <div>
-                          <label htmlFor="edit-title" className="block text-xs font-medium text-gray-600 mb-2">
-                            PROJECT TITLE
-                          </label>
-                          <Input
-                            id="edit-title"
-                            value={editProject.title}
-                            onChange={(e) => setEditProject(prev => ({ ...prev, title: e.target.value }))}
-                            placeholder="Enter project name"
-                            className="w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                          />
-                        </div>
-                        
-                        {/* Status & Priority Grid */}
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-2">
-                              STATUS
-                            </label>
-                            <Select 
-                              value={editProject.status} 
-                              onValueChange={(value: any) => setEditProject(prev => ({ ...prev, status: value }))}
-                            >
-                              <SelectTrigger className="w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="planned">
-                                  <div className="flex items-center">
-                                    <div className="w-2 h-2 rounded-full bg-gray-400 mr-2" />
-                                    Planned
-                                  </div>
-                                </SelectItem>
-                                <SelectItem value="in_progress">
-                                  <div className="flex items-center">
-                                    <div className="w-2 h-2 rounded-full bg-blue-500 mr-2" />
-                                    In Progress
-                                  </div>
-                                </SelectItem>
-                                <SelectItem value="on_hold">
-                                  <div className="flex items-center">
-                                    <div className="w-2 h-2 rounded-full bg-yellow-500 mr-2" />
-                                    On Hold
-                                  </div>
-                                </SelectItem>
-                                <SelectItem value="completed">
-                                  <div className="flex items-center">
-                                    <div className="w-2 h-2 rounded-full bg-green-500 mr-2" />
-                                    Completed
-                                  </div>
-                                </SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          
-                          <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-2">
-                              PRIORITY
-                            </label>
-                            <Select 
-                              value={editProject.priority} 
-                              onValueChange={(value: any) => setEditProject(prev => ({ ...prev, priority: value }))}
-                            >
-                              <SelectTrigger className="w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="low">
-                                  <div className="flex items-center">
-                                    <div className="w-2 h-2 rounded-full bg-gray-400 mr-2" />
-                                    Low
-                                  </div>
-                                </SelectItem>
-                                <SelectItem value="medium">
-                                  <div className="flex items-center">
-                                    <div className="w-2 h-2 rounded-full bg-blue-500 mr-2" />
-                                    Medium
-                                  </div>
-                                </SelectItem>
-                                <SelectItem value="high">
-                                  <div className="flex items-center">
-                                    <div className="w-2 h-2 rounded-full bg-orange-500 mr-2" />
-                                    High
-                                  </div>
-                                </SelectItem>
-                                <SelectItem value="urgent">
-                                  <div className="flex items-center">
-                                    <div className="w-2 h-2 rounded-full bg-red-500 mr-2" />
-                                    Urgent
-                                  </div>
-                                </SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        </div>
-                        
-                        {/* Due Date & Budget Grid */}
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-2">
-                              DUE DATE
-                            </label>
-                            <Input
-                              type="date"
-                              value={editProject.dueDate}
-                              onChange={(e) => setEditProject(prev => ({ ...prev, dueDate: e.target.value }))}
-                              className="w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                            />
-                          </div>
-                          
-                          <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-2">
-                              BUDGET (OPTIONAL)
-                            </label>
-                            <div className="relative">
-                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
-                              <Input
-                                type="number"
-                                value={editProject.budget}
-                                onChange={(e) => setEditProject(prev => ({ ...prev, budget: e.target.value }))}
-                                placeholder="0.00"
-                                step="0.01"
-                                min="0"
-                                className="pl-8 w-full border-gray-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+          {isEditMode ? (
+            /* Edit Mode Form - Inspired by client/task edit patterns */
+            <div className="space-y-5">
+              {/* Project Header - Centered like client edit */}
+              <div className="text-center">
+                <div className="inline-flex h-20 w-20 rounded-full overflow-hidden mb-4 bg-gray-50 border-2 border-gray-200 shadow-sm">
+                  <Avatar className="h-20 w-20">
+                    <AvatarImage src={getClientAvatar(getClientName(selectedProject.clientId))} alt={getClientName(selectedProject.clientId)} />
+                    <AvatarFallback className="bg-blue-100 text-blue-600">
+                      <Building className="h-6 w-6" />
+                    </AvatarFallback>
+                  </Avatar>
+                </div>
+                <h4 className="text-lg font-semibold text-gray-900 mb-2">{selectedProject.title}</h4>
+                <p className="text-sm text-gray-600 mb-3">for {getClientName(selectedProject.clientId)}</p>
+                <StatusBadge status={editProject?.status} />
+              </div>
+
+              {/* Project Title */}
+              <div>
+                <label htmlFor="edit-title" className="block text-sm font-medium text-gray-700 mb-1">
+                  Project Title <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  id="edit-title"
+                  type="text"
+                  value={editProject?.title || ''}
+                  onChange={(e) => setEditProject(prev => prev ? { ...prev, title: e.target.value } : null)}
+                  placeholder="Enter project title"
+                  required
+                  autoFocus
+                />
+              </div>
+
+              {/* Project Description */}
+              <div>
+                <label htmlFor="edit-description" className="block text-sm font-medium text-gray-700 mb-1">
+                  Description
+                </label>
+                <Textarea
+                  id="edit-description"
+                  value={editProject?.description || ''}
+                  onChange={(e) => setEditProject(prev => prev ? { ...prev, description: e.target.value } : null)}
+                  placeholder="Describe the project scope and objectives..."
+                  rows={4}
+                />
+              </div>
+
+              {/* Status and Priority - Grid layout like task edit */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="edit-status" className="block text-sm font-medium text-gray-700 mb-1">
+                    Status <span className="text-red-500">*</span>
+                  </label>
+                  <Select 
+                    value={editProject?.status} 
+                    onValueChange={(value: any) => setEditProject(prev => prev ? { ...prev, status: value } : null)}
+                  >
+                    <SelectTrigger id="edit-status">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="planned">Planned</SelectItem>
+                      <SelectItem value="in_progress">In Progress</SelectItem>
+                      <SelectItem value="on_hold">On Hold</SelectItem>
+                      <SelectItem value="completed">Completed</SelectItem>
+                      <SelectItem value="cancelled">Cancelled</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div>
+                  <label htmlFor="edit-priority" className="block text-sm font-medium text-gray-700 mb-1">
+                    Priority
+                  </label>
+                  <Select 
+                    value={editProject?.priority} 
+                    onValueChange={(value: any) => setEditProject(prev => prev ? { ...prev, priority: value } : null)}
+                  >
+                    <SelectTrigger id="edit-priority">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="low">Low</SelectItem>
+                      <SelectItem value="medium">Medium</SelectItem>
+                      <SelectItem value="high">High</SelectItem>
+                      <SelectItem value="urgent">Urgent</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Timeline and Budget */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="edit-duedate" className="block text-sm font-medium text-gray-700 mb-1">
+                    Due Date
+                  </label>
+                  <Input
+                    id="edit-duedate"
+                    type="date"
+                    value={editProject?.dueDate ? new Date(editProject.dueDate).toISOString().split('T')[0] : ''}
+                    onChange={(e) => setEditProject(prev => prev ? { ...prev, dueDate: new Date(e.target.value).getTime() } : null)}
+                  />
+                </div>
+                
+                <div>
+                  <label htmlFor="edit-budget" className="block text-sm font-medium text-gray-700 mb-1">
+                    Budget
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">$</span>
+                    <Input
+                      id="edit-budget"
+                      type="number"
+                      value={editProject?.budget || ''}
+                      onChange={(e) => setEditProject(prev => prev ? { ...prev, budget: parseFloat(e.target.value) || 0 } : null)}
+                      placeholder="0.00"
+                      step="0.01"
+                      min="0"
+                      className="pl-7"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Team Members */}
+              {projectAssignments.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-3">
+                    Team Members ({projectAssignments.length})
+                  </label>
+                  <div className="space-y-2">
+                    {projectAssignments.slice(0, 3).map((assignment) => {
+                      const member = agencyMembers.find(m => m.clerkId === assignment.userId);
+                      if (!member) return null;
+                      
+                      return (
+                        <div key={assignment._id} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                          <div className="flex items-center">
+                            <Avatar className="h-6 w-6 mr-2">
+                              <AvatarImage 
+                                src={`https://api.dicebear.com/7.x/micah/svg?seed=${member.name?.toLowerCase().replace(/\s+/g, '-')}`} 
+                                alt={member.name} 
                               />
-                            </div>
+                              <AvatarFallback className="text-xs">{member.name?.[0] || member.email[0]}</AvatarFallback>
+                            </Avatar>
+                            <span className="text-sm text-gray-900">{member.name || member.email}</span>
                           </div>
+                          <span className="text-xs text-gray-500">{assignment.role}</span>
                         </div>
-                        
-                        {/* Description */}
-                        <div>
-                          <label htmlFor="edit-description" className="block text-xs font-medium text-gray-600 mb-2">
-                            DESCRIPTION (OPTIONAL)
-                          </label>
-                          <textarea
-                            id="edit-description"
-                            value={editProject.description}
-                            onChange={(e) => setEditProject(prev => ({ ...prev, description: e.target.value }))}
-                            placeholder="Describe the project scope, deliverables, and objectives..."
-                            rows={4}
-                            className="w-full px-3 py-2 border border-gray-200 rounded-md focus:border-blue-500 focus:ring-1 focus:ring-blue-500 resize-none text-sm placeholder:text-gray-400"
-                          />
-                        </div>
+                      );
+                    })}
+                    {projectAssignments.length > 3 && (
+                      <p className="text-xs text-gray-500 pl-2">
+                        +{projectAssignments.length - 3} more members
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Task Progress Summary */}
+              {projectTasks.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-3">
+                    Tasks ({projectTasks.length} total)
+                  </label>
+                  <div className="grid grid-cols-4 gap-2">
+                    <div className="text-center p-2 bg-blue-50 rounded">
+                      <div className="text-lg font-semibold text-blue-600">
+                        {projectTasks.filter(t => t.status === 'todo').length}
                       </div>
+                      <div className="text-xs text-gray-600">To Do</div>
                     </div>
-                    
-                    {/* Clean Footer */}
-                    <div className="px-6 py-4 border-t border-gray-100 bg-gray-50/50 flex justify-end gap-3">
-                      <Button 
-                        variant="outline" 
-                        onClick={onCancelEdit}
-                        className="text-gray-600"
-                      >
-                        Cancel
-                      </Button>
-                      <Button 
-                        onClick={onSaveEdit}
-                        className="bg-black hover:bg-gray-800 text-white"
-                      >
-                        Save Changes
-                      </Button>
+                    <div className="text-center p-2 bg-yellow-50 rounded">
+                      <div className="text-lg font-semibold text-yellow-600">
+                        {projectTasks.filter(t => t.status === 'in_progress').length}
+                      </div>
+                      <div className="text-xs text-gray-600">Active</div>
+                    </div>
+                    <div className="text-center p-2 bg-green-50 rounded">
+                      <div className="text-lg font-semibold text-green-600">
+                        {projectTasks.filter(t => t.status === 'completed').length}
+                      </div>
+                      <div className="text-xs text-gray-600">Done</div>
+                    </div>
+                    <div className="text-center p-2 bg-red-50 rounded">
+                      <div className="text-lg font-semibold text-red-600">
+                        {projectTasks.filter(t => t.status === 'blocked').length}
+                      </div>
+                      <div className="text-xs text-gray-600">Blocked</div>
                     </div>
                   </div>
                 </div>
-              ) : (
-                /* View Mode */
-                <>
-                  {/* Project description */}
-                  <div className="bg-white rounded-lg p-4 mb-4 border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-2">Description</h4>
-                    <p className="text-sm text-gray-600">
-                      {selectedProject.description || "No description provided."}
-                    </p>
-                  </div>
+              )}
 
-                  {/* Project details */}
-                  <div className="bg-white rounded-lg p-4 mb-2 border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-3">Project Details</h4>
-                    
-                    <div className="divide-y divide-gray-100">
-                      <div className="py-2 flex">
-                        <div className="w-1/3 text-sm text-gray-500 flex items-center">
-                          <Calendar className="h-4 w-4 mr-2" />
-                          Timeline
-                        </div>
-                        <div className="w-2/3 text-sm font-medium text-gray-700">
-                          {selectedProject.startDate ? new Date(selectedProject.startDate).toLocaleDateString('en-US', { 
-                            month: 'short', 
-                            day: 'numeric', 
-                            year: 'numeric' 
-                          }) : "Not set"} - {selectedProject.dueDate ? new Date(selectedProject.dueDate).toLocaleDateString('en-US', { 
-                            month: 'short', 
-                            day: 'numeric', 
-                            year: 'numeric' 
-                          }) : "No due date"}
-                        </div>
+            </div>
+          ) : (
+            /* Normal Tab View */
+            <Tabs defaultValue="details" variant="folder" className="w-full">
+              <TabsList className="w-full mb-4">
+                <TabsTrigger value="details" className="flex items-center flex-1">
+                  <Info className="h-4 w-4 mr-2" />
+                  Details
+                </TabsTrigger>
+                <TabsTrigger value="team" className="flex items-center flex-1">
+                  <UsersIcon className="h-4 w-4 mr-2" />
+                  Team
+                </TabsTrigger>
+                <TabsTrigger value="tasks" className="flex items-center flex-1">
+                  <ListTodo className="h-4 w-4 mr-2" />
+                  Tasks
+                </TabsTrigger>
+                <TabsTrigger value="documents" className="flex items-center flex-1 hidden">
+                  <FileText className="h-4 w-4 mr-2" />
+                  Documents
+                </TabsTrigger>
+              </TabsList>
+              
+              {/* Details tab content */}
+              <TabsContent value="details" className="space-y-4">
+                {/* Project description */}
+                <div className="bg-white rounded-lg p-4 mb-4 border border-gray-200">
+                  <h4 className="text-sm font-medium text-gray-700 mb-2">Description</h4>
+                  <p className="text-sm text-gray-600">
+                    {selectedProject.description || "No description provided."}
+                  </p>
+                </div>
+
+                {/* Project details */}
+                <div className="bg-white rounded-lg p-4 mb-2 border border-gray-200">
+                  <h4 className="text-sm font-medium text-gray-700 mb-3">Project Details</h4>
+                  
+                  <div className="divide-y divide-gray-100">
+                    <div className="py-2 flex">
+                      <div className="w-1/3 text-sm text-gray-500 flex items-center">
+                        <Calendar className="h-4 w-4 mr-2" />
+                        Timeline
+                      </div>
+                      <div className="w-2/3 text-sm font-medium text-gray-700">
+                        {selectedProject.startDate ? new Date(selectedProject.startDate).toLocaleDateString('en-US', { 
+                          month: 'short', 
+                          day: 'numeric', 
+                          year: 'numeric' 
+                        }) : "Not set"} - {selectedProject.dueDate ? new Date(selectedProject.dueDate).toLocaleDateString('en-US', { 
+                          month: 'short', 
+                          day: 'numeric', 
+                          year: 'numeric' 
+                        }) : "No due date"}
                       </div>
                     </div>
                   </div>
-                </>
-              )}
-            </TabsContent>
+                </div>
+              </TabsContent>
             
             {/* Team tab content */}
             <TabsContent value="team" className="space-y-4">
@@ -737,17 +755,40 @@ export const ProjectDetailPanel = ({
               </Button>
             </TabsContent>
           </Tabs>
+          )}
         </div>
 
         {/* Fixed Footer */}
         <div className="absolute bottom-0 left-0 right-0 border-t border-gray-200 bg-white px-6 py-4">
-          <Button 
-            className="w-full bg-primary hover:bg-primary/90 text-white h-10 space-x-2"
-            onClick={() => onEditProject(selectedProject!)}
-          >
-            <PencilSquareIcon className="h-4 w-4" />
-            <span>Edit Project</span>
-          </Button>
+          {isEditMode ? (
+            /* Edit Mode Actions */
+            <div className="flex gap-3">
+              <Button 
+                variant="outline" 
+                onClick={onCancelEdit}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={onSaveEdit}
+                disabled={!editProject?.title?.trim()}
+                className="flex-1 bg-primary hover:bg-primary/90 text-white"
+              >
+                <CheckCircle className="h-4 w-4 mr-2" />
+                Save Changes
+              </Button>
+            </div>
+          ) : (
+            /* Normal Mode - Edit Button */
+            <Button 
+              className="w-full bg-primary hover:bg-primary/90 text-white h-10 space-x-2"
+              onClick={() => onEditProject(selectedProject!)}
+            >
+              <PencilSquareIcon className="h-4 w-4" />
+              <span>Edit Project</span>
+            </Button>
+          )}
         </div>
       </div>
 

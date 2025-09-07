@@ -7,7 +7,7 @@ import { useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
-import { List, MessageSquare, FileText, Package, DollarSign, MoreHorizontal } from "lucide-react"
+import { List, MessageSquare, FileText, Package, DollarSign, MoreHorizontal, MessageCircle } from "lucide-react"
 import { 
   CheckCircleIcon, 
   ClipboardDocumentListIcon,
@@ -514,7 +514,9 @@ export default function ClientDashboardPage() {
                           item.priority === 'medium' ? 'text-purple-500' :
                           'text-blue-500'
                         }`}>
-                          {item.priority === 'critical' ? (
+                          {item.type === 'task_comments_pending' ? (
+                            <MessageCircle className="h-7 w-7" />
+                          ) : item.priority === 'critical' ? (
                             <ExclamationTriangleIcon className="h-7 w-7" />
                           ) : item.priority === 'high' ? (
                             <BellAlertIcon className="h-7 w-7" />
@@ -582,6 +584,7 @@ export default function ClientDashboardPage() {
                             activity.type === 'task_created' ? 'text-blue-500' :
                             activity.type === 'project_status_changed' ? 'text-purple-500' :
                             activity.type === 'team_member_assigned' ? 'text-orange-500' :
+                            activity.type === 'task_commented' ? 'text-blue-500' :
                             'text-gray-400'
                           }`}>
                             {activity.type === 'task_completed' ? (
@@ -592,6 +595,8 @@ export default function ClientDashboardPage() {
                               <ArrowPathIcon className="h-7 w-7" />
                             ) : activity.type === 'team_member_assigned' ? (
                               <UserPlusIcon className="h-7 w-7" />
+                            ) : activity.type === 'task_commented' ? (
+                              <MessageCircle className="h-7 w-7" />
                             ) : (
                               <InformationCircleIcon className="h-7 w-7" />
                             )}

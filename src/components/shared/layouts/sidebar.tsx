@@ -64,6 +64,7 @@ const navigationItems: Record<UserRole, Array<{
   'client': [
     { name: 'Dashboard', href: '/client/dashboard', icon: HomeIcon },
     { name: 'Projects', href: '/client/projects', icon: BriefcaseIcon },
+    { name: 'Tasks', href: '/client/tasks', icon: ClipboardDocumentCheckIcon },
     { name: 'Messages', href: '/client/messages', icon: ChatBubbleLeftRightIcon },
     { name: 'Documents', href: '/client/documents', icon: DocumentIcon },
     { name: 'Invoices', href: '/client/billing', icon: CreditCardIcon },
