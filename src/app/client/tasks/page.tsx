@@ -443,29 +443,17 @@ export default function ClientTasksPage() {
                                   </div>
                                 </td>
                                 <td className="px-6 py-3 whitespace-nowrap text-right text-sm font-medium">
-                                  <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => e.stopPropagation()}>
-                                        <MoreHorizontal className="h-4 w-4" />
-                                      </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                                      <DropdownMenuItem onClick={() => handleOpenTaskDetail(task)}>
-                                        View Details
-                                      </DropdownMenuItem>
-                                      <DropdownMenuItem asChild>
-                                        <Link href={`/client/projects`}>
-                                          View Project
-                                        </Link>
-                                      </DropdownMenuItem>
-                                      <DropdownMenuItem asChild>
-                                        <Link href={`/client/messages?task=${task._id}`}>
-                                          <MessageSquare className="h-4 w-4 mr-2" />
-                                          Discuss Task
-                                        </Link>
-                                      </DropdownMenuItem>
-                                    </DropdownMenuContent>
-                                  </DropdownMenu>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-8 w-8" 
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleOpenTaskDetail(task);
+                                    }}
+                                  >
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </Button>
                                 </td>
                               </tr>
                             );
