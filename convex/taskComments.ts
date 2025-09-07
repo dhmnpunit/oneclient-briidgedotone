@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { logActivity } from "./lib/activityLogger";
 
 // Create a new comment
 export const createComment = mutation({
@@ -11,13 +12,43 @@ export const createComment = mutation({
   handler: async (ctx, args) => {
     const now = Date.now();
     
-    return await ctx.db.insert("taskComments", {
+    // Get task to find project
+    const task = await ctx.db.get(args.taskId);
+    if (!task) throw new Error("Task not found");
+    
+    // Get user info for activity logging
+    const user = await ctx.db
+      .query("users")
+      .filter((q) => q.eq(q.field("clerkId"), args.userId))
+      .first();
+    
+    const userName = user ? (user.name || user.email?.split('@')[0] || 'User') : 'Unknown User';
+    
+    const commentId = await ctx.db.insert("taskComments", {
       taskId: args.taskId,
       userId: args.userId,
       content: args.content,
       createdAt: now,
       updatedAt: now,
     });
+    
+    // Log activity for the comment
+    await logActivity(ctx.db, {
+      type: "task_commented",
+      description: `${userName} commented on task: ${task.title}`,
+      actorId: args.userId,
+      actorName: userName,
+      projectId: task.projectId,
+      entityId: commentId,
+      metadata: {
+        taskId: args.taskId,
+        taskTitle: task.title,
+        commentPreview: args.content.substring(0, 100)
+      },
+      visibleToClient: true,
+    });
+    
+    return commentId;
   },
 });
 

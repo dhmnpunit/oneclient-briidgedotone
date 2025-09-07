@@ -82,7 +82,41 @@ export const getClientAttentionItems = query({
       }
     });
     
-    // 3. Check unread messages (simplified - would need proper conversation query)
+    // 3. Check for tasks with new comments that need client attention
+    const projectIds = projects.map(p => p._id);
+    
+    for (const projectId of projectIds) {
+      // Get tasks for this project
+      const tasks = await ctx.db
+        .query("tasks")
+        .withIndex("by_project", (q) => q.eq("projectId", projectId))
+        .collect();
+      
+      for (const task of tasks) {
+        // Get recent comments (last 24 hours)
+        const oneDayAgo = now - (24 * 60 * 60 * 1000);
+        const recentComments = await ctx.db
+          .query("taskComments")
+          .withIndex("by_task_created", (q) => q.eq("taskId", task._id))
+          .filter((q) => q.gt(q.field("createdAt"), oneDayAgo))
+          .collect();
+        
+        // Only show if there are comments from team members (not client themselves)
+        const teamComments = recentComments.filter(comment => comment.userId !== args.clientId);
+        
+        if (teamComments.length > 0) {
+          items.push({
+            id: `task-comments-${task._id}`,
+            type: "task_comments_pending",
+            priority: teamComments.length > 2 ? "high" : "medium",
+            title: `${teamComments.length} new comment${teamComments.length > 1 ? 's' : ''} on "${task.title}"`,
+            link: `/client/tasks?taskId=${task._id}`
+          });
+        }
+      }
+    }
+    
+    // 4. Check unread messages (simplified - would need proper conversation query)  
     // For now, just return a placeholder if we have projects
     if (projects.length > 0) {
       // This is simplified - in real implementation would check actual conversations

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState, useRef, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { 
   CheckCircle,
@@ -41,6 +42,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export default function ClientTasksPage() {
   const { user } = useUser();
+  const searchParams = useSearchParams();
   
   // Get tasks for current client
   const tasks = useQuery(
@@ -73,6 +75,17 @@ export default function ClientTasksPage() {
       commentsContainerRef.current.scrollTop = commentsContainerRef.current.scrollHeight;
     }
   }, [selectedTaskComments]);
+  
+  // Handle taskId URL parameter to auto-open task detail panel
+  useEffect(() => {
+    const taskId = searchParams.get('taskId');
+    if (taskId && tasks && !taskDetailPanelOpen) {
+      const targetTask = tasks.find(task => task._id === taskId);
+      if (targetTask) {
+        handleOpenTaskDetail(targetTask);
+      }
+    }
+  }, [searchParams, tasks, taskDetailPanelOpen]);
   
   // Use all tasks (no filtering/searching for client)
   const allTasks = tasks || [];
