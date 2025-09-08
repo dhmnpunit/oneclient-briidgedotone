@@ -80,6 +80,15 @@ export default function ClientsPage() {
     return matchesStatus;
   });
 
+  // Debug: Log assigned clients for verification
+  React.useEffect(() => {
+    if (assignedClients && currentUser) {
+      console.log(`🎯 Agency member ${currentUser.clerkId} has ${assignedClients.length} assigned clients:`, 
+        assignedClients.map(c => ({ name: c.name, email: c.email, status: c.status }))
+      );
+    }
+  }, [assignedClients, currentUser]);
+
   // Calculate stats based on assigned clients from Convex
   const totalAssignedClients = assignedClients?.length || 0;
   const activeAssignedClientsCount = assignedClients?.filter(c => c.status === 'active').length || 0;
@@ -94,8 +103,8 @@ export default function ClientsPage() {
   };
 
   const handleEditClient = (client: Client) => {
-    console.log("Edit client:", client.id);
-    // TODO: Adapt edit logic if Client structure differs
+    // Agency members cannot edit clients - this is view-only
+    console.log("Agency members cannot edit clients");
   };
 
   const handleAddClientClick = () => {
@@ -144,8 +153,8 @@ export default function ClientsPage() {
 
   const handleDeleteClient = (client: Client) => {
     if (confirm(`Are you sure you want to delete ${client.name}?`)) {
-      // Note: This only removes from local state, not the actual mock source file
-      setClientsData(prev => prev.filter(c => c.id !== client.id));
+      // Note: Agency members cannot delete clients - this is view-only
+      console.log("Agency members cannot delete clients");
     }
   };
 
@@ -167,7 +176,7 @@ export default function ClientsPage() {
   }, [activeDropdown]);
 
   // Show loading state while data is being fetched
-  if (!isLoaded || !currentUser) {
+  if (!isLoaded || !currentUser || assignedClients === undefined) {
     return (
       <div className="p-6 bg-[#EFEFEF] min-h-screen">
         <div className="flex items-center justify-center min-h-96">
@@ -306,7 +315,7 @@ export default function ClientsPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredClients.map(client => {
                 return (
-                  <tr key={client.id} className="hover:bg-[#F9F9F9] cursor-pointer" onClick={() => handleViewClientDetail(client)}>
+                  <tr key={client._id} className="hover:bg-[#F9F9F9] cursor-pointer" onClick={() => handleViewClientDetail(client)}>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
                         <div className="h-10 w-10 rounded-full overflow-hidden mr-3">
@@ -342,13 +351,13 @@ export default function ClientsPage() {
                           className="text-gray-500 hover:text-gray-700 dropdown-trigger"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setActiveDropdown(activeDropdown === client.id ? null : client.id);
+                            setActiveDropdown(activeDropdown === client._id ? null : client._id);
                           }}
                         >
                           <MoreHorizontal className="h-5 w-5" />
                         </button>
                         
-                        {activeDropdown === client.id && (
+                        {activeDropdown === client._id && (
                           <div 
                             className="absolute right-0 mt-1 bg-white border border-[#E0E0E0] rounded-md shadow-lg py-1 z-10 w-48 dropdown-menu"
                             onClick={(e) => e.stopPropagation()}
