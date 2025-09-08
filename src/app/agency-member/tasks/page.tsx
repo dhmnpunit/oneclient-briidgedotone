@@ -276,6 +276,22 @@ export default function TasksTablePage() {
     currentUser?.clerkId ? { userId: currentUser.clerkId } : "skip"
   );
 
+  // Get agency members and projects for display
+  const userMembership = useQuery(
+    api.customAgencies.getUserAgencyMembership,
+    currentUser?.clerkId ? { userId: currentUser.clerkId } : "skip"
+  );
+
+  const agencyMembers = useQuery(
+    api.customAgencies.getCustomAgencyMembers,
+    userMembership?.agency?.id ? { agencyId: userMembership.agency.id } : "skip"
+  ) || [];
+
+  const projects = useQuery(
+    api.projects.getProjectsForUser,
+    currentUser?.clerkId ? { userId: currentUser.clerkId } : "skip"
+  ) || [];
+
   // Consolidated filter state
   const [filters, setFilters] = useState({
     project: 'all',
@@ -305,11 +321,45 @@ export default function TasksTablePage() {
   }, [filters]);
 
   // Get team member by ID
-  const getTeamMember = (id: string | undefined): TeamMember => id ? (teamMembers.find(m => m.id === id) || { id: '', name: 'Unknown', email: '', role: '', avatar: '' }) : { id: '', name: 'Unassigned', email: '', role: '', avatar: '' };
+  const getTeamMember = (id: string | undefined): TeamMember => {
+    if (!id) return { id: '', name: 'Unassigned', email: '', role: '', avatar: '' };
+    
+    const member = agencyMembers?.find(m => m.clerkId === id);
+    if (member) {
+      return {
+        id: member.clerkId,
+        name: member.name || member.email || 'Unknown',
+        email: member.email,
+        role: member.businessRole || 'Team Member',
+        avatar: member.avatar || ''
+      };
+    }
+    
+    // If not found in agency members, check if it's the current user
+    if (currentUser && currentUser.clerkId === id) {
+      return {
+        id: currentUser.clerkId,
+        name: currentUser.name || currentUser.email || 'You',
+        email: currentUser.email,
+        role: currentUser.businessRole || 'Team Member',
+        avatar: currentUser.avatar || ''
+      };
+    }
+    
+    return { id: '', name: 'Unknown', email: '', role: '', avatar: '' };
+  };
 
   // Get project by ID
   const getProject = (id: string) => {
-    return projects.find(project => project.id === id) || { name: 'Unknown Project', client: 'Unknown' };
+    const project = projects?.find(project => project._id === id);
+    if (project) {
+      return { 
+        id: project._id,
+        name: project.title, 
+        client: 'Client' // We'll need to get client name separately
+      };
+    }
+    return { id: '', name: 'Unknown Project', client: 'Unknown' };
   };
 
   // Format date
@@ -404,7 +454,8 @@ export default function TasksTablePage() {
       const taskWithCorrectIds = {
         ...task,
         assignedToId: task.assignedTo,
-        id: task._id
+        id: task._id,
+        dueDate: task.dueDate
       };
       
       // Active tab filtering
@@ -418,8 +469,9 @@ export default function TasksTablePage() {
       const matchesProject = filters.project === 'all' || task.projectId === filters.project;
       const matchesStatus = filters.statuses.size === 0 || filters.statuses.has(task.status);
       const matchesPriority = filters.priority === 'all' || task.priority === filters.priority;
+      const matchesAssignee = filters.assignee === 'all' || task.assignedTo === filters.assignee;
 
-      return matchesProject && matchesStatus && matchesPriority;
+      return matchesProject && matchesStatus && matchesPriority && matchesAssignee;
     });
   }, [assignedTasks, filters, activeTab, isOverdue]);
 
@@ -571,7 +623,7 @@ export default function TasksTablePage() {
   // Task creation removed - agency members cannot create tasks
   
   // Show loading state while data is being fetched
-  if (!isLoaded || !currentUser) {
+  if (!isLoaded || !currentUser || assignedTasks === undefined) {
     return (
       <div className="p-6 space-y-6">
         <div className="flex items-center justify-center min-h-96">
@@ -672,8 +724,8 @@ export default function TasksTablePage() {
                 <DropdownMenuSubContent>
                   <DropdownMenuRadioGroup value={filters.project} onValueChange={(value) => setFilters(prev => ({ ...prev, project: value }))}>
                     <DropdownMenuRadioItem value="all">All Projects</DropdownMenuRadioItem>
-                    {projects.map(project => (
-                      <DropdownMenuRadioItem key={project.id} value={project.id}>{project.name}</DropdownMenuRadioItem>
+                    {projects?.map(project => (
+                      <DropdownMenuRadioItem key={project._id} value={project._id}>{project.title}</DropdownMenuRadioItem>
                     ))}
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
@@ -702,8 +754,10 @@ export default function TasksTablePage() {
                 <DropdownMenuSubContent>
                    <DropdownMenuRadioGroup value={filters.assignee} onValueChange={(value) => setFilters(prev => ({ ...prev, assignee: value }))}>
                       <DropdownMenuRadioItem value="all">All Assignees</DropdownMenuRadioItem>
-                      {teamMembers.map(member => (
-                          <DropdownMenuRadioItem key={member.id} value={member.id}>{member.name}</DropdownMenuRadioItem>
+                      {agencyMembers?.map(member => (
+                          <DropdownMenuRadioItem key={member.clerkId} value={member.clerkId}>
+                            {member.name || member.email || 'Unknown'}
+                          </DropdownMenuRadioItem>
                       ))}
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
@@ -777,19 +831,29 @@ export default function TasksTablePage() {
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
                     {projectTasks.map(task => {
-                      const assignee = getTeamMember(task.assignedToId);
-                      const isTaskOverdue = isOverdue(task);
+                      const assignee = getTeamMember(task.assignedTo);
+                      const taskForOverdueCheck = {
+                        ...task,
+                        assignedToId: task.assignedTo,
+                        id: task._id,
+                        status: task.status || 'todo',
+                        dueDate: task.dueDate
+                      };
+                      const isTaskOverdue = isOverdue(taskForOverdueCheck);
                       const avatarUrl = `https://api.dicebear.com/8.x/micah/svg?seed=${encodeURIComponent(assignee.name)}`;
 
+                      // Default progress to 0 if not set
+                      const progress = task.progress || 0;
+                      
                       // Circular Progress SVG properties
                       const progressSize = 20; // Diameter of the circle
                       const strokeWidth = 3; // Increased stroke width
                       const radius = (progressSize - strokeWidth) / 2;
                       const circumference = 2 * Math.PI * radius;
-                      const progressOffset = circumference - (task.progress / 100) * circumference;
+                      const progressOffset = circumference - (progress / 100) * circumference;
 
                       return (
-                        <tr key={task.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handleOpenTaskDetail(task)}>
+                        <tr key={task._id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handleOpenTaskDetail(task)}>
                           <td className="px-6 py-3">
                             <div className="text-sm font-medium text-gray-900 truncate" title={task.title}>{task.title}</div>
                           </td>
@@ -814,7 +878,7 @@ export default function TasksTablePage() {
                             </div>
                           </td>
                           <td className="px-6 py-3 whitespace-nowrap">
-                            <div className="flex items-center space-x-2" title={`${task.progress}% complete`}>
+                            <div className="flex items-center space-x-2" title={`${progress}% complete`}>
                               <svg width={progressSize} height={progressSize} viewBox={`0 0 ${progressSize} ${progressSize}`} className="-rotate-90">
                                 <circle
                                   cx={progressSize / 2}
@@ -838,7 +902,7 @@ export default function TasksTablePage() {
                                   className="text-gray-900" // Progress color changed to black (gray-900)
                                 />
                               </svg>
-                              <span className="text-xs text-gray-500 w-8 text-right">{task.progress}%</span>
+                              <span className="text-xs text-gray-500 w-8 text-right">{progress}%</span>
                 </div>
                           </td>
                           <td className="px-6 py-3 whitespace-nowrap text-right text-sm font-medium">
