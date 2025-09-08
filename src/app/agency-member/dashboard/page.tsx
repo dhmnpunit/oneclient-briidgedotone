@@ -100,12 +100,6 @@ export default function AgencyMemberDashboard() {
           <h1 className="text-2xl font-bold">Overview</h1>
           <p className="text-muted-foreground">Welcome back! Here&apos;s an overview of your work.</p>
         </div>
-        <Button 
-          variant="outline"
-          onClick={() => window.location.href = '/agency-member/projects'}
-        >
-          View Projects
-        </Button>
       </div>
 
       {/* Stats cards */}
