@@ -8,8 +8,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Building2, Mail, User, Clock, X } from "lucide-react";
 
 interface InvitationData {
+  name?: string;
   email: string;
-  companyName?: string;
+  phone?: string;
   personalMessage?: string;
   inviterName?: string;
   agencyName?: string;
@@ -46,20 +47,21 @@ export default function ClientInvitationPage() {
   }, [isLoaded, user, invitation]);
 
   const validateInvitation = async (invitationToken: string) => {
-    // For now, set a dummy invitation to bypass the API issue
-    // This will allow the page to load properly
-    setInvitation({
-      email: 'client@example.com',
-      companyName: 'Client Company',
-      personalMessage: '',
-      inviterName: 'Agency Owner',
-      agencyName: 'Agency',
-      createdAt: Date.now(),
-    });
-    setIsValidating(false);
-    
-    // TODO: Fix API routes or use Convex directly
-    // The actual validation should happen here
+    try {
+      const response = await fetch(`/api/invitations/client/validate?token=${invitationToken}`);
+      const result = await response.json();
+
+      if (response.ok && result.valid) {
+        setInvitation(result.invitation);
+      } else {
+        setError(result.error || 'Invalid invitation');
+      }
+    } catch (err) {
+      console.error('Error validating client invitation:', err);
+      setError('Failed to validate invitation');
+    } finally {
+      setIsValidating(false);
+    }
   };
 
   const handleAcceptInvitation = async () => {
@@ -68,17 +70,21 @@ export default function ClientInvitationPage() {
     setIsAccepting(true);
     
     try {
-      // Temporarily bypass the broken API route
-      // In production, this should properly accept the invitation through Convex
+      const response = await fetch('/api/invitations/client/accept', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token })
+      });
+
+      const result = await response.json();
       
-      // Add a small delay to simulate processing
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // Redirect to client dashboard
-      router.push('/client/dashboard');
-      
-      // TODO: Fix API routes or use Convex directly to properly accept the invitation
-      // This should update the invitation status in the database
+      if (response.ok) {
+        // Redirect to client dashboard
+        router.push('/client/dashboard');
+      } else {
+        setError(result.error || 'Failed to accept invitation');
+        setIsAccepting(false);
+      }
     } catch (err) {
       console.error('Error accepting invitation:', err);
       setError('Failed to accept invitation');
@@ -200,14 +206,14 @@ export default function ClientInvitationPage() {
                     </div>
                   </div>
                   
-                  {invitation.companyName && (
+                  {invitation.name && (
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center border border-gray-200">
-                        <Building2 className="w-4 h-4 text-gray-600" />
+                        <User className="w-4 h-4 text-gray-600" />
                       </div>
                       <div className="flex-1">
-                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">Your Company</p>
-                        <p className="text-gray-900 font-medium text-sm">{invitation.companyName}</p>
+                        <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">Your Name</p>
+                        <p className="text-gray-900 font-medium text-sm">{invitation.name}</p>
                       </div>
                     </div>
                   )}
