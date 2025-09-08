@@ -50,13 +50,30 @@ export const sendClientInvitation = mutation({
     });
 
     // Create client record immediately with pending status
+    // If there's an agency, the client is assigned to the agency owner but managed by the inviting member
+    let finalAssignedToId = args.inviterUserId;
+    let finalAssignedMemberId = undefined;
+    
+    if (args.inviterAgencyId) {
+      // Get the agency to find the owner
+      const agency = await ctx.db
+        .query("agencies")
+        .withIndex("by_custom_id", (q) => q.eq("id", args.inviterAgencyId))
+        .first();
+      
+      if (agency) {
+        finalAssignedToId = agency.ownerId; // Assign to agency owner
+        finalAssignedMemberId = args.inviterUserId; // But managed by the member who sent invite
+      }
+    }
+    
     await ctx.db.insert("clients", {
       clerkId: "", // Will be filled when client accepts invitation
       email: args.email, // Store email for now
       name: args.name, // Store name from invitation
       phone: args.phone, // Store phone from invitation
-      assignedToId: args.inviterUserId,
-      assignedMemberId: args.inviterAgencyId ? args.inviterUserId : undefined,
+      assignedToId: finalAssignedToId,
+      assignedMemberId: finalAssignedMemberId,
       status: "pending" as const,
       invitationToken: token, // Link to invitation
       assignedAt: Date.now(),
@@ -198,10 +215,27 @@ export const acceptInvitation = mutation({
       });
     } else {
       // Fallback: create client record if somehow it doesn't exist
+      // Use same logic as in sendClientInvitation
+      let finalAssignedToId = invitation.inviterUserId;
+      let finalAssignedMemberId = undefined;
+      
+      if (invitation.inviterAgencyId) {
+        // Get the agency to find the owner
+        const agency = await ctx.db
+          .query("agencies")
+          .withIndex("by_custom_id", (q) => q.eq("id", invitation.inviterAgencyId))
+          .first();
+        
+        if (agency) {
+          finalAssignedToId = agency.ownerId; // Assign to agency owner
+          finalAssignedMemberId = invitation.inviterUserId; // But managed by the member who sent invite
+        }
+      }
+      
       await ctx.db.insert("clients", {
         clerkId: args.clerkUserId,
-        assignedToId: invitation.inviterUserId,
-        assignedMemberId: invitation.inviterAgencyId ? invitation.inviterUserId : undefined,
+        assignedToId: finalAssignedToId,
+        assignedMemberId: finalAssignedMemberId,
         status: "active" as const,
         assignedAt: Date.now(),
       });

@@ -5,6 +5,8 @@ import { v } from "convex/values";
 export const getAssignedClients = query({
   args: { memberId: v.string() },
   handler: async (ctx, args) => {
+    console.log("Getting assigned clients for member:", args.memberId);
+    
     // First get the clients assigned to this member
     const clients = await ctx.db
       .query("clients")
@@ -12,6 +14,8 @@ export const getAssignedClients = query({
         q.eq("assignedMemberId", args.memberId)
       )
       .collect();
+      
+    console.log("Found clients:", clients.length, clients);
 
     // Get the user details for each client
     const clientsWithDetails = await Promise.all(
