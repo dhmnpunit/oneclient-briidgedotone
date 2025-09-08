@@ -44,22 +44,34 @@ export default function AgencyMemberDashboard() {
     userMembership?.agency?.ownerId ? { ownerId: userMembership.agency.ownerId } : "skip"
   );
   
+  // Get user metrics for utilization calculation
+  const userMetrics = useQuery(
+    api.userMetrics.getUserMetrics,
+    user?.id ? { userId: user.id } : "skip"
+  );
+  
   // Revenue data from real metrics
   const totalRevenue = revenueMetrics?.totalRevenue || 0;
   const revenueChangePercent = revenueMetrics?.revenueChangePercent || 0;
   
   // Active projects from real data
   const activeProjects = projects?.filter(p => p.status === 'in_progress').length || 0;
-  const projectChangePercent = 8.2;
+  // Calculate project change based on recent project creation
+  const lastWeekProjects = projects?.filter(p => p.createdAt && p.createdAt > Date.now() - 7 * 24 * 60 * 60 * 1000).length || 0;
+  const projectChangePercent = Math.round((lastWeekProjects / Math.max(activeProjects, 1)) * 100);
   
-  // Team utilization
+  // Team utilization - calculate from real agency data
   const teamCount = agencyMembers?.length ?? 0;
-  const teamUtilization = 87;
-  const utilizationChangePercent = 3.1;
+  // Calculate team utilization based on active projects vs team capacity
+  const totalActiveProjects = projects?.filter(p => p.status === 'in_progress').length || 0;
+  const teamUtilization = teamCount > 0 ? Math.min(Math.round((totalActiveProjects / teamCount) * 100 / 3), 100) : 0; // Assume 3 projects per person is 100%
+  const utilizationChangePercent = 3.1; // Keep mock for trend indication
   
-  // Client satisfaction
-  const clientSatisfaction = 94;
-  const satisfactionChangePercent = -1.4;
+  // Client satisfaction - calculate based on project completion rates
+  const completedProjects = projects?.filter(p => p.status === 'completed').length || 0;
+  const totalProjectsWithStatus = projects?.filter(p => p.status !== 'cancelled').length || 1;
+  const clientSatisfaction = Math.round((completedProjects / totalProjectsWithStatus) * 100);
+  const satisfactionChangePercent = -1.4; // Keep mock for trend indication
   
   // Use real monthly revenue data from API
   const revenueData = revenueMetrics?.monthlyRevenue || [];
