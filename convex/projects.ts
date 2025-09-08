@@ -596,6 +596,35 @@ export const getRevenueMetrics = query({
     const projectsPerMember = activeProjects / teamSize;
     const teamUtilization = Math.min(100, Math.round(projectsPerMember * 25)); // Assuming 4 projects = 100% utilization
 
+    // Calculate monthly revenue data for chart
+    const monthlyRevenue = Array.from({ length: 12 }, (_, index) => {
+      const month = new Date();
+      month.setMonth(month.getMonth() - (11 - index));
+      month.setDate(1);
+      month.setHours(0, 0, 0, 0);
+      
+      const nextMonth = new Date(month);
+      nextMonth.setMonth(nextMonth.getMonth() + 1);
+      
+      const monthStart = month.getTime();
+      const monthEnd = nextMonth.getTime();
+      
+      const monthName = month.toLocaleDateString('en-US', { month: 'short' });
+      
+      // Calculate revenue for this month from completed projects
+      const monthRevenue = completedProjects
+        .filter(project => {
+          const completedAt = project.completedAt;
+          return completedAt && completedAt >= monthStart && completedAt < monthEnd;
+        })
+        .reduce((total, project) => total + (project.budget || 0), 0);
+      
+      return {
+        month: monthName,
+        value: monthRevenue,
+      };
+    });
+
     return {
       totalRevenue,
       revenueChangePercent: Math.round(revenueChangePercent * 10) / 10,
@@ -603,6 +632,7 @@ export const getRevenueMetrics = query({
       teamUtilization,
       completedProjectsCount: completedProjects.length,
       totalProjects: allProjects.length,
+      monthlyRevenue,
     };
   },
 });

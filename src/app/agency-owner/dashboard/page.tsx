@@ -76,24 +76,8 @@ export default function AgencyOwnerDashboard() {
   const clientSatisfaction = 94;
   const satisfactionChangePercent = -1.4;
   
-  // Revenue chart data - generate based on actual revenue with simulated monthly growth
-  const generateMonthlyRevenue = () => {
-    const currentRevenue = totalRevenue || 100000; // Default if no revenue yet
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    const currentMonth = new Date().getMonth();
-    
-    // Generate data for past months with simulated growth pattern
-    return months.slice(0, currentMonth + 1).map((month, index) => {
-      // Simulate growth from beginning of year to current revenue
-      const monthProgress = (index + 1) / (currentMonth + 1);
-      const baseRevenue = currentRevenue * 0.7; // Start at 70% of current
-      const value = Math.round(baseRevenue + (currentRevenue - baseRevenue) * monthProgress);
-      
-      return { month, value };
-    });
-  };
-  
-  const revenueData = generateMonthlyRevenue();
+  // Use real monthly revenue data from API
+  const revenueData = revenueMetrics?.monthlyRevenue || [];
   
   // Project status data - Commented out as it's currently unused
   /*

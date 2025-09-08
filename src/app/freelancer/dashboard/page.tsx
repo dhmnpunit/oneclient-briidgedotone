@@ -39,7 +39,6 @@ export default function FreelancerDashboard() {
   // Calculate stats from real projects and tasks
   const totalClients = new Set(projects.map(p => p.clientId)).size;
   const activeProjects = projects.filter(p => p.status === 'in_progress').length;
-  const totalRevenueMonthly = 4500; // This would come from actual billing/payment data
   const clientSatisfaction = 4.8; // This would come from actual client feedback/ratings
   
   // Task-based stats for better freelancer insights
@@ -48,20 +47,14 @@ export default function FreelancerDashboard() {
     t.dueDate && new Date(t.dueDate) < new Date() && t.status !== 'completed'
   ).length;
   
-  // Revenue chart data for monthly revenue
-  const revenueData = [
-    { month: "Feb", value: 185000 },
-    { month: "Mar", value: 195000 },
-    { month: "Apr", value: 190000 },
-    { month: "May", value: 205000 },
-    { month: "Jun", value: 220000 },
-    { month: "Jul", value: 215000 },
-    { month: "Aug", value: 230000 },
-    { month: "Sep", value: 245000 },
-    { month: "Oct", value: 250000 },
-    { month: "Nov", value: 260000 },
-    { month: "Dec", value: 267900 }
-  ];
+  // Get real revenue metrics for freelancer
+  const revenueMetrics = useQuery(
+    api.projects.getRevenueMetrics,
+    user?.id ? { ownerId: user.id } : "skip"
+  );
+  
+  // Use real monthly revenue data from API
+  const revenueData = revenueMetrics?.monthlyRevenue || [];
 
   // Project status data - Commented out as it's currently unused
   /*

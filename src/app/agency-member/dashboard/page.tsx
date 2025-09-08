@@ -38,9 +38,15 @@ export default function AgencyMemberDashboard() {
   // Get recent projects (last 5)
   const recentProjects = projects?.slice(0, 5) || [];
   
-  // Revenue data
-  const totalRevenue = 267900;
-  const revenueChangePercent = 12.5;
+  // Get real revenue metrics (agency members should see agency revenue)
+  const revenueMetrics = useQuery(
+    api.projects.getRevenueMetrics,
+    userMembership?.agency?.ownerId ? { ownerId: userMembership.agency.ownerId } : "skip"
+  );
+  
+  // Revenue data from real metrics
+  const totalRevenue = revenueMetrics?.totalRevenue || 0;
+  const revenueChangePercent = revenueMetrics?.revenueChangePercent || 0;
   
   // Active projects from real data
   const activeProjects = projects?.filter(p => p.status === 'in_progress').length || 0;
@@ -55,20 +61,8 @@ export default function AgencyMemberDashboard() {
   const clientSatisfaction = 94;
   const satisfactionChangePercent = -1.4;
   
-  // Revenue chart data for monthly revenue
-  const revenueData = [
-    { month: "Feb", value: 185000 },
-    { month: "Mar", value: 195000 },
-    { month: "Apr", value: 190000 },
-    { month: "May", value: 205000 },
-    { month: "Jun", value: 220000 },
-    { month: "Jul", value: 215000 },
-    { month: "Aug", value: 230000 },
-    { month: "Sep", value: 245000 },
-    { month: "Oct", value: 250000 },
-    { month: "Nov", value: 260000 },
-    { month: "Dec", value: 267900 }
-  ];
+  // Use real monthly revenue data from API
+  const revenueData = revenueMetrics?.monthlyRevenue || [];
   
   // Project status data
   // const projectStatusData = [
