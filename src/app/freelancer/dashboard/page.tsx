@@ -66,13 +66,8 @@ export default function FreelancerDashboard() {
   ];
   */
   
-  // Revenue by service data
-  const serviceRevenueData = [
-    { name: "Website Development", value: 45, color: "#E67E63" },
-    { name: "Mobile Apps", value: 25, color: "#F4CE6A" },
-    { name: "UI/UX Design", value: 18, color: "#F97B7B" },
-    { name: "Branding", value: 12, color: "#A9B0BC" }
-  ];
+  // Use real project revenue data from API
+  const projectRevenueData = revenueMetrics?.projectRevenue || [];
   
   // Define a more specific type for team members
   interface TeamMember {
@@ -259,43 +254,59 @@ export default function FreelancerDashboard() {
         <Card className="lg:col-span-2 shadow-[0px_2px_4px_rgba(0,0,0,0.03)] rounded-md">
           <CardContent >
             <div className="flex flex-col gap-3">
-              <p className="text-xs font-bold text-[#565656] uppercase">Revenue by Service</p>
-              <div className="text-sm text-muted-foreground">Distribution of revenue by service type</div>
+              <p className="text-xs font-bold text-[#565656] uppercase">Revenue by Project</p>
+              <div className="text-sm text-muted-foreground">Distribution of revenue by top projects</div>
             </div>
             <div className="flex flex-col items-center mt-6">
-              <div className="h-[200px] w-[200px] mb-6">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={serviceRevenueData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={80}
-                      paddingAngle={4}
-                      dataKey="value"
-                    >
-                      {serviceRevenueData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="w-full space-y-3 mt-2">
-                {serviceRevenueData.map((service, index) => (
-                  <div key={index} className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="w-3 h-3 rounded-full"
-                        style={{ backgroundColor: service.color }}
-                      />
-                      <div className="text-sm font-medium text-[#1b1a1a]">{service.name}</div>
-                    </div>
-                    <div className="text-sm font-semibold text-[#1b1a1a]">{service.value}%</div>
+              {projectRevenueData.length > 0 ? (
+                <>
+                  <div className="h-[200px] w-[200px] mb-6">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={projectRevenueData}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={60}
+                          outerRadius={80}
+                          paddingAngle={4}
+                          dataKey="value"
+                        >
+                          {projectRevenueData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.color} />
+                          ))}
+                        </Pie>
+                      </PieChart>
+                    </ResponsiveContainer>
                   </div>
-                ))}
-              </div>
+                  <div className="w-full space-y-3 mt-2">
+                    {projectRevenueData.map((project, index) => (
+                      <div key={index} className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div
+                            className="w-3 h-3 rounded-full"
+                            style={{ backgroundColor: project.color }}
+                          />
+                          <div className="text-sm font-medium text-[#1b1a1a]" title={project.name}>
+                            {project.name.length > 20 ? `${project.name.substring(0, 20)}...` : project.name}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="text-xs text-gray-500">${project.revenue?.toLocaleString()}</div>
+                          <div className="text-sm font-semibold text-[#1b1a1a]">{project.value}%</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="h-[200px] flex items-center justify-center">
+                  <div className="text-center text-gray-500">
+                    <div className="text-sm">No completed projects with budgets yet</div>
+                    <div className="text-xs mt-1">Complete projects to see revenue distribution</div>
+                  </div>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>

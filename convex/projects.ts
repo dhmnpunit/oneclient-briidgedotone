@@ -625,6 +625,23 @@ export const getRevenueMetrics = query({
       };
     });
 
+    // Calculate project revenue breakdown for pie chart
+    const projectRevenue = completedProjects
+      .filter(project => project.budget && project.budget > 0)
+      .sort((a, b) => (b.budget || 0) - (a.budget || 0))
+      .slice(0, 6) // Top 6 projects by revenue
+      .map((project, index) => {
+        const colors = ["#E67E63", "#F4CE6A", "#F97B7B", "#A9B0BC", "#32A893", "#1E293B"];
+        const percentage = totalRevenue > 0 ? Math.round((project.budget! / totalRevenue) * 100) : 0;
+        
+        return {
+          name: project.title,
+          value: percentage,
+          revenue: project.budget || 0,
+          color: colors[index % colors.length],
+        };
+      });
+
     return {
       totalRevenue,
       revenueChangePercent: Math.round(revenueChangePercent * 10) / 10,
@@ -633,6 +650,7 @@ export const getRevenueMetrics = query({
       completedProjectsCount: completedProjects.length,
       totalProjects: allProjects.length,
       monthlyRevenue,
+      projectRevenue,
     };
   },
 });
