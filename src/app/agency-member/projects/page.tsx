@@ -28,6 +28,11 @@ import { Input } from "@/components/ui/input";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { useUser } from "@clerk/nextjs";
+import { useProjects } from "@/hooks/useProjects";
+import { StatusBadge } from "@/components/projects/StatusBadge";
+import { TeamAvatars } from "@/components/projects/TeamAvatars";
+import { ProgressBar } from "@/components/projects/ProgressBar";
+import BoringAvatar from "boring-avatars";
 
 // Define Project interface to match Convex schema
 interface Project {
@@ -47,35 +52,7 @@ interface Project {
   updatedAt: number;
 }
 
-// Status Badge Component
-interface StatusBadgeProps {
-  status: string;
-}
-
-const StatusBadge = ({ status }: StatusBadgeProps) => {
-  const getStatusStyles = () => {
-    switch (status) {
-      case "in_progress":
-        return "bg-blue-100 text-blue-800";
-      case "completed":
-        return "bg-green-100 text-green-800";
-      case "planned":
-        return "bg-purple-100 text-purple-800";
-      case "on_hold":
-        return "bg-yellow-100 text-yellow-800";
-      case "cancelled":
-        return "bg-red-100 text-red-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
-
-  return (
-    <Badge className={`${getStatusStyles()} font-medium`}>
-      {status}
-    </Badge>
-  );
-};
+// Remove duplicate StatusBadge - using imported one
 
 // Team Avatars Component - Commented out unused interface
 // interface TeamAvatarsProps {
@@ -121,25 +98,7 @@ const StatusBadge = ({ status }: StatusBadgeProps) => {
 //   );
 // };
 
-// Generate a consistent avatar URL for clients
-const getClientAvatar = (clientName: string) => {
-  const seed = clientName.replace(/\s+/g, '-').toLowerCase();
-  return `https://api.dicebear.com/7.x/lorelei/svg?seed=${seed}`;
-};
-
-// Client name component to fetch and display client info
-const ClientName = ({ clientId }: { clientId: string }) => {
-  const clientUser = useQuery(
-    api.users.getUserByClerkId,
-    { clerkId: clientId }
-  );
-  
-  return (
-    <span className="text-sm font-medium text-gray-700">
-      {clientUser?.name || clientUser?.email || clientId}
-    </span>
-  );
-};
+// Client name component removed - using useProjects hook functions
 
 // Project row component to handle individual client data fetching
 interface User {
@@ -151,19 +110,15 @@ interface User {
 
 const ProjectRow = ({ 
   project, 
-  currentUser, 
+  getClientName,
+  getProjectTeamMembers,
   onOpenProjectDetail 
 }: { 
   project: Project; 
-  currentUser: User;
+  getClientName: (clientId: string) => string;
+  getProjectTeamMembers: (projectId: string) => any[];
   onOpenProjectDetail: (project: Project) => void;
 }) => {
-  // Get client info from users table
-  const clientUser = useQuery(
-    api.users.getUserByClerkId,
-    { clerkId: project.clientId }
-  );
-
   return (
     <tr 
       className="hover:bg-gray-50 cursor-pointer"
@@ -172,8 +127,20 @@ const ProjectRow = ({
       <td className="px-6 py-4 whitespace-nowrap">
         <div className="text-sm font-medium text-gray-900">{project.title}</div>
       </td>
-      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-        {clientUser?.name || clientUser?.email || project.clientId}
+      <td className="px-6 py-4 whitespace-nowrap">
+        <div className="flex items-center">
+          <div className="h-8 w-8 rounded-full overflow-hidden mr-3">
+            <BoringAvatar 
+              name={getClientName(project.clientId)}
+              variant="beam"
+              colors={["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"]}
+              size={32}
+            />
+          </div>
+          <div className="text-sm text-gray-900">
+            {getClientName(project.clientId)}
+          </div>
+        </div>
       </td>
       <td className="px-6 py-4 whitespace-nowrap">
         <StatusBadge status={project.status} />
@@ -183,20 +150,13 @@ const ProjectRow = ({
           month: 'short', 
           day: 'numeric', 
           year: 'numeric' 
-        }) : 'No deadline'}
+        }) : 'No due date'}
       </td>
       <td className="px-6 py-4 whitespace-nowrap">
-        <div className="flex items-center">
-          <div className="h-8 w-8 rounded-full overflow-hidden mr-2 bg-blue-100 flex items-center justify-center">
-            <span className="text-xs font-semibold text-blue-600">
-              {currentUser?.name?.charAt(0) || currentUser?.email?.charAt(0) || 'U'}
-            </span>
-          </div>
-          <span className="text-sm">{currentUser?.name || currentUser?.email || 'You'}</span>
-        </div>
+        <TeamAvatars members={getProjectTeamMembers(project._id).map(m => m.name)} />
       </td>
-      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-        ${project.budget?.toLocaleString() || 'N/A'}
+      <td className="px-6 py-4 whitespace-nowrap">
+        <ProgressBar percentage={project.progress} />
       </td>
       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
         <button 
@@ -228,13 +188,13 @@ export default function ProjectsPage() {
     category: "web",
   });
   
-  // Get current user and their assigned projects from Convex
+  // Get current user and their assigned projects from useProjects hook
   const { isLoaded } = useUser();
-  const currentUser = useQuery(api.users.getCurrentUser);
-  const assignedProjects = useQuery(
-    api.projects.getProjectsByOwner,
-    currentUser?.clerkId ? { ownerId: currentUser.clerkId } : "skip"
-  );
+  const {
+    projects: assignedProjects,
+    getClientName,
+    getProjectTeamMembers,
+  } = useProjects();
 
   // Filter projects by status
   const filteredProjects = (assignedProjects || []).filter(project => {
@@ -299,7 +259,7 @@ export default function ProjectsPage() {
   };
 
   // Show loading state while data is being fetched
-  if (!isLoaded || !currentUser) {
+  if (!isLoaded || !assignedProjects) {
     return (
       <div className="p-6 space-y-6">
         <div className="flex items-center justify-center min-h-96">
@@ -390,7 +350,7 @@ export default function ProjectsPage() {
                 Team
               </th>
               <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Budget
+                Progress
               </th>
               <th scope="col" className="relative px-6 py-3">
                 <span className="sr-only">Actions</span>
@@ -402,7 +362,8 @@ export default function ProjectsPage() {
             <ProjectRow 
               key={project._id}
               project={project}
-              currentUser={currentUser}
+              getClientName={getClientName}
+              getProjectTeamMembers={getProjectTeamMembers}
               onOpenProjectDetail={handleOpenProjectDetail}
             />
           ))}
@@ -450,12 +411,14 @@ export default function ProjectsPage() {
               {newProject.clientId && (
                 <div className="flex items-center mt-1 mb-2">
                   <div className="flex items-center">
-                    <Avatar className="h-9 w-9 mr-2 border border-gray-200 bg-white">
-                      <AvatarImage src={getClientAvatar(newProject.clientId)} alt={newProject.clientId} />
-                      <AvatarFallback className="bg-blue-100 text-blue-600">
-                        <Building className="h-4 w-4" />
-                      </AvatarFallback>
-                    </Avatar>
+                    <div className="h-9 w-9 rounded-full overflow-hidden mr-2 border border-gray-200">
+                      <BoringAvatar 
+                        name={newProject.clientId}
+                        variant="beam"
+                        colors={["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"]}
+                        size={36}
+                      />
+                    </div>
                     <span className="text-sm font-medium text-gray-700">{newProject.clientId}</span>
                   </div>
                 </div>
@@ -636,13 +599,17 @@ export default function ProjectsPage() {
                 
                 <div className="flex items-center mt-1 mb-2">
                   <div className="flex items-center">
-                    <Avatar className="h-9 w-9 mr-2 border border-gray-200 bg-white">
-                      <AvatarImage src={getClientAvatar(selectedProject.clientId)} alt={selectedProject.clientId} />
-                      <AvatarFallback className="bg-blue-100 text-blue-600">
-                        <Building className="h-4 w-4" />
-                      </AvatarFallback>
-                    </Avatar>
-                    <ClientName clientId={selectedProject.clientId} />
+                    <div className="h-9 w-9 rounded-full overflow-hidden mr-2 border border-gray-200">
+                      <BoringAvatar 
+                        name={getClientName(selectedProject.clientId)}
+                        variant="beam"
+                        colors={["#92A1C6", "#146A7C", "#F0AB3D", "#C271B4", "#C20D90"]}
+                        size={36}
+                      />
+                    </div>
+                    <span className="text-sm font-medium text-gray-700">
+                      {getClientName(selectedProject.clientId)}
+                    </span>
                   </div>
                 </div>
                 
@@ -693,7 +660,7 @@ export default function ProjectsPage() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-sm text-gray-600">Stay in touch with your client</p>
-                        <p className="text-xs text-gray-500">Client: <ClientName clientId={selectedProject.clientId} /></p>
+                        <p className="text-xs text-gray-500">Client: {getClientName(selectedProject.clientId)}</p>
                       </div>
                       <Button 
                         variant="outline" 
