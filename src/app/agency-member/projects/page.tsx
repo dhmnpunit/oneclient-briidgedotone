@@ -203,11 +203,6 @@ export default function ProjectsPage() {
     return matchesStatus;
   });
   
-  // Calculate stats based on assigned projects from Convex
-  const totalAssignedProjects = assignedProjects?.length || 0;
-  const inProgressAssigned = assignedProjects?.filter(p => p.status === 'in_progress').length || 0;
-  const completedAssigned = assignedProjects?.filter(p => p.status === 'completed').length || 0;
-  const avgCompletionAssigned = assignedProjects?.reduce((sum, p) => sum + p.progress, 0) / (assignedProjects?.length || 1) || 0;
   
   const handleOpenProjectDetail = (project: Project) => {
     setSelectedProject(project);
@@ -305,30 +300,6 @@ export default function ProjectsPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white p-4 rounded-lg border border-gray-200">
-          <p className="text-sm text-gray-500 mb-1">Total Projects (Assigned)</p>
-          <p className="text-2xl font-semibold text-[#444]">{totalAssignedProjects}</p>
-        </div>
-        <div className="bg-white p-4 rounded-lg border border-gray-200">
-          <p className="text-sm text-gray-500 mb-1">In Progress (Assigned)</p>
-          <p className="text-2xl font-semibold text-[#444]">
-            {inProgressAssigned}
-          </p>
-        </div>
-        <div className="bg-white p-4 rounded-lg border border-gray-200">
-          <p className="text-sm text-gray-500 mb-1">Completed (Assigned)</p>
-          <p className="text-2xl font-semibold text-[#444]">
-            {completedAssigned}
-          </p>
-        </div>
-        <div className="bg-white p-4 rounded-lg border border-gray-200">
-          <p className="text-sm text-gray-500 mb-1">Avg. Completion (Assigned)</p>
-          <p className="text-2xl font-semibold text-[#444]">
-             {Math.round(avgCompletionAssigned)}%
-          </p>
-        </div>
-      </div>
 
       <div className="bg-white overflow-hidden border border-gray-200 rounded-lg">
         <table className="min-w-full divide-y divide-gray-200">
