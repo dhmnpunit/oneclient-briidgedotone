@@ -51,26 +51,7 @@ interface TeamMember {
   invitedBy?: string;
 }
 
-// Helper function to format role labels
-const formatRole = (role?: string) => {
-  if (!role) return 'Team Member';
-  
-  const roleMap: { [key: string]: string } = {
-    'agency_owner': 'Agency Owner',
-    'agency_member': 'Team Member',
-    'UI/UX Designer': 'UI/UX Designer',
-    'Frontend Developer': 'Frontend Developer',
-    'Backend Developer': 'Backend Developer',
-    'Full Stack Developer': 'Full Stack Developer',
-    'QA Engineer': 'QA Engineer',
-    'DevOps Engineer': 'DevOps Engineer',
-    'Project Manager': 'Project Manager',
-    'Product Manager': 'Product Manager',
-    'Technical Writer': 'Technical Writer'
-  };
-  
-  return roleMap[role] || role;
-};
+// Duplicate formatRole function removed - using the one defined above
 
 
 
