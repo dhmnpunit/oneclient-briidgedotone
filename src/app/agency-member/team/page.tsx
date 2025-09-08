@@ -462,26 +462,19 @@ export default function TeamPage() {
 
             {/* Footer */}
             <div className="p-4 border-t border-gray-200 bg-gray-50 space-y-3">
-              <div className="grid grid-cols-2 gap-2">
+              {/* Only show Projects button if viewing own profile */}
+              {selectedTeamMember.clerkId === user?.id && (
                 <Button 
                   variant="outline"
+                  className="w-full"
                   onClick={() => {
-                    alert('View shared projects functionality coming soon');
+                    window.location.href = '/agency-member/projects';
                   }}
                 >
                   <Calendar className="h-4 w-4 mr-1" />
-                  Projects
+                  View My Projects
                 </Button>
-                <Button 
-                  variant="outline"
-                  onClick={() => {
-                    alert('Request collaboration functionality coming soon');
-                  }}
-                >
-                  <Plus className="h-4 w-4 mr-1" />
-                  Collaborate
-                </Button>
-              </div>
+              )}
               <Button 
                 className="w-full bg-black hover:bg-gray-800 text-white"
                 onClick={() => window.location.href = `/agency-member/messages?user=${selectedTeamMember.clerkId}`}
