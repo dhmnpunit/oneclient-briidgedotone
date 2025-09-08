@@ -249,53 +249,64 @@ export default function AgencyMemberDashboard() {
               <div className="text-sm text-muted-foreground">Distribution of revenue by top projects</div>
             </div>
             <div className="flex flex-col items-center mt-6">
+              <div className="h-[200px] w-[200px] mb-6">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    {projectRevenueData.length > 0 ? (
+                      <Pie
+                        data={projectRevenueData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={80}
+                        paddingAngle={4}
+                        dataKey="value"
+                      >
+                        {projectRevenueData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                    ) : (
+                      // Empty state pie chart
+                      <Pie
+                        data={[{ value: 100 }]}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={80}
+                        dataKey="value"
+                      >
+                        <Cell fill="#f3f4f6" />
+                      </Pie>
+                    )}
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              
               {projectRevenueData.length > 0 ? (
-                <>
-                  <div className="h-[200px] w-[200px] mb-6">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={projectRevenueData}
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={60}
-                          outerRadius={80}
-                          paddingAngle={4}
-                          dataKey="value"
-                        >
-                          {projectRevenueData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={entry.color} />
-                          ))}
-                        </Pie>
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                  <div className="w-full space-y-3 mt-2">
-                    {projectRevenueData.map((project, index) => (
-                      <div key={index} className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <div
-                            className="w-3 h-3 rounded-full"
-                            style={{ backgroundColor: project.color }}
-                          />
-                          <div className="text-sm font-medium text-[#1b1a1a]" title={project.name}>
-                            {project.name.length > 20 ? `${project.name.substring(0, 20)}...` : project.name}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className="text-xs text-gray-500">${project.revenue?.toLocaleString()}</div>
-                          <div className="text-sm font-semibold text-[#1b1a1a]">{project.value}%</div>
+                <div className="w-full space-y-3 mt-2">
+                  {projectRevenueData.map((project, index) => (
+                    <div key={index} className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="w-3 h-3 rounded-full"
+                          style={{ backgroundColor: project.color }}
+                        />
+                        <div className="text-sm font-medium text-[#1b1a1a]" title={project.name}>
+                          {project.name.length > 20 ? `${project.name.substring(0, 20)}...` : project.name}
                         </div>
                       </div>
-                    ))}
-                  </div>
-                </>
+                      <div className="flex items-center gap-2">
+                        <div className="text-xs text-gray-500">${project.revenue?.toLocaleString()}</div>
+                        <div className="text-sm font-semibold text-[#1b1a1a]">{project.value}%</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               ) : (
-                <div className="h-[200px] flex items-center justify-center">
-                  <div className="text-center text-gray-500">
-                    <div className="text-sm">No completed projects with budgets yet</div>
-                    <div className="text-xs mt-1">Complete projects to see revenue distribution</div>
-                  </div>
+                <div className="w-full text-center">
+                  <div className="text-sm text-gray-500 mb-1">No completed projects yet</div>
+                  <div className="text-xs text-gray-400">Complete projects to see revenue distribution</div>
                 </div>
               )}
             </div>
