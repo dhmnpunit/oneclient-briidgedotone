@@ -38,9 +38,15 @@ export default function AgencyMemberDashboard() {
   // Get recent projects (last 5)
   const recentProjects = projects?.slice(0, 5) || [];
   
-  // Revenue data
-  const totalRevenue = 267900;
-  const revenueChangePercent = 12.5;
+  // Get real revenue metrics (agency members should see agency revenue)
+  const revenueMetrics = useQuery(
+    api.projects.getRevenueMetrics,
+    userMembership?.agency?.ownerId ? { ownerId: userMembership.agency.ownerId } : "skip"
+  );
+  
+  // Revenue data from real metrics
+  const totalRevenue = revenueMetrics?.totalRevenue || 0;
+  const revenueChangePercent = revenueMetrics?.revenueChangePercent || 0;
   
   // Active projects from real data
   const activeProjects = projects?.filter(p => p.status === 'in_progress').length || 0;
@@ -55,20 +61,8 @@ export default function AgencyMemberDashboard() {
   const clientSatisfaction = 94;
   const satisfactionChangePercent = -1.4;
   
-  // Revenue chart data for monthly revenue
-  const revenueData = [
-    { month: "Feb", value: 185000 },
-    { month: "Mar", value: 195000 },
-    { month: "Apr", value: 190000 },
-    { month: "May", value: 205000 },
-    { month: "Jun", value: 220000 },
-    { month: "Jul", value: 215000 },
-    { month: "Aug", value: 230000 },
-    { month: "Sep", value: 245000 },
-    { month: "Oct", value: 250000 },
-    { month: "Nov", value: 260000 },
-    { month: "Dec", value: 267900 }
-  ];
+  // Use real monthly revenue data from API
+  const revenueData = revenueMetrics?.monthlyRevenue || [];
   
   // Project status data
   // const projectStatusData = [
@@ -78,13 +72,8 @@ export default function AgencyMemberDashboard() {
   //   { name: "Planning", value: 8, color: "#F4CE6A" }
   // ];
   
-  // Revenue by service data
-  const serviceRevenueData = [
-    { name: "Website Development", value: 45, color: "#E67E63" },
-    { name: "Mobile Apps", value: 25, color: "#F4CE6A" },
-    { name: "UI/UX Design", value: 18, color: "#F97B7B" },
-    { name: "Branding", value: 12, color: "#A9B0BC" }
-  ];
+  // Use real project revenue data from API
+  const projectRevenueData = revenueMetrics?.projectRevenue || [];
   
   // Handle opening project details - navigate to projects page
   const handleOpenProjectDetail = (project: any) => {
@@ -256,43 +245,70 @@ export default function AgencyMemberDashboard() {
         <Card className="lg:col-span-2 shadow-[0px_2px_4px_rgba(0,0,0,0.03)] rounded-md">
           <CardContent >
             <div className="flex flex-col gap-3">
-              <p className="text-xs font-bold text-[#565656] uppercase">Revenue by Service</p>
-              <div className="text-sm text-muted-foreground">Distribution of revenue by service type</div>
+              <p className="text-xs font-bold text-[#565656] uppercase">Revenue by Project</p>
+              <div className="text-sm text-muted-foreground">Distribution of revenue by top projects</div>
             </div>
             <div className="flex flex-col items-center mt-6">
               <div className="h-[200px] w-[200px] mb-6">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie
-                      data={serviceRevenueData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={80}
-                      paddingAngle={4}
-                      dataKey="value"
-                    >
-                      {serviceRevenueData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
+                    {projectRevenueData.length > 0 ? (
+                      <Pie
+                        data={projectRevenueData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={80}
+                        paddingAngle={4}
+                        dataKey="value"
+                      >
+                        {projectRevenueData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                    ) : (
+                      // Empty state pie chart
+                      <Pie
+                        data={[{ value: 100 }]}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={80}
+                        dataKey="value"
+                      >
+                        <Cell fill="#f3f4f6" />
+                      </Pie>
+                    )}
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <div className="w-full space-y-3 mt-2">
-                {serviceRevenueData.map((service, index) => (
-                  <div key={index} className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="w-3 h-3 rounded-full"
-                        style={{ backgroundColor: service.color }}
-                      />
-                      <div className="text-sm font-medium text-[#1b1a1a]">{service.name}</div>
+              
+              {projectRevenueData.length > 0 ? (
+                <div className="w-full space-y-3 mt-2">
+                  {projectRevenueData.map((project, index) => (
+                    <div key={index} className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="w-3 h-3 rounded-full"
+                          style={{ backgroundColor: project.color }}
+                        />
+                        <div className="text-sm font-medium text-[#1b1a1a]" title={project.name}>
+                          {project.name.length > 20 ? `${project.name.substring(0, 20)}...` : project.name}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="text-xs text-gray-500">${project.revenue?.toLocaleString()}</div>
+                        <div className="text-sm font-semibold text-[#1b1a1a]">{project.value}%</div>
+                      </div>
                     </div>
-                    <div className="text-sm font-semibold text-[#1b1a1a]">{service.value}%</div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="w-full text-center">
+                  <div className="text-sm text-gray-500 mb-1">No completed projects yet</div>
+                  <div className="text-xs text-gray-400">Complete projects to see revenue distribution</div>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>

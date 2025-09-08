@@ -596,6 +596,52 @@ export const getRevenueMetrics = query({
     const projectsPerMember = activeProjects / teamSize;
     const teamUtilization = Math.min(100, Math.round(projectsPerMember * 25)); // Assuming 4 projects = 100% utilization
 
+    // Calculate monthly revenue data for chart
+    const monthlyRevenue = Array.from({ length: 12 }, (_, index) => {
+      const month = new Date();
+      month.setMonth(month.getMonth() - (11 - index));
+      month.setDate(1);
+      month.setHours(0, 0, 0, 0);
+      
+      const nextMonth = new Date(month);
+      nextMonth.setMonth(nextMonth.getMonth() + 1);
+      
+      const monthStart = month.getTime();
+      const monthEnd = nextMonth.getTime();
+      
+      const monthName = month.toLocaleDateString('en-US', { month: 'short' });
+      
+      // Calculate revenue for this month from completed projects
+      const monthRevenue = completedProjects
+        .filter(project => {
+          const completedAt = project.completedAt;
+          return completedAt && completedAt >= monthStart && completedAt < monthEnd;
+        })
+        .reduce((total, project) => total + (project.budget || 0), 0);
+      
+      return {
+        month: monthName,
+        value: monthRevenue,
+      };
+    });
+
+    // Calculate project revenue breakdown for pie chart
+    const projectRevenue = completedProjects
+      .filter(project => project.budget && project.budget > 0)
+      .sort((a, b) => (b.budget || 0) - (a.budget || 0))
+      .slice(0, 6) // Top 6 projects by revenue
+      .map((project, index) => {
+        const colors = ["#E67E63", "#F4CE6A", "#F97B7B", "#A9B0BC", "#32A893", "#1E293B"];
+        const percentage = totalRevenue > 0 ? Math.round((project.budget! / totalRevenue) * 100) : 0;
+        
+        return {
+          name: project.title,
+          value: percentage,
+          revenue: project.budget || 0,
+          color: colors[index % colors.length],
+        };
+      });
+
     return {
       totalRevenue,
       revenueChangePercent: Math.round(revenueChangePercent * 10) / 10,
@@ -603,6 +649,8 @@ export const getRevenueMetrics = query({
       teamUtilization,
       completedProjectsCount: completedProjects.length,
       totalProjects: allProjects.length,
+      monthlyRevenue,
+      projectRevenue,
     };
   },
 });

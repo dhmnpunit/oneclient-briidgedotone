@@ -76,24 +76,8 @@ export default function AgencyOwnerDashboard() {
   const clientSatisfaction = 94;
   const satisfactionChangePercent = -1.4;
   
-  // Revenue chart data - generate based on actual revenue with simulated monthly growth
-  const generateMonthlyRevenue = () => {
-    const currentRevenue = totalRevenue || 100000; // Default if no revenue yet
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    const currentMonth = new Date().getMonth();
-    
-    // Generate data for past months with simulated growth pattern
-    return months.slice(0, currentMonth + 1).map((month, index) => {
-      // Simulate growth from beginning of year to current revenue
-      const monthProgress = (index + 1) / (currentMonth + 1);
-      const baseRevenue = currentRevenue * 0.7; // Start at 70% of current
-      const value = Math.round(baseRevenue + (currentRevenue - baseRevenue) * monthProgress);
-      
-      return { month, value };
-    });
-  };
-  
-  const revenueData = generateMonthlyRevenue();
+  // Use real monthly revenue data from API
+  const revenueData = revenueMetrics?.monthlyRevenue || [];
   
   // Project status data - Commented out as it's currently unused
   /*
@@ -105,13 +89,8 @@ export default function AgencyOwnerDashboard() {
   ];
   */
   
-  // Revenue by service data
-  const serviceRevenueData = [
-    { name: "Website Development", value: 45, color: "#E67E63" },
-    { name: "Mobile Apps", value: 25, color: "#F4CE6A" },
-    { name: "UI/UX Design", value: 18, color: "#F97B7B" },
-    { name: "Branding", value: 12, color: "#A9B0BC" }
-  ];
+  // Use real project revenue data from API
+  const projectRevenueData = revenueMetrics?.projectRevenue || [];
   
   // Handle opening project details - navigate to projects page
   const handleOpenProjectDetail = (project: any) => {
@@ -265,43 +244,70 @@ export default function AgencyOwnerDashboard() {
         <Card className="lg:col-span-2 shadow-[0px_2px_4px_rgba(0,0,0,0.03)] rounded-md">
           <CardContent >
             <div className="flex flex-col gap-3">
-              <p className="text-xs font-bold text-[#565656] uppercase">Revenue by Service</p>
-              <div className="text-sm text-muted-foreground">Distribution of revenue by service type</div>
+              <p className="text-xs font-bold text-[#565656] uppercase">Revenue by Project</p>
+              <div className="text-sm text-muted-foreground">Distribution of revenue by top projects</div>
             </div>
             <div className="flex flex-col items-center mt-6">
               <div className="h-[200px] w-[200px] mb-6">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie
-                      data={serviceRevenueData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={80}
-                      paddingAngle={4}
-                      dataKey="value"
-                    >
-                      {serviceRevenueData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
+                    {projectRevenueData.length > 0 ? (
+                      <Pie
+                        data={projectRevenueData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={80}
+                        paddingAngle={4}
+                        dataKey="value"
+                      >
+                        {projectRevenueData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                    ) : (
+                      // Empty state pie chart
+                      <Pie
+                        data={[{ value: 100 }]}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={80}
+                        dataKey="value"
+                      >
+                        <Cell fill="#f3f4f6" />
+                      </Pie>
+                    )}
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <div className="w-full space-y-3 mt-2">
-                {serviceRevenueData.map((service, index) => (
-                  <div key={index} className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="w-3 h-3 rounded-full"
-                        style={{ backgroundColor: service.color }}
-                      />
-                      <div className="text-sm font-medium text-[#1b1a1a]">{service.name}</div>
+              
+              {projectRevenueData.length > 0 ? (
+                <div className="w-full space-y-3 mt-2">
+                  {projectRevenueData.map((project, index) => (
+                    <div key={index} className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="w-3 h-3 rounded-full"
+                          style={{ backgroundColor: project.color }}
+                        />
+                        <div className="text-sm font-medium text-[#1b1a1a]" title={project.name}>
+                          {project.name.length > 20 ? `${project.name.substring(0, 20)}...` : project.name}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="text-xs text-gray-500">${project.revenue?.toLocaleString()}</div>
+                        <div className="text-sm font-semibold text-[#1b1a1a]">{project.value}%</div>
+                      </div>
                     </div>
-                    <div className="text-sm font-semibold text-[#1b1a1a]">{service.value}%</div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="w-full text-center">
+                  <div className="text-sm text-gray-500 mb-1">No completed projects yet</div>
+                  <div className="text-xs text-gray-400">Complete projects to see revenue distribution</div>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
