@@ -30,16 +30,28 @@ export const useProjects = () => {
     budget: "",
   });
 
+  // Get current user data to determine role
+  const currentUser = useQuery(api.users.getCurrentUser);
+  
   // Queries and mutations
   const projects = useQuery(
     api.projects.getProjectsByOwner,
     user?.id ? { ownerId: user.id } : "skip"
   ) || [];
   
-  const clients = useQuery(
+  // Use different client queries based on user role
+  const clientsForOwner = useQuery(
     api.projects.getClientsForOwner,
-    user?.id ? { ownerId: user.id } : "skip"
+    user?.id && currentUser?.businessRole !== "agency_member" ? { ownerId: user.id } : "skip"
   ) || [];
+  
+  const clientsForUser = useQuery(
+    api.projects.getClientsForUser,
+    user?.id && currentUser?.businessRole === "agency_member" ? { userId: user.id } : "skip"
+  ) || [];
+  
+  // Use appropriate clients based on role
+  const clients = currentUser?.businessRole === "agency_member" ? clientsForUser : clientsForOwner;
 
   // Get user's agency membership first
   const userAgencyMembership = useQuery(
@@ -249,6 +261,7 @@ export const useProjects = () => {
     clients,
     agencyMembers,
     user,
+    currentUser,
     
     // State
     isEditMode,
