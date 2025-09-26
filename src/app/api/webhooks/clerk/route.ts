@@ -97,7 +97,7 @@ async function handleUserEvent(userData: any) {
     if (pendingClientInvitations && pendingClientInvitations.length > 0) {
       const invitation = pendingClientInvitations[0];
       console.log(`Creating user with client role via invitation`);
-      
+
       await convex.mutation(api.users.syncUserFromClerk, {
         clerkId: userData.id,
         email: userEmail,
@@ -108,7 +108,19 @@ async function handleUserEvent(userData: any) {
         invitedByUserId: invitation.inviterUserId,
         invitedByAgencyId: invitation.inviterAgencyId,
       });
-      
+
+      // Also auto-accept the client invitation to activate client status
+      try {
+        await convex.mutation(api.clientInvitations.acceptInvitation, {
+          token: invitation.token,
+          clerkUserId: userData.id,
+        });
+        console.log(`Client invitation auto-accepted for user ${userData.id}`);
+      } catch (autoAcceptError) {
+        console.log(`Auto-accept failed, will rely on manual acceptance:`, autoAcceptError);
+        // This is fine - manual acceptance will handle it
+      }
+
       console.log(`User ${userData.id} created as client via invitation`);
       return;
     }
