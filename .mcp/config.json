@@ -1,0 +1,13 @@
+{
+  "convex": {
+    "command": "npx",
+    "args": [
+      "-y",
+      "convex@latest",
+      "mcp",
+      "start",
+      "--deployment-name",
+      "canny-bird-772"
+    ]
+  }
+}

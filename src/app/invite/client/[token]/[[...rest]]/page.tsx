@@ -68,26 +68,31 @@ export default function ClientInvitationPage() {
     if (!user || !token) return;
 
     setIsAccepting(true);
-    
+
     try {
       const response = await fetch('/api/invitations/client/accept', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token })
+        body: JSON.stringify({
+          token,
+          clerkUserId: user.id
+        })
       });
 
       const result = await response.json();
-      
+
       if (response.ok) {
+        console.log('Client invitation accepted successfully');
         // Redirect to client dashboard
         router.push('/client/dashboard');
       } else {
+        console.error('Failed to accept invitation:', result.error);
         setError(result.error || 'Failed to accept invitation');
         setIsAccepting(false);
       }
     } catch (err) {
       console.error('Error accepting invitation:', err);
-      setError('Failed to accept invitation');
+      setError('Failed to accept invitation. Please try again.');
       setIsAccepting(false);
     }
   };
