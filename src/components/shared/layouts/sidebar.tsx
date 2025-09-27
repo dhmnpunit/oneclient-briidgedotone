@@ -188,21 +188,9 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
 
         {/* User Profile Section at Bottom */}
         <div className="px-2 pb-4">
-          <div className="border-t border-gray-300 pt-4 space-y-3">
+          <div className="border-t border-gray-300 pt-4">
 
-            {/* Agency Card */}
-            <div className="bg-white rounded-lg p-3">
-              <div className="text-center">
-                <h3 className="text-sm font-semibold text-gray-900 truncate">
-                  {userMembership?.agency?.name || 'OneClient'}
-                </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  {getRoleDisplayName(userRole)}
-                </p>
-              </div>
-            </div>
-
-            {/* User Card */}
+            {/* Combined Agency & User Card */}
             <button
               onClick={() => openUserProfile()}
               className="w-full bg-white rounded-lg p-3 hover:bg-gray-50 transition-colors duration-200 group cursor-pointer"
@@ -221,9 +209,12 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
                     </div>
                   )}
                 </div>
-                <div className="flex-1 text-left">
-                  <p className="text-sm font-medium text-gray-900 truncate">
-                    {userName}
+                <div className="flex-1 text-center">
+                  <h3 className="text-sm font-semibold text-gray-900 truncate">
+                    {userMembership?.agency?.name || 'OneClient'}
+                  </h3>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    {getRoleDisplayName(userRole)}
                   </p>
                 </div>
               </div>
