@@ -96,18 +96,75 @@ export const getConversationsForUser = query({
           potentialContacts = directClients;
         }
 
-        // Validate contacts have required data
-        const validContacts = potentialContacts.filter(contact => {
-          const isValid = contact &&
-            contact.clerkId &&
-            contact.businessRole &&
-            (contact.name || contact.email);
+        // ENHANCED SECURITY: Comprehensive validation and phantom user detection
+        const validatedContacts = await Promise.all(
+          potentialContacts.map(async (contact) => {
+            // Step 1: Basic data validation
+            if (!contact || !contact.clerkId || !contact.businessRole || (!contact.name && !contact.email)) {
+              console.warn('Skipping contact with missing basic data:', contact);
+              return null;
+            }
 
-          if (!isValid) {
-            console.warn('Skipping invalid contact:', contact);
-          }
-          return isValid;
-        });
+            // Step 2: Verify user actually exists in database (prevent phantom references)
+            const userExists = await ctx.db
+              .query("users")
+              .withIndex("by_clerk_id", (q) => q.eq("clerkId", contact.clerkId))
+              .first();
+
+            if (!userExists) {
+              console.warn('Skipping non-existent user reference:', contact.clerkId);
+              return null;
+            }
+
+            // Step 3: Filter out phantom users with suspicious names (demo/test data)
+            const suspiciousNamePattern = /^(client|team\s*member|member|user)\s*\d*$/i;
+            if (contact.name && (
+                suspiciousNamePattern.test(contact.name.trim()) ||
+                contact.name === 'Unknown User' ||
+                contact.name.startsWith('Mock ') ||
+                contact.name.includes('Test ')
+              )) {
+              console.warn('Skipping phantom/demo user:', contact.name, contact.clerkId);
+              return null;
+            }
+
+            // Step 4: Agency boundary enforcement - verify business relationships
+            if (contact.businessRole === 'client') {
+              // Ensure client actually belongs to this agency
+              const validClientRelationship = contact.invitedByUserId === user.clerkId ||
+                                            contact.invitedByAgencyId === ownerMembership?.agencyId;
+
+              if (!validClientRelationship) {
+                console.warn('Skipping client from different agency:', contact.name, {
+                  contactInvitedBy: contact.invitedByUserId,
+                  contactAgency: contact.invitedByAgencyId,
+                  currentUser: user.clerkId,
+                  currentAgency: ownerMembership?.agencyId
+                });
+                return null;
+              }
+            }
+
+            if (contact.businessRole === 'agency_member' && ownerMembership) {
+              // Verify team member actually belongs to this agency
+              const membershipExists = await ctx.db
+                .query("agencyMemberships")
+                .withIndex("by_agency_user", (q) =>
+                  q.eq("agencyId", ownerMembership.agencyId).eq("userId", contact.clerkId))
+                .first();
+
+              if (!membershipExists) {
+                console.warn('Skipping team member from different agency:', contact.name, contact.clerkId);
+                return null;
+              }
+            }
+
+            return contact;
+          })
+        );
+
+        // Filter out null results and ensure we have clean, validated contacts
+        const validContacts = validatedContacts.filter(Boolean);
 
         // Now filter existing conversations to only include valid participants
         const validParticipantIds = new Set(validContacts.map(c => c.clerkId));
@@ -121,14 +178,16 @@ export const getConversationsForUser = query({
           );
         });
 
-        // Debug logging
-        console.log('Agency Owner Messaging Debug:', {
+        // Enhanced debug logging with security metrics
+        console.log('Agency Owner Messaging Security Debug:', {
           userId: user.clerkId,
           ownerMembership: ownerMembership?.agencyId || 'MISSING',
           potentialContacts: potentialContacts.length,
-          validContacts: validContacts.length,
+          validatedContacts: validContacts.length,
+          filteredOut: potentialContacts.length - validContacts.length,
           existingConversations: existingConversations.length,
-          allConversations: allConversations.length
+          allConversations: allConversations.length,
+          securityFiltering: 'ENABLED'
         });
 
         // Create virtual conversations for contacts without existing conversations
@@ -627,18 +686,75 @@ export const getAvailableUsersForConversations = query({
           availableUsers = directClients;
         }
 
-        // Validate users have required data
-        availableUsers = availableUsers.filter(user => {
-          const isValid = user &&
-            user.clerkId &&
-            user.businessRole &&
-            (user.name || user.email);
+        // ENHANCED SECURITY: Comprehensive validation and phantom user detection (same as getConversationsForUser)
+        const validatedUsers = await Promise.all(
+          availableUsers.map(async (user) => {
+            // Step 1: Basic data validation
+            if (!user || !user.clerkId || !user.businessRole || (!user.name && !user.email)) {
+              console.warn('Skipping available user with missing basic data:', user);
+              return null;
+            }
 
-          if (!isValid) {
-            console.warn('Skipping invalid available user:', user);
-          }
-          return isValid;
-        });
+            // Step 2: Verify user actually exists in database (prevent phantom references)
+            const userExists = await ctx.db
+              .query("users")
+              .withIndex("by_clerk_id", (q) => q.eq("clerkId", user.clerkId))
+              .first();
+
+            if (!userExists) {
+              console.warn('Skipping non-existent user reference in available users:', user.clerkId);
+              return null;
+            }
+
+            // Step 3: Filter out phantom users with suspicious names (demo/test data)
+            const suspiciousNamePattern = /^(client|team\s*member|member|user)\s*\d*$/i;
+            if (user.name && (
+                suspiciousNamePattern.test(user.name.trim()) ||
+                user.name === 'Unknown User' ||
+                user.name.startsWith('Mock ') ||
+                user.name.includes('Test ')
+              )) {
+              console.warn('Skipping phantom/demo user in available users:', user.name, user.clerkId);
+              return null;
+            }
+
+            // Step 4: Agency boundary enforcement - verify business relationships
+            if (user.businessRole === 'client') {
+              // Ensure client actually belongs to this agency
+              const validClientRelationship = user.invitedByUserId === currentUser.clerkId ||
+                                            user.invitedByAgencyId === ownerMembership?.agencyId;
+
+              if (!validClientRelationship) {
+                console.warn('Skipping client from different agency in available users:', user.name, {
+                  contactInvitedBy: user.invitedByUserId,
+                  contactAgency: user.invitedByAgencyId,
+                  currentUser: currentUser.clerkId,
+                  currentAgency: ownerMembership?.agencyId
+                });
+                return null;
+              }
+            }
+
+            if (user.businessRole === 'agency_member' && ownerMembership) {
+              // Verify team member actually belongs to this agency
+              const membershipExists = await ctx.db
+                .query("agencyMemberships")
+                .withIndex("by_agency_user", (q) =>
+                  q.eq("agencyId", ownerMembership.agencyId).eq("userId", user.clerkId))
+                .first();
+
+              if (!membershipExists) {
+                console.warn('Skipping team member from different agency in available users:', user.name, user.clerkId);
+                return null;
+              }
+            }
+
+            return user;
+          })
+        );
+
+        // Filter out null results and ensure we have clean, validated users
+        availableUsers = validatedUsers.filter(Boolean);
         break;
         
       case 'agency_member':
