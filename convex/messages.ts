@@ -38,36 +38,65 @@ export const getConversationsForUser = query({
     
     switch (user.businessRole) {
       case 'agency_owner':
-        // Agency owners can see all team members and clients
+        // Agency owners can see team members in their agency and clients they invited
         // First, get existing conversations
-        const existingConversations = allConversations.filter(conv => 
+        const existingConversations = allConversations.filter(conv =>
           conv.participants.includes(user.clerkId)
         );
-        
-        // Get ALL users to see what's available (simplified approach)
-        const allUsers = await ctx.db.query("users").collect();
-        
-        // Filter for potential contacts: agency members and clients
-        const potentialContacts = allUsers.filter(u => 
-          u.clerkId !== user.clerkId && // Not current user
-          (
-            // Agency members in same agency
-            (u.agencyId === user.agencyId && u.businessRole === 'agency_member') ||
-            // All clients (for now, to see if any show up)
-            u.businessRole === 'client'
-          )
-        );
-        
+
+        // Get agency membership to find proper team members
+        const ownerMembership = await ctx.db
+          .query("agencyMemberships")
+          .withIndex("by_user", (q) => q.eq("userId", user.clerkId))
+          .first();
+
+        let potentialContacts: any[] = [];
+
+        if (ownerMembership) {
+          // Get real team members from agencyMemberships table
+          const teamMemberships = await ctx.db
+            .query("agencyMemberships")
+            .withIndex("by_agency", (q) => q.eq("agencyId", ownerMembership.agencyId))
+            .collect();
+
+          const teamMembers = await Promise.all(
+            teamMemberships
+              .filter(m => m.userId !== user.clerkId) // Exclude current user
+              .map(async (member) => {
+                return await ctx.db
+                  .query("users")
+                  .withIndex("by_clerk_id", (q) => q.eq("clerkId", member.userId))
+                  .first();
+              })
+          );
+
+          // Get properly invited clients (only those invited by this agency owner or their agency)
+          const invitedClients = await ctx.db
+            .query("users")
+            .filter((q) =>
+              q.and(
+                q.eq(q.field("businessRole"), "client"),
+                q.or(
+                  q.eq(q.field("invitedByUserId"), user.clerkId),
+                  q.eq(q.field("invitedByAgencyId"), ownerMembership.agencyId)
+                )
+              )
+            )
+            .collect();
+
+          potentialContacts = [...teamMembers.filter(Boolean), ...invitedClients];
+        }
+
         // Create virtual conversations for contacts without existing conversations
         const now = Date.now();
         const virtualConversations = [];
-        
+
         for (const contact of potentialContacts) {
           // Check if conversation already exists with this contact
-          const existingConv = existingConversations.find(conv => 
+          const existingConv = existingConversations.find(conv =>
             conv.participants.includes(contact.clerkId)
           );
-          
+
           if (!existingConv) {
             // Create virtual conversation
             virtualConversations.push({
@@ -85,7 +114,7 @@ export const getConversationsForUser = query({
             });
           }
         }
-        
+
         userConversations = [...existingConversations, ...virtualConversations];
         break;
         
@@ -500,23 +529,45 @@ export const getAvailableUsersForConversations = query({
     
     switch (currentUser.businessRole) {
       case 'agency_owner':
-        // Agency owners can message anyone in their agency and all clients
-        if (currentUser.agencyId) {
-          // Get agency members
-          const agencyMembers = await ctx.db
-            .query("users")
-            .withIndex("by_agency", (q: any) => q.eq("agencyId", currentUser.agencyId))
-            .filter((q: any) => q.neq(q.field("clerkId"), currentUser.clerkId))
+        // Agency owners can message team members in their agency and clients they invited
+        const ownerMembership = await ctx.db
+          .query("agencyMemberships")
+          .withIndex("by_user", (q: any) => q.eq("userId", currentUser.clerkId))
+          .first();
+
+        if (ownerMembership) {
+          // Get real team members from agencyMemberships table
+          const teamMemberships = await ctx.db
+            .query("agencyMemberships")
+            .withIndex("by_agency", (q: any) => q.eq("agencyId", ownerMembership.agencyId))
             .collect();
-          
-          // Get clients assigned to the agency
+
+          const agencyMembers = await Promise.all(
+            teamMemberships
+              .filter(m => m.userId !== currentUser.clerkId) // Exclude current user
+              .map(async (member) => {
+                return await ctx.db
+                  .query("users")
+                  .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", member.userId))
+                  .first();
+              })
+          );
+
+          // Get properly invited clients (only those invited by this agency owner or their agency)
           const agencyClients = await ctx.db
             .query("users")
-            .withIndex("by_agency", (q: any) => q.eq("invitedByAgencyId", currentUser.agencyId))
-            .filter((q: any) => q.eq(q.field("businessRole"), "client"))
+            .filter((q: any) =>
+              q.and(
+                q.eq(q.field("businessRole"), "client"),
+                q.or(
+                  q.eq(q.field("invitedByUserId"), currentUser.clerkId),
+                  q.eq(q.field("invitedByAgencyId"), ownerMembership.agencyId)
+                )
+              )
+            )
             .collect();
-          
-          availableUsers = [...agencyMembers, ...agencyClients];
+
+          availableUsers = [...agencyMembers.filter(Boolean), ...agencyClients];
         }
         break;
         
