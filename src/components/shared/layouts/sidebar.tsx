@@ -108,6 +108,12 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
     user?.id ? { userId: user.id } : "skip"
   );
 
+  // Get notification count for task comment notifications
+  const notificationCount = useQuery(
+    api.dashboard.getNotificationCount,
+    user?.id ? { userId: user.id } : "skip"
+  );
+
   // Get navigation items for the current user role
   const navItems = navigationItems[userRole];
 
@@ -159,6 +165,8 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
           {navItems.map((item) => {
             const isActive = pathname === item.href;
             const isMessagesItem = item.name === 'Messages';
+            const isTasksItem = item.name === 'Tasks';
+            const hasUnreadNotifications = notificationCount?.unread > 0;
 
             return (
               <Link
@@ -166,8 +174,8 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
                 href={item.href}
                 className={cn(
                   'flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors',
-                  isActive 
-                    ? 'bg-white text-[#101828]' 
+                  isActive
+                    ? 'bg-white text-[#101828]'
                     : 'text-[#636c7a] hover:bg-muted/50'
                 )}
                 onClick={() => setIsOpen(false)}
@@ -179,6 +187,11 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
                 {isMessagesItem && hasUnreadMessages && (
                   <div className="bg-black text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
                     {unreadCount > 9 ? '9+' : unreadCount}
+                  </div>
+                )}
+                {isTasksItem && hasUnreadNotifications && (
+                  <div className="bg-black text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                    {notificationCount.unread > 9 ? '9+' : notificationCount.unread}
                   </div>
                 )}
               </Link>

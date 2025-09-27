@@ -1,4 +1,4 @@
-import { query } from "./_generated/server";
+import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 
 // Get prioritized items needing client attention
@@ -181,5 +181,94 @@ export const getClientActivityFeed = query({
     
     // Return limited results
     return activities.slice(0, limitCount);
+  },
+});
+
+// Get unread notifications for a user
+export const getUnreadNotifications = query({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    const notifications = await ctx.db
+      .query("notifications")
+      .withIndex("by_user", (q) =>
+        q.eq("userId", args.userId).eq("isRead", false)
+      )
+      .order("desc") // Most recent first
+      .collect();
+
+    return notifications;
+  },
+});
+
+// Get all notifications for a user (with pagination)
+export const getUserNotifications = query({
+  args: {
+    userId: v.string(),
+    limit: v.optional(v.number())
+  },
+  handler: async (ctx, args) => {
+    const limitCount = args.limit || 20;
+
+    const notifications = await ctx.db
+      .query("notifications")
+      .withIndex("by_user_created", (q) => q.eq("userId", args.userId))
+      .order("desc") // Most recent first
+      .take(limitCount);
+
+    return notifications;
+  },
+});
+
+// Mark a notification as read
+export const markNotificationAsRead = mutation({
+  args: { notificationId: v.id("notifications") },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.notificationId, {
+      isRead: true,
+      readAt: Date.now(),
+    });
+  },
+});
+
+// Mark all notifications as read for a user
+export const markAllNotificationsAsRead = mutation({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    const unreadNotifications = await ctx.db
+      .query("notifications")
+      .withIndex("by_user", (q) =>
+        q.eq("userId", args.userId).eq("isRead", false)
+      )
+      .collect();
+
+    const now = Date.now();
+    for (const notification of unreadNotifications) {
+      await ctx.db.patch(notification._id, {
+        isRead: true,
+        readAt: now,
+      });
+    }
+  },
+});
+
+// Get notification count for a user
+export const getNotificationCount = query({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    const unreadNotifications = await ctx.db
+      .query("notifications")
+      .withIndex("by_user", (q) =>
+        q.eq("userId", args.userId).eq("isRead", false)
+      )
+      .collect();
+
+    return {
+      unread: unreadNotifications.length,
+      total: await ctx.db
+        .query("notifications")
+        .withIndex("by_user_created", (q) => q.eq("userId", args.userId))
+        .collect()
+        .then(notifications => notifications.length)
+    };
   },
 });
