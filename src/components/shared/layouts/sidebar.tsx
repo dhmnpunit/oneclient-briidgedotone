@@ -23,6 +23,8 @@ import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { useUser, useClerk } from '@clerk/nextjs';
 import { useUnreadMessageCount } from '@/hooks/useUnreadMessageCount';
+import { useQuery } from 'convex/react';
+import { api } from '../../../../convex/_generated/api';
 
 // Navigation items for each user role
 const navigationItems: Record<UserRole, Array<{
@@ -99,6 +101,12 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
   const { user } = useUser();
   const { openUserProfile } = useClerk();
   const { unreadCount, hasUnreadMessages } = useUnreadMessageCount();
+
+  // Get user's agency membership to fetch agency name
+  const userMembership = useQuery(
+    api.customAgencies.getUserAgencyMembership,
+    user?.id ? { userId: user.id } : "skip"
+  );
 
   // Get navigation items for the current user role
   const navItems = navigationItems[userRole];
@@ -180,7 +188,21 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
 
         {/* User Profile Section at Bottom */}
         <div className="px-2 pb-4">
-          <div className="border-t border-gray-300 pt-4">
+          <div className="border-t border-gray-300 pt-4 space-y-3">
+
+            {/* Agency Card */}
+            <div className="bg-white rounded-lg p-3">
+              <div className="text-center">
+                <h3 className="text-sm font-semibold text-gray-900 truncate">
+                  {userMembership?.agency?.name || 'OneClient'}
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {getRoleDisplayName(userRole)}
+                </p>
+              </div>
+            </div>
+
+            {/* User Card */}
             <button
               onClick={() => openUserProfile()}
               className="w-full bg-white rounded-lg p-3 hover:bg-gray-50 transition-colors duration-200 group cursor-pointer"
@@ -188,8 +210,8 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
               <div className="flex items-center space-x-3">
                 <div className="flex-shrink-0">
                   {user?.imageUrl ? (
-                    <img 
-                      src={user.imageUrl} 
+                    <img
+                      src={user.imageUrl}
                       alt={userName}
                       className="h-10 w-10 rounded-full object-cover"
                     />
@@ -206,6 +228,7 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
                 </div>
               </div>
             </button>
+
           </div>
         </div>
       </aside>
