@@ -39,10 +39,6 @@ export const getConversationsForUser = query({
     switch (user.businessRole) {
       case 'agency_owner':
         // Agency owners can see team members in their agency and clients they invited
-        // First, get existing conversations
-        const existingConversations = allConversations.filter(conv =>
-          conv.participants.includes(user.clerkId)
-        );
 
         // Get agency membership to find proper team members
         const ownerMembership = await ctx.db
@@ -85,13 +81,61 @@ export const getConversationsForUser = query({
             .collect();
 
           potentialContacts = [...teamMembers.filter(Boolean), ...invitedClients];
+        } else {
+          // Fallback: If no agency membership found, get only directly invited clients
+          console.warn('No agency membership found for agency owner:', user.clerkId);
+          const directClients = await ctx.db
+            .query("users")
+            .filter((q) =>
+              q.and(
+                q.eq(q.field("businessRole"), "client"),
+                q.eq(q.field("invitedByUserId"), user.clerkId)
+              )
+            )
+            .collect();
+          potentialContacts = directClients;
         }
+
+        // Validate contacts have required data
+        const validContacts = potentialContacts.filter(contact => {
+          const isValid = contact &&
+            contact.clerkId &&
+            contact.businessRole &&
+            (contact.name || contact.email);
+
+          if (!isValid) {
+            console.warn('Skipping invalid contact:', contact);
+          }
+          return isValid;
+        });
+
+        // Now filter existing conversations to only include valid participants
+        const validParticipantIds = new Set(validContacts.map(c => c.clerkId));
+        const existingConversations = allConversations.filter(conv => {
+          // Must include current user
+          if (!conv.participants.includes(user.clerkId)) return false;
+
+          // All other participants must be in our valid contacts list
+          return conv.participants.every(participantId =>
+            participantId === user.clerkId || validParticipantIds.has(participantId)
+          );
+        });
+
+        // Debug logging
+        console.log('Agency Owner Messaging Debug:', {
+          userId: user.clerkId,
+          ownerMembership: ownerMembership?.agencyId || 'MISSING',
+          potentialContacts: potentialContacts.length,
+          validContacts: validContacts.length,
+          existingConversations: existingConversations.length,
+          allConversations: allConversations.length
+        });
 
         // Create virtual conversations for contacts without existing conversations
         const now = Date.now();
         const virtualConversations = [];
 
-        for (const contact of potentialContacts) {
+        for (const contact of validContacts) {
           // Check if conversation already exists with this contact
           const existingConv = existingConversations.find(conv =>
             conv.participants.includes(contact.clerkId)
@@ -568,7 +612,33 @@ export const getAvailableUsersForConversations = query({
             .collect();
 
           availableUsers = [...agencyMembers.filter(Boolean), ...agencyClients];
+        } else {
+          // Fallback: If no agency membership found, get only directly invited clients
+          console.warn('No agency membership found for agency owner (getAvailableUsers):', currentUser.clerkId);
+          const directClients = await ctx.db
+            .query("users")
+            .filter((q: any) =>
+              q.and(
+                q.eq(q.field("businessRole"), "client"),
+                q.eq(q.field("invitedByUserId"), currentUser.clerkId)
+              )
+            )
+            .collect();
+          availableUsers = directClients;
         }
+
+        // Validate users have required data
+        availableUsers = availableUsers.filter(user => {
+          const isValid = user &&
+            user.clerkId &&
+            user.businessRole &&
+            (user.name || user.email);
+
+          if (!isValid) {
+            console.warn('Skipping invalid available user:', user);
+          }
+          return isValid;
+        });
         break;
         
       case 'agency_member':
