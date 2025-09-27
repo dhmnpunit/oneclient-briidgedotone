@@ -490,4 +490,28 @@ export default defineSchema({
     .index("by_project", ["projectId", "timestamp"])
     .index("by_timestamp", ["timestamp"]),
 
+  // Notifications for task comments and other events
+  notifications: defineTable({
+    userId: v.string(), // Recipient user ID (clerk ID)
+    type: v.union(
+      v.literal("task_comment"),
+      v.literal("task_assigned"),
+      v.literal("task_status_changed")
+    ),
+    taskId: v.optional(v.id("tasks")), // Related task
+    commentId: v.optional(v.id("taskComments")), // Related comment for task_comment type
+    triggeredBy: v.string(), // User ID who triggered the notification
+    triggeredByName: v.optional(v.string()), // Cached name for performance
+    title: v.string(), // Notification title
+    message: v.string(), // Notification message/preview
+    isRead: v.boolean(),
+    projectId: v.optional(v.id("projects")), // For easy filtering
+    createdAt: v.number(),
+    readAt: v.optional(v.number()),
+  })
+    .index("by_user", ["userId", "isRead"])
+    .index("by_user_created", ["userId", "createdAt"])
+    .index("by_task", ["taskId"])
+    .index("by_project", ["projectId"]),
+
 });
