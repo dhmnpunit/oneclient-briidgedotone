@@ -255,20 +255,27 @@ export const markAllNotificationsAsRead = mutation({
 export const getNotificationCount = query({
   args: { userId: v.string() },
   handler: async (ctx, args) => {
-    const unreadNotifications = await ctx.db
-      .query("notifications")
-      .withIndex("by_user", (q) =>
-        q.eq("userId", args.userId).eq("isRead", false)
-      )
-      .collect();
-
-    return {
-      unread: unreadNotifications.length,
-      total: await ctx.db
+    try {
+      // Get all notifications for the user first
+      const allNotifications = await ctx.db
         .query("notifications")
-        .withIndex("by_user_created", (q) => q.eq("userId", args.userId))
-        .collect()
-        .then(notifications => notifications.length)
-    };
+        .filter((q) => q.eq(q.field("userId"), args.userId))
+        .collect();
+
+      // Filter for unread notifications
+      const unreadNotifications = allNotifications.filter(n => !n.isRead);
+
+      return {
+        unread: unreadNotifications.length,
+        total: allNotifications.length
+      };
+    } catch (error) {
+      console.error("Error in getNotificationCount:", error);
+      // Return safe defaults if there's an error
+      return {
+        unread: 0,
+        total: 0
+      };
+    }
   },
 });
