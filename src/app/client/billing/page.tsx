@@ -73,19 +73,32 @@ export default function ClientBillingPage() {
     api.invoices.getInvoiceById,
     selectedInvoice ? { invoiceId: selectedInvoice.id as any } : "skip"
   );
+
+  // Get projects data for name lookup (similar to agency owner)
+  const projects = useQuery(
+    api.projects.getProjectsByClient,
+    user?.id ? { clientId: user.id } : "skip"
+  );
   
+  // Helper function to get project name by ID (similar to agency owner)
+  const getProjectName = (projectId: string) => {
+    const project = projects?.find(p => p._id === projectId);
+    return project?.title || 'Unknown Project';
+  };
+
   // Debug logging
   React.useEffect(() => {
     if (user?.id) {
       console.log('Client billing: User ID:', user.id);
       console.log('Client billing: Raw invoices:', convexInvoices);
+      console.log('Client billing: Projects:', projects);
     }
-  }, [user?.id, convexInvoices]);
+  }, [user?.id, convexInvoices, projects]);
   
   // Convert database invoices to component format with error handling
   const invoices: ClientInvoice[] = React.useMemo(() => {
-    if (!convexInvoices || !Array.isArray(convexInvoices)) {
-      console.log('Client billing: No valid invoice data');
+    if (!convexInvoices || !Array.isArray(convexInvoices) || !projects) {
+      console.log('Client billing: No valid invoice or project data');
       return [];
     }
     
@@ -112,7 +125,7 @@ export default function ClientBillingPage() {
              invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)) as "Paid" | "Pending" | "Overdue" : 
             'Pending' as const,
           pdfUrl: "#", // Will be handled later
-          project: invoice.project || "Service"
+          project: invoice.projectId ? getProjectName(invoice.projectId) : "General Services"
         };
       } catch (error) {
         console.error('Client billing: Error processing invoice:', invoice, error);
@@ -122,7 +135,7 @@ export default function ClientBillingPage() {
     
     console.log('Client billing: Converted invoices:', converted.length);
     return converted;
-  }, [convexInvoices]);
+  }, [convexInvoices, projects]);
   
   const isLoading = convexInvoices === undefined;
 
