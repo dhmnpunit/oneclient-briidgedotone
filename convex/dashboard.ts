@@ -229,7 +229,7 @@ export const getTaskCommentNotificationCount = query({
         // If user is team member, count client comments on tasks assigned to them
         const assignedTasks = await ctx.db
           .query("tasks")
-          .filter((q) => q.eq(q.field("assignedTo"), args.userId))
+          .withIndex("by_assigned_to", (q) => q.eq("assignedTo", args.userId))
           .collect();
 
         for (const task of assignedTasks) {
