@@ -2,21 +2,17 @@ import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { ConvexError } from "convex/values";
 
-// Helper function to get current user from auth context
+// Helper function to get current user from auth context (safe version)
 async function getCurrentUser(ctx: any) {
   const identity = await ctx.auth.getUserIdentity();
   if (!identity) {
-    throw new ConvexError("Not authenticated");
+    return null;
   }
 
   const user = await ctx.db
     .query("users")
     .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", identity.subject))
     .first();
-
-  if (!user) {
-    throw new ConvexError("User not found in database");
-  }
 
   return user;
 }
@@ -161,10 +157,21 @@ export const getDocumentsForUser = query({
       return [];
     }
 
+    // Validate required user fields
+    if (!user.businessRole || !user.clerkId) {
+      console.log("User missing required fields:", { businessRole: user.businessRole, clerkId: user.clerkId });
+      return [];
+    }
+
     // Get projects user has access to
     let projects = [];
 
     if (user.businessRole === "agency_owner" || user.businessRole === "agency_member") {
+      // Check if user has customAgencyId before querying
+      if (!user.customAgencyId) {
+        console.log("Agency user missing customAgencyId:", user.clerkId);
+        return [];
+      }
       // Get agency projects using proper index
       projects = await ctx.db
         .query("projects")
@@ -314,10 +321,31 @@ export const getDocumentStats = query({
       };
     }
 
+    // Validate required user fields
+    if (!user.businessRole || !user.clerkId) {
+      console.log("getDocumentStats - User missing required fields:", { businessRole: user.businessRole, clerkId: user.clerkId });
+      return {
+        total: 0,
+        recent: 0,
+        shared: 0,
+        projects: 0
+      };
+    }
+
     // Get projects user has access to (duplicated logic from getDocumentsForUser)
     let projects = [];
 
     if (user.businessRole === "agency_owner" || user.businessRole === "agency_member") {
+      // Check if user has customAgencyId before querying
+      if (!user.customAgencyId) {
+        console.log("getDocumentStats - Agency user missing customAgencyId:", user.clerkId);
+        return {
+          total: 0,
+          recent: 0,
+          shared: 0,
+          projects: 0
+        };
+      }
       // Get agency projects using proper index
       projects = await ctx.db
         .query("projects")
