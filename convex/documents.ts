@@ -157,21 +157,24 @@ export const getDocumentsByProject = query({
 export const getDocumentsForUser = query({
   handler: async (ctx) => {
     const user = await getCurrentUser(ctx);
+    if (!user) {
+      return [];
+    }
 
     // Get projects user has access to
     let projects = [];
 
     if (user.businessRole === "agency_owner" || user.businessRole === "agency_member") {
-      // Get agency projects
+      // Get agency projects using proper index
       projects = await ctx.db
         .query("projects")
-        .filter((q: any) => q.eq(q.field("agencyId"), user.customAgencyId))
+        .withIndex("by_agency", (q: any) => q.eq("agencyId", user.customAgencyId))
         .collect();
     } else if (user.businessRole === "freelancer") {
-      // Get freelancer's projects
+      // Get freelancer's projects using proper index and correct field
       projects = await ctx.db
         .query("projects")
-        .filter((q: any) => q.eq(q.field("createdBy"), user.clerkId))
+        .withIndex("by_owner", (q: any) => q.eq("ownerId", user.clerkId))
         .collect();
     } else if (user.businessRole === "client") {
       // Get client's projects
@@ -302,11 +305,58 @@ export const updateDocumentVisibility = mutation({
 export const getDocumentStats = query({
   handler: async (ctx) => {
     const user = await getCurrentUser(ctx);
+    if (!user) {
+      return {
+        total: 0,
+        recent: 0,
+        shared: 0,
+        projects: 0
+      };
+    }
 
-    // Get all accessible documents
-    const documentsData = await getDocumentsForUser(ctx, {});
+    // Get projects user has access to (duplicated logic from getDocumentsForUser)
+    let projects = [];
 
-    const allDocuments = documentsData.flatMap(p => p.documents);
+    if (user.businessRole === "agency_owner" || user.businessRole === "agency_member") {
+      // Get agency projects using proper index
+      projects = await ctx.db
+        .query("projects")
+        .withIndex("by_agency", (q: any) => q.eq("agencyId", user.customAgencyId))
+        .collect();
+    } else if (user.businessRole === "freelancer") {
+      // Get freelancer's projects using proper index and correct field
+      projects = await ctx.db
+        .query("projects")
+        .withIndex("by_owner", (q: any) => q.eq("ownerId", user.clerkId))
+        .collect();
+    } else if (user.businessRole === "client") {
+      // Get client's projects
+      projects = await ctx.db
+        .query("projects")
+        .withIndex("by_client", (q: any) => q.eq("clientId", user.clerkId))
+        .collect();
+    }
+
+    // Get all documents from these projects
+    const allDocuments = [];
+    for (const project of projects) {
+      let documents;
+      if (user.businessRole === "client") {
+        // Clients only see visible documents
+        documents = await ctx.db
+          .query("projectDocuments")
+          .withIndex("by_client_visible", (q: any) =>
+            q.eq("projectId", project._id).eq("visibleToClient", true))
+          .collect();
+      } else {
+        // Others see all documents
+        documents = await ctx.db
+          .query("projectDocuments")
+          .withIndex("by_project", (q: any) => q.eq("projectId", project._id))
+          .collect();
+      }
+      allDocuments.push(...documents);
+    }
 
     const now = Date.now();
     const oneWeekAgo = now - (7 * 24 * 60 * 60 * 1000);
@@ -315,7 +365,7 @@ export const getDocumentStats = query({
       total: allDocuments.length,
       recent: allDocuments.filter(doc => doc.uploadedAt > oneWeekAgo).length,
       shared: allDocuments.filter(doc => doc.visibleToClient).length,
-      projects: documentsData.length
+      projects: projects.length
     };
   }
 });
