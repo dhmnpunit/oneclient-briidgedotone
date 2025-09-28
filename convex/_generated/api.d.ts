@@ -20,6 +20,7 @@ import type * as clientInvitations from "../clientInvitations.js";
 import type * as clients from "../clients.js";
 import type * as customAgencies from "../customAgencies.js";
 import type * as dashboard from "../dashboard.js";
+import type * as documents from "../documents.js";
 import type * as dodoWebhooks from "../dodoWebhooks.js";
 import type * as invoices from "../invoices.js";
 import type * as lib_activityLogger from "../lib/activityLogger.js";
@@ -52,6 +53,7 @@ declare const fullApi: ApiFromModules<{
   clients: typeof clients;
   customAgencies: typeof customAgencies;
   dashboard: typeof dashboard;
+  documents: typeof documents;
   dodoWebhooks: typeof dodoWebhooks;
   invoices: typeof invoices;
   "lib/activityLogger": typeof lib_activityLogger;
