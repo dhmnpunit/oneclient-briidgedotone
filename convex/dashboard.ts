@@ -183,3 +183,72 @@ export const getClientActivityFeed = query({
     return activities.slice(0, limitCount);
   },
 });
+
+// Get task comment notification count for a user (for sidebar badge)
+export const getTaskCommentNotificationCount = query({
+  args: { userId: v.string() },
+  handler: async (ctx, args) => {
+    try {
+      // Get user info to determine their role
+      const user = await ctx.db
+        .query("users")
+        .filter((q) => q.eq(q.field("clerkId"), args.userId))
+        .first();
+
+      if (!user) return 0;
+
+      let unreadCount = 0;
+      const oneDayAgo = Date.now() - (24 * 60 * 60 * 1000); // Last 24 hours
+
+      // If user is a client, count team member comments on their project tasks
+      if (user.businessRole === 'client') {
+        const projects = await ctx.db
+          .query("projects")
+          .withIndex("by_client", (q) => q.eq("clientId", args.userId))
+          .collect();
+
+        for (const project of projects) {
+          const tasks = await ctx.db
+            .query("tasks")
+            .withIndex("by_project", (q) => q.eq("projectId", project._id))
+            .collect();
+
+          for (const task of tasks) {
+            const recentComments = await ctx.db
+              .query("taskComments")
+              .withIndex("by_task_created", (q) => q.eq("taskId", task._id))
+              .filter((q) => q.gt(q.field("createdAt"), oneDayAgo))
+              .collect();
+
+            // Count comments from team members (not client themselves)
+            const teamComments = recentComments.filter(comment => comment.userId !== args.userId);
+            unreadCount += teamComments.length;
+          }
+        }
+      } else {
+        // If user is team member, count client comments on tasks assigned to them
+        const assignedTasks = await ctx.db
+          .query("tasks")
+          .filter((q) => q.eq(q.field("assignedTo"), args.userId))
+          .collect();
+
+        for (const task of assignedTasks) {
+          const recentComments = await ctx.db
+            .query("taskComments")
+            .withIndex("by_task_created", (q) => q.eq("taskId", task._id))
+            .filter((q) => q.gt(q.field("createdAt"), oneDayAgo))
+            .collect();
+
+          // Count comments from others (not themselves)
+          const otherComments = recentComments.filter(comment => comment.userId !== args.userId);
+          unreadCount += otherComments.length;
+        }
+      }
+
+      return Math.min(unreadCount, 99); // Cap at 99 for display
+    } catch (error) {
+      console.error("Error getting task comment notification count:", error);
+      return 0; // Fail gracefully
+    }
+  },
+});

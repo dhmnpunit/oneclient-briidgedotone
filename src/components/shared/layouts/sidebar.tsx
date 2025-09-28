@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { useUser, useClerk } from '@clerk/nextjs';
 import { useUnreadMessageCount } from '@/hooks/useUnreadMessageCount';
+import { useTaskCommentNotificationCount } from '@/hooks/useTaskCommentNotificationCount';
 
 // Navigation items for each user role
 const navigationItems: Record<UserRole, Array<{
@@ -99,6 +100,7 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
   const { user } = useUser();
   const { openUserProfile } = useClerk();
   const { unreadCount, hasUnreadMessages } = useUnreadMessageCount();
+  const { notificationCount, hasTaskCommentNotifications } = useTaskCommentNotificationCount();
 
   // Get navigation items for the current user role
   const navItems = navigationItems[userRole];
@@ -151,6 +153,7 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
           {navItems.map((item) => {
             const isActive = pathname === item.href;
             const isMessagesItem = item.name === 'Messages';
+            const isTasksItem = item.name === 'Tasks';
 
             return (
               <Link
@@ -171,6 +174,11 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
                 {isMessagesItem && hasUnreadMessages && (
                   <div className="bg-black text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
                     {unreadCount > 9 ? '9+' : unreadCount}
+                  </div>
+                )}
+                {isTasksItem && hasTaskCommentNotifications && (
+                  <div className="bg-black text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                    {notificationCount > 9 ? '9+' : notificationCount}
                   </div>
                 )}
               </Link>
