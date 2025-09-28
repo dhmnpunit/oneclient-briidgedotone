@@ -252,32 +252,3 @@ export const getTaskCommentCount = query({
     }
   },
 });
-
-// Get notification count for a user
-export const getNotificationCount = query({
-  args: { userId: v.string() },
-  handler: async (ctx, args) => {
-    try {
-      // Get all notifications for the user first
-      const allNotifications = await ctx.db
-        .query("notifications")
-        .filter((q) => q.eq(q.field("userId"), args.userId))
-        .collect();
-
-      // Filter for unread notifications
-      const unreadNotifications = allNotifications.filter(n => !n.isRead);
-
-      return {
-        unread: unreadNotifications.length,
-        total: allNotifications.length
-      };
-    } catch (error) {
-      console.error("Error in getNotificationCount:", error);
-      // Return safe defaults if there's an error
-      return {
-        unread: 0,
-        total: 0
-      };
-    }
-  },
-});

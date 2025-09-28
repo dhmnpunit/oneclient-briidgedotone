@@ -48,50 +48,6 @@ export const createComment = mutation({
       visibleToClient: true,
     });
 
-    // Enhanced role-based notification system
-    const commentPreview = args.content.length > 50
-      ? args.content.substring(0, 50) + "..."
-      : args.content;
-
-    // Get project to find client
-    const project = await ctx.db.get(task.projectId);
-    if (!project) throw new Error("Project not found");
-
-    // Get commenter's role
-    const commenterRole = user?.businessRole;
-    const projectClientId = project.clientId;
-
-    // Determine who should receive notifications based on role-based rules
-    const notificationRecipients = new Set<string>();
-
-    // Rule 1: Always notify assigned team member (if different from commenter)
-    if (task.assignedTo && task.assignedTo !== args.userId) {
-      notificationRecipients.add(task.assignedTo);
-    }
-
-    // Rule 2: If commenter is team member (agency-owner, agency-member, freelancer), also notify client
-    if (commenterRole && ['agency_owner', 'agency_member', 'freelancer'].includes(commenterRole)) {
-      if (projectClientId && projectClientId !== args.userId) {
-        notificationRecipients.add(projectClientId);
-      }
-    }
-
-    // Create notifications for all recipients
-    for (const recipientId of notificationRecipients) {
-      await ctx.db.insert("notifications", {
-        userId: recipientId,
-        type: "task_comment",
-        taskId: args.taskId,
-        commentId: commentId,
-        triggeredBy: args.userId,
-        triggeredByName: userName,
-        title: `New comment on "${task.title}"`,
-        message: `${userName}: ${commentPreview}`,
-        isRead: false,
-        projectId: task.projectId,
-        createdAt: now,
-      });
-    }
 
     return commentId;
   },
