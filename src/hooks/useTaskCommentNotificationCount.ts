@@ -5,6 +5,7 @@ import { api } from '../../convex/_generated/api';
 
 export function useTaskCommentNotificationCount() {
   const { user, isLoaded } = useUser();
+  // Hook for managing task comment notifications in sidebar
 
   // Only query if user is loaded and authenticated
   const notificationCount = useQuery(
