@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState, useRef, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { 
   CheckCircle,
@@ -43,6 +43,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 export default function ClientTasksPage() {
   const { user } = useUser();
   const searchParams = useSearchParams();
+  const router = useRouter();
   
   // Get tasks for current client
   const tasks = useQuery(
@@ -55,6 +56,7 @@ export default function ClientTasksPage() {
   // Task detail panel state
   const [taskDetailPanelOpen, setTaskDetailPanelOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<any>(null);
+  const [processedTaskId, setProcessedTaskId] = useState<string | null>(null);
   
   // Comment state
   const [newComment, setNewComment] = useState("");
@@ -79,13 +81,14 @@ export default function ClientTasksPage() {
   // Handle taskId URL parameter to auto-open task detail panel
   useEffect(() => {
     const taskId = searchParams.get('taskId');
-    if (taskId && tasks && !taskDetailPanelOpen) {
+    if (taskId && tasks && taskId !== processedTaskId) {
       const targetTask = tasks.find(task => task._id === taskId);
       if (targetTask) {
         handleOpenTaskDetail(targetTask);
+        setProcessedTaskId(taskId);
       }
     }
-  }, [searchParams, tasks, taskDetailPanelOpen]);
+  }, [searchParams, tasks, processedTaskId]);
   
   // Use all tasks (no filtering/searching for client)
   const allTasks = tasks || [];
@@ -95,6 +98,16 @@ export default function ClientTasksPage() {
     setSelectedTask(task);
     setTaskDetailPanelOpen(true);
     setNewComment(""); // Reset comment field when opening new task
+  };
+
+  // Handler to close task detail panel
+  const handleCloseTaskDetail = () => {
+    setTaskDetailPanelOpen(false);
+    setProcessedTaskId(null);
+    // Clear the taskId from URL if it exists
+    if (searchParams.get('taskId')) {
+      router.replace('/client/tasks');
+    }
   };
 
   // Add comment handler
@@ -500,7 +513,7 @@ export default function ClientTasksPage() {
                   <StatusBadge status={selectedTask.status} />
                   <PriorityBadge priority={selectedTask.priority} />
                 </div>
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setTaskDetailPanelOpen(false)}>
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleCloseTaskDetail}>
                   <X className="h-5 w-5 text-gray-500" />
                 </Button>
               </div>
@@ -651,9 +664,9 @@ export default function ClientTasksPage() {
 
       {/* Overlay */}
       {taskDetailPanelOpen && (
-        <div 
-          className="fixed inset-0 bg-black/20 z-40" 
-          onClick={() => setTaskDetailPanelOpen(false)}
+        <div
+          className="fixed inset-0 bg-black/20 z-40"
+          onClick={handleCloseTaskDetail}
         />
       )}
     </div>
