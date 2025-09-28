@@ -184,69 +184,71 @@ export const getClientActivityFeed = query({
   },
 });
 
-// Get unread notifications for a user
-export const getUnreadNotifications = query({
+// Get task comment count for a user (simple approach)
+export const getTaskCommentCount = query({
   args: { userId: v.string() },
   handler: async (ctx, args) => {
-    const notifications = await ctx.db
-      .query("notifications")
-      .withIndex("by_user", (q) =>
-        q.eq("userId", args.userId).eq("isRead", false)
-      )
-      .order("desc") // Most recent first
-      .collect();
+    try {
+      // Get user info to determine their role
+      const user = await ctx.db
+        .query("users")
+        .filter((q) => q.eq(q.field("clerkId"), args.userId))
+        .first();
 
-    return notifications;
-  },
-});
+      if (!user) return { unread: 0 };
 
-// Get all notifications for a user (with pagination)
-export const getUserNotifications = query({
-  args: {
-    userId: v.string(),
-    limit: v.optional(v.number())
-  },
-  handler: async (ctx, args) => {
-    const limitCount = args.limit || 20;
+      let unreadCount = 0;
+      const oneDayAgo = Date.now() - (24 * 60 * 60 * 1000);
 
-    const notifications = await ctx.db
-      .query("notifications")
-      .withIndex("by_user_created", (q) => q.eq("userId", args.userId))
-      .order("desc") // Most recent first
-      .take(limitCount);
+      // If user is a client, count team comments on their project tasks
+      if (user.businessRole === 'client') {
+        const projects = await ctx.db
+          .query("projects")
+          .withIndex("by_client", (q) => q.eq("clientId", args.userId))
+          .collect();
 
-    return notifications;
-  },
-});
+        for (const project of projects) {
+          const tasks = await ctx.db
+            .query("tasks")
+            .withIndex("by_project", (q) => q.eq("projectId", project._id))
+            .collect();
 
-// Mark a notification as read
-export const markNotificationAsRead = mutation({
-  args: { notificationId: v.id("notifications") },
-  handler: async (ctx, args) => {
-    await ctx.db.patch(args.notificationId, {
-      isRead: true,
-      readAt: Date.now(),
-    });
-  },
-});
+          for (const task of tasks) {
+            const recentComments = await ctx.db
+              .query("taskComments")
+              .withIndex("by_task_created", (q) => q.eq("taskId", task._id))
+              .filter((q) => q.gt(q.field("createdAt"), oneDayAgo))
+              .collect();
 
-// Mark all notifications as read for a user
-export const markAllNotificationsAsRead = mutation({
-  args: { userId: v.string() },
-  handler: async (ctx, args) => {
-    const unreadNotifications = await ctx.db
-      .query("notifications")
-      .withIndex("by_user", (q) =>
-        q.eq("userId", args.userId).eq("isRead", false)
-      )
-      .collect();
+            // Count comments from team members (not client themselves)
+            const teamComments = recentComments.filter(comment => comment.userId !== args.userId);
+            unreadCount += teamComments.length;
+          }
+        }
+      } else {
+        // If user is team member, count comments on assigned tasks
+        const assignedTasks = await ctx.db
+          .query("tasks")
+          .filter((q) => q.eq(q.field("assignedTo"), args.userId))
+          .collect();
 
-    const now = Date.now();
-    for (const notification of unreadNotifications) {
-      await ctx.db.patch(notification._id, {
-        isRead: true,
-        readAt: now,
-      });
+        for (const task of assignedTasks) {
+          const recentComments = await ctx.db
+            .query("taskComments")
+            .withIndex("by_task_created", (q) => q.eq("taskId", task._id))
+            .filter((q) => q.gt(q.field("createdAt"), oneDayAgo))
+            .collect();
+
+          // Count comments from others (not themselves)
+          const otherComments = recentComments.filter(comment => comment.userId !== args.userId);
+          unreadCount += otherComments.length;
+        }
+      }
+
+      return { unread: Math.min(unreadCount, 99) }; // Cap at 99 for display
+    } catch (error) {
+      console.error("Error getting task comment count:", error);
+      return { unread: 0 };
     }
   },
 });

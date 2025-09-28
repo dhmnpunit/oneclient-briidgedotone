@@ -108,9 +108,9 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
     user?.id ? { userId: user.id } : "skip"
   );
 
-  // Get notification count for task comment notifications
-  const notificationCount = useQuery(
-    api.dashboard.getNotificationCount,
+  // Get task comment count for notifications
+  const taskCommentCount = useQuery(
+    api.dashboard.getTaskCommentCount,
     user?.id ? { userId: user.id } : "skip"
   );
 
@@ -166,7 +166,7 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
             const isActive = pathname === item.href;
             const isMessagesItem = item.name === 'Messages';
             const isTasksItem = item.name === 'Tasks';
-            const hasUnreadNotifications = notificationCount?.unread > 0;
+            const hasUnreadTaskComments = taskCommentCount?.unread > 0;
 
             return (
               <Link
@@ -189,9 +189,9 @@ export function Sidebar({ userRole, userName }: SidebarProps) {
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </div>
                 )}
-                {isTasksItem && hasUnreadNotifications && (
+                {isTasksItem && hasUnreadTaskComments && (
                   <div className="bg-black text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
-                    {notificationCount.unread > 9 ? '9+' : notificationCount.unread}
+                    {taskCommentCount.unread > 9 ? '9+' : taskCommentCount.unread}
                   </div>
                 )}
               </Link>
