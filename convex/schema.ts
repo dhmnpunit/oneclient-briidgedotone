@@ -269,14 +269,14 @@ export default defineSchema({
     .index("by_user", ["userId"]),
 
   projectDocuments: defineTable({
-    projectId: v.id("projects"),
+    projectId: v.optional(v.id("projects")), // Made optional for V2 system
     name: v.string(),
     fileUrl: v.string(), // Convex file storage URL
     fileSize: v.number(),
     fileType: v.string(), // "pdf", "image", "document", etc.
     uploadedBy: v.string(), // User ID
     uploadedAt: v.number(),
-    
+
     // Visibility
     visibleToClient: v.boolean(), // Whether client can see this
     tags: v.optional(v.array(v.string())), // "contract", "wireframe", etc.

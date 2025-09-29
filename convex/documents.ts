@@ -506,7 +506,7 @@ export const deleteDocument = mutation({
     }
 
     // Check permissions - user must be uploader or have project access
-    const hasAccess = await canAccessProject(ctx, document.projectId, user.clerkId, user.businessRole || "");
+    const hasAccess = document.projectId ? await canAccessProject(ctx, document.projectId, user.clerkId, user.businessRole || "") : false;
     const isUploader = document.uploadedBy === user.clerkId;
 
     if (!hasAccess && !isUploader) {
@@ -545,9 +545,11 @@ export const updateDocumentVisibility = mutation({
       throw new ConvexError("Document not found");
     }
 
-    // Check permissions
-    const hasAccess = await canAccessProject(ctx, document.projectId, user.clerkId, user.businessRole || "");
-    if (!hasAccess) {
+    // Check permissions - if no projectId, only allow uploader and owner roles
+    const hasAccess = document.projectId ? await canAccessProject(ctx, document.projectId, user.clerkId, user.businessRole || "") : false;
+    const isUploader = document.uploadedBy === user.clerkId;
+
+    if (!hasAccess && !isUploader) {
       throw new ConvexError("You don't have permission to modify this document");
     }
 
