@@ -28,22 +28,22 @@ export default function ClientDocumentsPage() {
   const [projectFilter, setProjectFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
 
-  // Get documents data
+  // Enhanced authentication-aware queries with proper skip patterns
   const documentsData = useQuery(
     api.documents.getDocumentsForUser,
-    user?.id ? {} : "skip"
+    user?.id && user?.emailAddresses?.[0]?.emailAddress ? {} : "skip"
   );
 
   // Get document stats
   const docStats = useQuery(
     api.documents.getDocumentStats,
-    user?.id ? {} : "skip"
+    user?.id && user?.emailAddresses?.[0]?.emailAddress ? {} : "skip"
   );
 
   // Get projects for filter dropdown
   const allProjects = useQuery(
     api.projects.getProjectsByClient,
-    user?.id ? { clientId: user.id } : "skip"
+    user?.id && user?.emailAddresses?.[0]?.emailAddress ? { clientId: user.id } : "skip"
   );
 
   const isLoading = documentsData === undefined || allProjects === undefined;

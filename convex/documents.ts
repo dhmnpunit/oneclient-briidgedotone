@@ -133,195 +133,359 @@ export const uploadDocument = mutation({
   }
 });
 
-// Get documents for a specific project
+// Get documents for a specific project - Enterprise-grade error recovery
 export const getDocumentsByProject = query({
   args: {
     projectId: v.id("projects")
   },
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
-    if (!user) {
-      throw new ConvexError("Authentication required");
-    }
-
-    // Check if user can access this project
-    const hasAccess = await canAccessProject(ctx, args.projectId, user.clerkId, user.businessRole || "");
-    if (!hasAccess) {
-      throw new ConvexError("You don't have permission to view documents for this project");
-    }
-
-    // Get documents based on user role
-    let documents;
-    if (user.businessRole === "client") {
-      // Clients only see documents marked as visible to them
-      documents = await ctx.db
-        .query("projectDocuments")
-        .withIndex("by_client_visible", (q: any) =>
-          q.eq("projectId", args.projectId).eq("visibleToClient", true))
-        .collect();
-    } else {
-      // Agency members, owners, and freelancers see all documents
-      documents = await ctx.db
-        .query("projectDocuments")
-        .withIndex("by_project", (q: any) => q.eq("projectId", args.projectId))
-        .collect();
-    }
-
-    // Enrich with uploader information
-    const enrichedDocuments = await Promise.all(
-      documents.map(async (doc) => {
-        try {
-          // Check if uploadedBy is valid before querying
-          if (!doc.uploadedBy || typeof doc.uploadedBy !== 'string') {
-            console.log("Document has invalid uploadedBy field:", { docId: doc._id, uploadedBy: doc.uploadedBy });
-            return {
-              ...doc,
-              uploaderName: "Unknown User",
-              uploaderAvatar: undefined
-            };
-          }
-
-          const uploader = await ctx.db
-            .query("users")
-            .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", doc.uploadedBy))
-            .first();
-
-          return {
-            ...doc,
-            uploaderName: uploader?.name || "Unknown User",
-            uploaderAvatar: uploader?.avatar
-          };
-        } catch (error) {
-          console.error("Error enriching document with uploader info:", {
-            docId: doc._id,
-            uploadedBy: doc.uploadedBy,
-            error: error instanceof Error ? error.message : String(error)
-          });
-          // Return document with safe fallback values
-          return {
-            ...doc,
-            uploaderName: "Unknown User",
-            uploaderAvatar: undefined
-          };
-        }
-      })
-    );
-
-    return enrichedDocuments;
-  }
-});
-
-// Get all documents for current user (grouped by project)
-export const getDocumentsForUser = query({
-  handler: async (ctx) => {
-    const user = await getCurrentUser(ctx);
-    if (!user) {
-      return [];
-    }
-
-    // Validate required user fields
-    if (!user.businessRole || !user.clerkId) {
-      console.log("User missing required fields:", { businessRole: user.businessRole, clerkId: user.clerkId });
-      return [];
-    }
-
-    // Get projects user has access to
-    let projects: any[] = [];
-
-    if (user.businessRole === "agency_owner" || user.businessRole === "agency_member") {
-      // Check if user has customAgencyId before querying
-      if (!user.customAgencyId) {
-        console.log("Agency user missing customAgencyId:", user.clerkId);
-        return [];
+    try {
+      // Phase 1: Authentication Validation
+      const user = await getCurrentUser(ctx);
+      if (!user) {
+        console.log("getDocumentsByProject - No authenticated user found");
+        throw new ConvexError("Authentication required");
       }
-      // Get agency projects using proper index
-      projects = await ctx.db
-        .query("projects")
-        .withIndex("by_agency", (q: any) => q.eq("agencyId", user.customAgencyId))
-        .collect();
-    } else if (user.businessRole === "freelancer") {
-      // Get freelancer's projects using proper index and correct field
-      projects = await ctx.db
-        .query("projects")
-        .withIndex("by_owner", (q: any) => q.eq("ownerId", user.clerkId))
-        .collect();
-    } else if (user.businessRole === "client") {
-      // Get client's projects
-      projects = await ctx.db
-        .query("projects")
-        .withIndex("by_client", (q: any) => q.eq("clientId", user.clerkId))
-        .collect();
-    }
 
-    // Get documents for each project
-    const projectsWithDocuments = await Promise.all(
-      projects.map(async (project) => {
-        let documents;
+      // Phase 2: Project Access Validation
+      let hasAccess = false;
+      try {
+        hasAccess = await canAccessProject(ctx, args.projectId, user.clerkId, user.businessRole || "");
+      } catch (accessError) {
+        console.error("getDocumentsByProject - Error checking project access:", {
+          projectId: args.projectId,
+          userId: user.clerkId,
+          error: accessError instanceof Error ? accessError.message : String(accessError)
+        });
+        throw new ConvexError("Error verifying project access");
+      }
 
+      if (!hasAccess) {
+        console.warn("getDocumentsByProject - Access denied:", {
+          projectId: args.projectId,
+          userId: user.clerkId,
+          userRole: user.businessRole
+        });
+        throw new ConvexError("You don't have permission to view documents for this project");
+      }
+
+      // Phase 3: Safe Document Retrieval
+      let documents: any[] = [];
+
+      try {
         if (user.businessRole === "client") {
-          // Clients only see visible documents
           documents = await ctx.db
             .query("projectDocuments")
             .withIndex("by_client_visible", (q: any) =>
-              q.eq("projectId", project._id).eq("visibleToClient", true))
+              q.eq("projectId", args.projectId).eq("visibleToClient", true))
             .collect();
         } else {
-          // Others see all documents
           documents = await ctx.db
             .query("projectDocuments")
-            .withIndex("by_project", (q: any) => q.eq("projectId", project._id))
+            .withIndex("by_project", (q: any) => q.eq("projectId", args.projectId))
             .collect();
         }
+      } catch (queryError) {
+        console.error("getDocumentsByProject - Error querying documents:", {
+          projectId: args.projectId,
+          userRole: user.businessRole,
+          error: queryError instanceof Error ? queryError.message : String(queryError)
+        });
+        throw new ConvexError("Error retrieving project documents");
+      }
 
-        // Enrich documents with uploader info
-        const enrichedDocuments = await Promise.all(
-          documents.map(async (doc) => {
+      // Phase 4: Safe Document Enrichment (Sequential to avoid Promise.all failures)
+      const enrichedDocuments: any[] = [];
+
+      for (const doc of documents) {
+        try {
+          if (!doc?._id) {
+            console.warn("getDocumentsByProject - Invalid document found:", doc);
+            continue;
+          }
+
+          // Safe uploader enrichment
+          let uploaderName = "Unknown User";
+          let uploaderAvatar = undefined;
+
+          if (doc.uploadedBy && typeof doc.uploadedBy === 'string') {
             try {
-              // Check if uploadedBy is valid before querying
-              if (!doc.uploadedBy || typeof doc.uploadedBy !== 'string') {
-                console.log("Document has invalid uploadedBy field:", { docId: doc._id, uploadedBy: doc.uploadedBy });
-                return {
-                  ...doc,
-                  uploaderName: "Unknown User",
-                  uploaderAvatar: undefined
-                };
-              }
-
               const uploader = await ctx.db
                 .query("users")
                 .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", doc.uploadedBy))
                 .first();
 
-              return {
-                ...doc,
-                uploaderName: uploader?.name || "Unknown User",
-                uploaderAvatar: uploader?.avatar
-              };
-            } catch (error) {
-              console.error("Error enriching document with uploader info:", {
+              if (uploader) {
+                uploaderName = uploader.name || "Unknown User";
+                uploaderAvatar = uploader.avatar;
+              } else {
+                console.warn("getDocumentsByProject - Uploader not found:", {
+                  docId: doc._id,
+                  uploadedBy: doc.uploadedBy
+                });
+              }
+            } catch (uploaderError) {
+              console.warn("getDocumentsByProject - Error fetching uploader:", {
                 docId: doc._id,
                 uploadedBy: doc.uploadedBy,
-                error: error instanceof Error ? error.message : String(error)
+                error: uploaderError instanceof Error ? uploaderError.message : String(uploaderError)
               });
-              // Return document with safe fallback values
-              return {
+            }
+          } else if (doc.uploadedBy) {
+            console.warn("getDocumentsByProject - Invalid uploadedBy field:", {
+              docId: doc._id,
+              uploadedBy: doc.uploadedBy,
+              type: typeof doc.uploadedBy
+            });
+          }
+
+          enrichedDocuments.push({
+            ...doc,
+            uploaderName,
+            uploaderAvatar
+          });
+
+        } catch (docEnrichError) {
+          console.error("getDocumentsByProject - Error enriching document:", {
+            docId: doc?._id || 'unknown',
+            error: docEnrichError instanceof Error ? docEnrichError.message : String(docEnrichError)
+          });
+
+          // Include document with fallback values rather than skipping
+          enrichedDocuments.push({
+            ...doc,
+            uploaderName: "Unknown User",
+            uploaderAvatar: undefined
+          });
+        }
+      }
+
+      console.log("getDocumentsByProject - Successfully processed:", {
+        projectId: args.projectId,
+        userRole: user.businessRole,
+        userId: user.clerkId,
+        totalDocuments: documents.length,
+        enrichedDocuments: enrichedDocuments.length
+      });
+
+      return enrichedDocuments;
+
+    } catch (globalError) {
+      console.error("getDocumentsByProject - Global error occurred:", {
+        projectId: args.projectId,
+        error: globalError instanceof Error ? globalError.message : String(globalError),
+        stack: globalError instanceof Error ? globalError.stack : undefined
+      });
+
+      // For this function, we re-throw ConvexErrors as they contain proper client messages
+      if (globalError instanceof ConvexError) {
+        throw globalError;
+      }
+
+      // For other errors, throw a generic ConvexError to prevent exposing internal details
+      throw new ConvexError("An unexpected error occurred while retrieving project documents");
+    }
+  }
+});
+
+// Get all documents for current user (grouped by project) - Enterprise-grade error recovery
+export const getDocumentsForUser = query({
+  handler: async (ctx) => {
+    try {
+      // Phase 1: Authentication and User Validation
+      const user = await getCurrentUser(ctx);
+      if (!user) {
+        console.log("getDocumentsForUser - No authenticated user found, returning empty array");
+        return [];
+      }
+
+      // Enhanced user validation with detailed logging
+      if (!user.businessRole || !user.clerkId) {
+        console.error("getDocumentsForUser - User missing critical fields:", {
+          userId: user._id,
+          clerkId: user.clerkId,
+          businessRole: user.businessRole,
+          hasName: !!user.name
+        });
+        return [];
+      }
+
+      // Phase 2: Safe Project Retrieval
+      let projects: any[] = [];
+
+      try {
+        if (user.businessRole === "agency_owner" || user.businessRole === "agency_member") {
+          if (!user.customAgencyId) {
+            console.log("getDocumentsForUser - Agency user missing customAgencyId:", user.clerkId);
+            return [];
+          }
+
+          projects = await ctx.db
+            .query("projects")
+            .withIndex("by_agency", (q: any) => q.eq("agencyId", user.customAgencyId))
+            .collect();
+
+        } else if (user.businessRole === "freelancer") {
+          projects = await ctx.db
+            .query("projects")
+            .withIndex("by_owner", (q: any) => q.eq("ownerId", user.clerkId))
+            .collect();
+
+        } else if (user.businessRole === "client") {
+          projects = await ctx.db
+            .query("projects")
+            .withIndex("by_client", (q: any) => q.eq("clientId", user.clerkId))
+            .collect();
+        }
+
+        console.log("getDocumentsForUser - Retrieved projects:", {
+          userRole: user.businessRole,
+          projectCount: projects.length,
+          userId: user.clerkId
+        });
+      } catch (projectError) {
+        console.error("getDocumentsForUser - Error retrieving projects:", {
+          error: projectError instanceof Error ? projectError.message : String(projectError),
+          userRole: user.businessRole,
+          userId: user.clerkId
+        });
+        return [];
+      }
+
+      // Phase 3: Safe Document Processing (Sequential to avoid Promise.all failures)
+      const projectsWithDocuments: any[] = [];
+
+      for (const project of projects) {
+        try {
+          if (!project?._id) {
+            console.warn("getDocumentsForUser - Invalid project found:", project);
+            continue;
+          }
+
+          // Safe document retrieval
+          let documents: any[] = [];
+          try {
+            if (user.businessRole === "client") {
+              documents = await ctx.db
+                .query("projectDocuments")
+                .withIndex("by_client_visible", (q: any) =>
+                  q.eq("projectId", project._id).eq("visibleToClient", true))
+                .collect();
+            } else {
+              documents = await ctx.db
+                .query("projectDocuments")
+                .withIndex("by_project", (q: any) => q.eq("projectId", project._id))
+                .collect();
+            }
+          } catch (docQueryError) {
+            console.error("getDocumentsForUser - Error querying documents for project:", {
+              projectId: project._id,
+              projectTitle: project.title,
+              error: docQueryError instanceof Error ? docQueryError.message : String(docQueryError)
+            });
+            continue; // Skip this project but continue with others
+          }
+
+          // Phase 4: Safe Document Enrichment (Sequential processing)
+          const enrichedDocuments: any[] = [];
+
+          for (const doc of documents) {
+            try {
+              // Validate document structure
+              if (!doc?._id) {
+                console.warn("getDocumentsForUser - Invalid document found:", doc);
+                continue;
+              }
+
+              // Safe uploader enrichment
+              let uploaderName = "Unknown User";
+              let uploaderAvatar = undefined;
+
+              if (doc.uploadedBy && typeof doc.uploadedBy === 'string') {
+                try {
+                  const uploader = await ctx.db
+                    .query("users")
+                    .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", doc.uploadedBy))
+                    .first();
+
+                  if (uploader) {
+                    uploaderName = uploader.name || "Unknown User";
+                    uploaderAvatar = uploader.avatar;
+                  }
+                } catch (uploaderError) {
+                  console.warn("getDocumentsForUser - Error fetching uploader for document:", {
+                    docId: doc._id,
+                    uploadedBy: doc.uploadedBy,
+                    error: uploaderError instanceof Error ? uploaderError.message : String(uploaderError)
+                  });
+                  // Continue with fallback values
+                }
+              } else if (doc.uploadedBy) {
+                console.warn("getDocumentsForUser - Invalid uploadedBy field:", {
+                  docId: doc._id,
+                  uploadedBy: doc.uploadedBy,
+                  type: typeof doc.uploadedBy
+                });
+              }
+
+              enrichedDocuments.push({
+                ...doc,
+                uploaderName,
+                uploaderAvatar
+              });
+
+            } catch (docEnrichError) {
+              console.error("getDocumentsForUser - Error enriching document:", {
+                docId: doc?._id || 'unknown',
+                error: docEnrichError instanceof Error ? docEnrichError.message : String(docEnrichError)
+              });
+
+              // Include document with safe fallback values rather than skipping
+              enrichedDocuments.push({
                 ...doc,
                 uploaderName: "Unknown User",
                 uploaderAvatar: undefined
-              };
+              });
             }
-          })
-        );
+          }
 
-        return {
-          project,
-          documents: enrichedDocuments
-        };
-      })
-    );
+          // Only include projects that have documents
+          if (enrichedDocuments.length > 0) {
+            projectsWithDocuments.push({
+              project,
+              documents: enrichedDocuments
+            });
+          }
 
-    // Filter out projects with no documents (optional)
-    return projectsWithDocuments.filter(p => p.documents.length > 0);
+        } catch (projectProcessError) {
+          console.error("getDocumentsForUser - Error processing project:", {
+            projectId: project?._id || 'unknown',
+            projectTitle: project?.title || 'unknown',
+            error: projectProcessError instanceof Error ? projectProcessError.message : String(projectProcessError)
+          });
+          // Continue with next project
+        }
+      }
+
+      console.log("getDocumentsForUser - Successfully processed:", {
+        userRole: user.businessRole,
+        userId: user.clerkId,
+        totalProjects: projects.length,
+        projectsWithDocuments: projectsWithDocuments.length,
+        totalDocuments: projectsWithDocuments.reduce((sum, p) => sum + p.documents.length, 0)
+      });
+
+      return projectsWithDocuments;
+
+    } catch (globalError) {
+      console.error("getDocumentsForUser - Global error occurred:", {
+        error: globalError instanceof Error ? globalError.message : String(globalError),
+        stack: globalError instanceof Error ? globalError.stack : undefined
+      });
+
+      // Return empty array instead of throwing to prevent client-side crashes
+      return [];
+    }
   }
 });
 
@@ -400,92 +564,174 @@ export const updateDocumentVisibility = mutation({
   }
 });
 
-// Get document stats for dashboard
+// Get document stats for dashboard - Enterprise-grade error recovery
 export const getDocumentStats = query({
   handler: async (ctx) => {
-    const user = await getCurrentUser(ctx);
-    if (!user) {
-      return {
-        total: 0,
-        recent: 0,
-        shared: 0,
-        projects: 0
-      };
-    }
-
-    // Validate required user fields
-    if (!user.businessRole || !user.clerkId) {
-      console.log("getDocumentStats - User missing required fields:", { businessRole: user.businessRole, clerkId: user.clerkId });
-      return {
-        total: 0,
-        recent: 0,
-        shared: 0,
-        projects: 0
-      };
-    }
-
-    // Get projects user has access to (duplicated logic from getDocumentsForUser)
-    let projects: any[] = [];
-
-    if (user.businessRole === "agency_owner" || user.businessRole === "agency_member") {
-      // Check if user has customAgencyId before querying
-      if (!user.customAgencyId) {
-        console.log("getDocumentStats - Agency user missing customAgencyId:", user.clerkId);
-        return {
-          total: 0,
-          recent: 0,
-          shared: 0,
-          projects: 0
-        };
-      }
-      // Get agency projects using proper index
-      projects = await ctx.db
-        .query("projects")
-        .withIndex("by_agency", (q: any) => q.eq("agencyId", user.customAgencyId))
-        .collect();
-    } else if (user.businessRole === "freelancer") {
-      // Get freelancer's projects using proper index and correct field
-      projects = await ctx.db
-        .query("projects")
-        .withIndex("by_owner", (q: any) => q.eq("ownerId", user.clerkId))
-        .collect();
-    } else if (user.businessRole === "client") {
-      // Get client's projects
-      projects = await ctx.db
-        .query("projects")
-        .withIndex("by_client", (q: any) => q.eq("clientId", user.clerkId))
-        .collect();
-    }
-
-    // Get all documents from these projects
-    const allDocuments = [];
-    for (const project of projects) {
-      let documents;
-      if (user.businessRole === "client") {
-        // Clients only see visible documents
-        documents = await ctx.db
-          .query("projectDocuments")
-          .withIndex("by_client_visible", (q: any) =>
-            q.eq("projectId", project._id).eq("visibleToClient", true))
-          .collect();
-      } else {
-        // Others see all documents
-        documents = await ctx.db
-          .query("projectDocuments")
-          .withIndex("by_project", (q: any) => q.eq("projectId", project._id))
-          .collect();
-      }
-      allDocuments.push(...documents);
-    }
-
-    const now = Date.now();
-    const oneWeekAgo = now - (7 * 24 * 60 * 60 * 1000);
-
-    return {
-      total: allDocuments.length,
-      recent: allDocuments.filter(doc => doc.uploadedAt > oneWeekAgo).length,
-      shared: allDocuments.filter(doc => doc.visibleToClient).length,
-      projects: projects.length
+    const defaultStats = {
+      total: 0,
+      recent: 0,
+      shared: 0,
+      projects: 0
     };
+
+    try {
+      // Phase 1: Authentication and User Validation
+      const user = await getCurrentUser(ctx);
+      if (!user) {
+        console.log("getDocumentStats - No authenticated user found, returning default stats");
+        return defaultStats;
+      }
+
+      // Enhanced user validation
+      if (!user.businessRole || !user.clerkId) {
+        console.error("getDocumentStats - User missing critical fields:", {
+          userId: user._id,
+          clerkId: user.clerkId,
+          businessRole: user.businessRole
+        });
+        return defaultStats;
+      }
+
+      // Phase 2: Safe Project Retrieval
+      let projects: any[] = [];
+
+      try {
+        if (user.businessRole === "agency_owner" || user.businessRole === "agency_member") {
+          if (!user.customAgencyId) {
+            console.log("getDocumentStats - Agency user missing customAgencyId:", user.clerkId);
+            return defaultStats;
+          }
+
+          projects = await ctx.db
+            .query("projects")
+            .withIndex("by_agency", (q: any) => q.eq("agencyId", user.customAgencyId))
+            .collect();
+
+        } else if (user.businessRole === "freelancer") {
+          projects = await ctx.db
+            .query("projects")
+            .withIndex("by_owner", (q: any) => q.eq("ownerId", user.clerkId))
+            .collect();
+
+        } else if (user.businessRole === "client") {
+          projects = await ctx.db
+            .query("projects")
+            .withIndex("by_client", (q: any) => q.eq("clientId", user.clerkId))
+            .collect();
+        }
+      } catch (projectError) {
+        console.error("getDocumentStats - Error retrieving projects:", {
+          error: projectError instanceof Error ? projectError.message : String(projectError),
+          userRole: user.businessRole,
+          userId: user.clerkId
+        });
+        return defaultStats;
+      }
+
+      // Phase 3: Safe Document Collection
+      const allDocuments: any[] = [];
+      let failedProjectCount = 0;
+
+      for (const project of projects) {
+        try {
+          if (!project?._id) {
+            console.warn("getDocumentStats - Invalid project found:", project);
+            continue;
+          }
+
+          let documents: any[] = [];
+
+          try {
+            if (user.businessRole === "client") {
+              documents = await ctx.db
+                .query("projectDocuments")
+                .withIndex("by_client_visible", (q: any) =>
+                  q.eq("projectId", project._id).eq("visibleToClient", true))
+                .collect();
+            } else {
+              documents = await ctx.db
+                .query("projectDocuments")
+                .withIndex("by_project", (q: any) => q.eq("projectId", project._id))
+                .collect();
+            }
+
+            // Validate documents before adding
+            const validDocuments = documents.filter(doc => doc && doc._id && typeof doc.uploadedAt === 'number');
+            if (validDocuments.length !== documents.length) {
+              console.warn("getDocumentStats - Found invalid documents in project:", {
+                projectId: project._id,
+                total: documents.length,
+                valid: validDocuments.length
+              });
+            }
+
+            allDocuments.push(...validDocuments);
+
+          } catch (docQueryError) {
+            console.error("getDocumentStats - Error querying documents for project:", {
+              projectId: project._id,
+              error: docQueryError instanceof Error ? docQueryError.message : String(docQueryError)
+            });
+            failedProjectCount++;
+            // Continue with other projects
+          }
+        } catch (projectProcessError) {
+          console.error("getDocumentStats - Error processing project:", {
+            projectId: project?._id || 'unknown',
+            error: projectProcessError instanceof Error ? projectProcessError.message : String(projectProcessError)
+          });
+          failedProjectCount++;
+        }
+      }
+
+      // Phase 4: Safe Statistics Calculation
+      try {
+        const now = Date.now();
+        const oneWeekAgo = now - (7 * 24 * 60 * 60 * 1000);
+
+        const stats = {
+          total: allDocuments.length,
+          recent: allDocuments.filter(doc => {
+            try {
+              return doc.uploadedAt && doc.uploadedAt > oneWeekAgo;
+            } catch {
+              return false;
+            }
+          }).length,
+          shared: allDocuments.filter(doc => {
+            try {
+              return doc.visibleToClient === true;
+            } catch {
+              return false;
+            }
+          }).length,
+          projects: projects.length
+        };
+
+        console.log("getDocumentStats - Successfully calculated:", {
+          userRole: user.businessRole,
+          userId: user.clerkId,
+          stats,
+          failedProjectCount,
+          processedDocuments: allDocuments.length
+        });
+
+        return stats;
+
+      } catch (calculationError) {
+        console.error("getDocumentStats - Error calculating statistics:", {
+          error: calculationError instanceof Error ? calculationError.message : String(calculationError),
+          documentCount: allDocuments.length
+        });
+        return defaultStats;
+      }
+
+    } catch (globalError) {
+      console.error("getDocumentStats - Global error occurred:", {
+        error: globalError instanceof Error ? globalError.message : String(globalError),
+        stack: globalError instanceof Error ? globalError.stack : undefined
+      });
+      return defaultStats;
+    }
   }
 });
