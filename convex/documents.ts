@@ -2,11 +2,22 @@ import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { ConvexError } from "convex/values";
 
-// Helper function to get current user from auth context (safe version)
+// Helper function to get current user from auth context (safe version with auth timing debug)
 async function getCurrentUser(ctx: any) {
   try {
+    // Debug logging for authentication state as recommended by Convex docs
     const identity = await ctx.auth.getUserIdentity();
+    console.log("getCurrentUser - server identity:", identity ? "authenticated" : "null");
+
+    // Handle authentication timing race condition
     if (!identity) {
+      console.log("getCurrentUser - No authentication identity found, returning null");
+      return null;
+    }
+
+    // Validate identity structure
+    if (!identity.subject) {
+      console.log("getCurrentUser - Identity missing subject field:", identity);
       return null;
     }
 
@@ -15,9 +26,22 @@ async function getCurrentUser(ctx: any) {
       .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", identity.subject))
       .first();
 
+    if (!user) {
+      console.log("getCurrentUser - No user found for clerkId:", identity.subject);
+    } else {
+      console.log("getCurrentUser - User found:", {
+        clerkId: user.clerkId,
+        businessRole: user.businessRole,
+        customAgencyId: user.customAgencyId
+      });
+    }
+
     return user;
   } catch (error) {
-    console.error("Error in getCurrentUser:", error);
+    console.error("Error in getCurrentUser:", {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined
+    });
     return null;
   }
 }
