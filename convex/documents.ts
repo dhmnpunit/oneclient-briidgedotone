@@ -4,17 +4,22 @@ import { ConvexError } from "convex/values";
 
 // Helper function to get current user from auth context (safe version)
 async function getCurrentUser(ctx: any) {
-  const identity = await ctx.auth.getUserIdentity();
-  if (!identity) {
+  try {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) {
+      return null;
+    }
+
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", identity.subject))
+      .first();
+
+    return user;
+  } catch (error) {
+    console.error("Error in getCurrentUser:", error);
     return null;
   }
-
-  const user = await ctx.db
-    .query("users")
-    .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", identity.subject))
-    .first();
-
-  return user;
 }
 
 // Helper function to check if user can access project documents
@@ -52,6 +57,9 @@ async function canAccessProject(ctx: any, projectId: string, userId: string, use
 // Get upload URL for file uploads
 export const generateUploadUrl = mutation(async (ctx) => {
   const user = await getCurrentUser(ctx);
+  if (!user) {
+    throw new ConvexError("Authentication required");
+  }
   return await ctx.storage.generateUploadUrl();
 });
 
@@ -68,6 +76,9 @@ export const uploadDocument = mutation({
   },
   handler: async (ctx, args) => {
     const user = await getCurrentUser(ctx);
+    if (!user) {
+      throw new ConvexError("Authentication required");
+    }
 
     // Check if user can upload to this project
     const hasAccess = await canAccessProject(ctx, args.projectId, user.clerkId, user.businessRole || "");
@@ -105,6 +116,9 @@ export const getDocumentsByProject = query({
   },
   handler: async (ctx, args) => {
     const user = await getCurrentUser(ctx);
+    if (!user) {
+      throw new ConvexError("Authentication required");
+    }
 
     // Check if user can access this project
     const hasAccess = await canAccessProject(ctx, args.projectId, user.clerkId, user.businessRole || "");
@@ -164,7 +178,7 @@ export const getDocumentsForUser = query({
     }
 
     // Get projects user has access to
-    let projects = [];
+    let projects: any[] = [];
 
     if (user.businessRole === "agency_owner" || user.businessRole === "agency_member") {
       // Check if user has customAgencyId before querying
@@ -246,6 +260,9 @@ export const deleteDocument = mutation({
   },
   handler: async (ctx, args) => {
     const user = await getCurrentUser(ctx);
+    if (!user) {
+      throw new ConvexError("Authentication required");
+    }
 
     const document = await ctx.db.get(args.documentId);
     if (!document) {
@@ -283,6 +300,9 @@ export const updateDocumentVisibility = mutation({
   },
   handler: async (ctx, args) => {
     const user = await getCurrentUser(ctx);
+    if (!user) {
+      throw new ConvexError("Authentication required");
+    }
 
     const document = await ctx.db.get(args.documentId);
     if (!document) {
@@ -333,7 +353,7 @@ export const getDocumentStats = query({
     }
 
     // Get projects user has access to (duplicated logic from getDocumentsForUser)
-    let projects = [];
+    let projects: any[] = [];
 
     if (user.businessRole === "agency_owner" || user.businessRole === "agency_member") {
       // Check if user has customAgencyId before querying
