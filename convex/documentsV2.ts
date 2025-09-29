@@ -108,7 +108,7 @@ export const uploadDocumentV2 = mutation({
 
       // Step 3: Create document record
       const documentId = await ctx.db.insert("projectDocuments", {
-        projectId: args.projectId || null, // Allow null for now
+        projectId: args.projectId, // Now properly optional in schema
         name: args.name,
         fileUrl: fileUrl,
         fileSize: args.fileSize,
