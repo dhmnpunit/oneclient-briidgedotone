@@ -146,16 +146,40 @@ export const getDocumentsByProject = query({
     // Enrich with uploader information
     const enrichedDocuments = await Promise.all(
       documents.map(async (doc) => {
-        const uploader = await ctx.db
-          .query("users")
-          .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", doc.uploadedBy))
-          .first();
+        try {
+          // Check if uploadedBy is valid before querying
+          if (!doc.uploadedBy || typeof doc.uploadedBy !== 'string') {
+            console.log("Document has invalid uploadedBy field:", { docId: doc._id, uploadedBy: doc.uploadedBy });
+            return {
+              ...doc,
+              uploaderName: "Unknown User",
+              uploaderAvatar: undefined
+            };
+          }
 
-        return {
-          ...doc,
-          uploaderName: uploader?.name || "Unknown User",
-          uploaderAvatar: uploader?.avatar
-        };
+          const uploader = await ctx.db
+            .query("users")
+            .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", doc.uploadedBy))
+            .first();
+
+          return {
+            ...doc,
+            uploaderName: uploader?.name || "Unknown User",
+            uploaderAvatar: uploader?.avatar
+          };
+        } catch (error) {
+          console.error("Error enriching document with uploader info:", {
+            docId: doc._id,
+            uploadedBy: doc.uploadedBy,
+            error: error instanceof Error ? error.message : String(error)
+          });
+          // Return document with safe fallback values
+          return {
+            ...doc,
+            uploaderName: "Unknown User",
+            uploaderAvatar: undefined
+          };
+        }
       })
     );
 
@@ -228,16 +252,40 @@ export const getDocumentsForUser = query({
         // Enrich documents with uploader info
         const enrichedDocuments = await Promise.all(
           documents.map(async (doc) => {
-            const uploader = await ctx.db
-              .query("users")
-              .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", doc.uploadedBy))
-              .first();
+            try {
+              // Check if uploadedBy is valid before querying
+              if (!doc.uploadedBy || typeof doc.uploadedBy !== 'string') {
+                console.log("Document has invalid uploadedBy field:", { docId: doc._id, uploadedBy: doc.uploadedBy });
+                return {
+                  ...doc,
+                  uploaderName: "Unknown User",
+                  uploaderAvatar: undefined
+                };
+              }
 
-            return {
-              ...doc,
-              uploaderName: uploader?.name || "Unknown User",
-              uploaderAvatar: uploader?.avatar
-            };
+              const uploader = await ctx.db
+                .query("users")
+                .withIndex("by_clerk_id", (q: any) => q.eq("clerkId", doc.uploadedBy))
+                .first();
+
+              return {
+                ...doc,
+                uploaderName: uploader?.name || "Unknown User",
+                uploaderAvatar: uploader?.avatar
+              };
+            } catch (error) {
+              console.error("Error enriching document with uploader info:", {
+                docId: doc._id,
+                uploadedBy: doc.uploadedBy,
+                error: error instanceof Error ? error.message : String(error)
+              });
+              // Return document with safe fallback values
+              return {
+                ...doc,
+                uploaderName: "Unknown User",
+                uploaderAvatar: undefined
+              };
+            }
           })
         );
 
