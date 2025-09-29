@@ -32,22 +32,22 @@ export default function FreelancerDocumentsPage() {
   const [typeFilter, setTypeFilter] = useState('all');
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Get documents data
+  // Enhanced authentication-aware queries with proper skip patterns
   const documentsData = useQuery(
     api.documents.getDocumentsForUser,
-    user?.id ? {} : "skip"
+    user?.id && user?.emailAddresses?.[0]?.emailAddress ? {} : "skip"
   );
 
   // Get document stats
   const docStats = useQuery(
     api.documents.getDocumentStats,
-    user?.id ? {} : "skip"
+    user?.id && user?.emailAddresses?.[0]?.emailAddress ? {} : "skip"
   );
 
   // Get projects for upload dropdown
   const allProjects = useQuery(
     api.projects.getProjectsForUser,
-    user?.id ? { userId: user.id } : "skip"
+    user?.id && user?.emailAddresses?.[0]?.emailAddress ? { userId: user.id } : "skip"
   );
 
   const isLoading = documentsData === undefined || allProjects === undefined;
