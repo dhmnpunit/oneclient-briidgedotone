@@ -236,6 +236,105 @@ export const getBasicDocumentStats = query({
   }
 });
 
+// Get documents visible to clients (for client portal)
+export const getClientVisibleDocuments = query({
+  handler: async (ctx) => {
+    try {
+      console.log("getClientVisibleDocuments - Starting");
+
+      // Step 1: Authenticate user
+      const user = await getSimpleCurrentUser(ctx);
+      if (!user) {
+        console.log("getClientVisibleDocuments - No authenticated user, returning empty array");
+        return [];
+      }
+
+      // Step 2: Get documents marked as visible to clients
+      const documents = await ctx.db
+        .query("projectDocuments")
+        .withIndex("by_client_visible", (q: any) => q.eq("visibleToClient", true))
+        .collect();
+
+      console.log("getClientVisibleDocuments - Found documents:", {
+        userId: user.clerkId,
+        count: documents.length
+      });
+
+      // Step 3: Return documents with basic info (no complex lookups)
+      const visibleDocuments = documents.map(doc => ({
+        _id: doc._id,
+        name: doc.name,
+        fileUrl: doc.fileUrl,
+        fileSize: doc.fileSize,
+        fileType: doc.fileType,
+        uploadedAt: doc.uploadedAt,
+        visibleToClient: doc.visibleToClient,
+        uploaderName: "Agency", // Simple label for client view
+      }));
+
+      console.log("getClientVisibleDocuments - Success:", {
+        userId: user.clerkId,
+        documentsReturned: visibleDocuments.length
+      });
+
+      return visibleDocuments;
+
+    } catch (error) {
+      console.error("getClientVisibleDocuments - Error:", {
+        error: error instanceof Error ? error.message : String(error)
+      });
+      // Never throw - always return safe data
+      return [];
+    }
+  }
+});
+
+// Get client document stats (ultra-simple version)
+export const getClientDocumentStats = query({
+  handler: async (ctx) => {
+    try {
+      console.log("getClientDocumentStats - Starting");
+
+      // Step 1: Authenticate user
+      const user = await getSimpleCurrentUser(ctx);
+      if (!user) {
+        console.log("getClientDocumentStats - No authenticated user, returning default stats");
+        return { total: 0, recent: 0, projects: 0 };
+      }
+
+      // Step 2: Get client-visible documents
+      const documents = await ctx.db
+        .query("projectDocuments")
+        .withIndex("by_client_visible", (q: any) => q.eq("visibleToClient", true))
+        .collect();
+
+      // Step 3: Calculate simple stats
+      const now = Date.now();
+      const oneWeekAgo = now - (7 * 24 * 60 * 60 * 1000);
+
+      const stats = {
+        total: documents.length,
+        recent: documents.filter(doc => doc.uploadedAt > oneWeekAgo).length,
+        projects: 0, // Simplified for now since V2 doesn't track projects
+      };
+
+      console.log("getClientDocumentStats - Success:", {
+        userId: user.clerkId,
+        stats
+      });
+
+      return stats;
+
+    } catch (error) {
+      console.error("getClientDocumentStats - Error:", {
+        error: error instanceof Error ? error.message : String(error)
+      });
+      // Never throw - always return safe data
+      return { total: 0, recent: 0, projects: 0 };
+    }
+  }
+});
+
 // Delete document (ultra-simple version)
 export const deleteDocumentV2 = mutation({
   args: {

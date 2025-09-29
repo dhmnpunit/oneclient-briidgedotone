@@ -1,68 +1,27 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import {
-  Filter,
   Loader2,
   FileText,
   Share,
   Folder as FolderOutline
 } from "lucide-react";
-import {
-  FolderIcon
-} from "@heroicons/react/24/solid";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from "@/components/ui/select";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { useUser } from "@clerk/nextjs";
-import DocumentTable from "@/components/documents/DocumentTable";
+import ClientDocumentsV2 from "@/components/documents-v2/ClientDocumentsV2";
 
 export default function ClientDocumentsPage() {
   const { user } = useUser();
-  const [projectFilter, setProjectFilter] = useState('all');
-  const [typeFilter, setTypeFilter] = useState('all');
-
-  // Enhanced authentication-aware queries with proper skip patterns
-  const documentsData = useQuery(
-    api.documents.getDocumentsForUser,
-    user?.id && user?.emailAddresses?.[0]?.emailAddress ? {} : "skip"
-  );
 
   // Get document stats
   const docStats = useQuery(
-    api.documents.getDocumentStats,
+    api.documentsV2.getClientDocumentStats,
     user?.id && user?.emailAddresses?.[0]?.emailAddress ? {} : "skip"
   );
 
-  // Get projects for filter dropdown
-  const allProjects = useQuery(
-    api.projects.getProjectsByClient,
-    user?.id && user?.emailAddresses?.[0]?.emailAddress ? { clientId: user.id } : "skip"
-  );
-
-  const isLoading = documentsData === undefined || allProjects === undefined;
-
-  // Filter documents by project and type
-  const filteredProjectsWithDocuments = useMemo(() => {
-    if (!documentsData) return [];
-
-    return documentsData
-      .map(({ project, documents }) => ({
-        project,
-        documents: documents.filter(doc => {
-          const matchesProject = projectFilter === 'all' || project._id === projectFilter;
-          const matchesType = typeFilter === 'all' || doc.fileType === typeFilter;
-          return matchesProject && matchesType;
-        })
-      }))
-      .filter(item => item.documents.length > 0);
-  }, [documentsData, projectFilter, typeFilter]);
+  const isLoading = docStats === undefined;
 
   if (!user) {
     return (
@@ -88,80 +47,28 @@ export default function ClientDocumentsPage() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold">Documents</h1>
-          <p className="text-muted-foreground">View and download documents related to your projects</p>
-        </div>
-        <div className="flex items-center gap-3">
-          {/* Project Filter */}
-          <div className="w-40">
-            <Select value={projectFilter} onValueChange={setProjectFilter}>
-              <SelectTrigger>
-                <div className="flex items-center">
-                  <Filter className="h-4 w-4 mr-2" />
-                  <SelectValue placeholder="All Projects" />
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Projects</SelectItem>
-                {allProjects?.map(project => (
-                  <SelectItem key={project._id} value={project._id}>
-                    {project.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Type Filter */}
-          <div className="w-40">
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger>
-                <div className="flex items-center">
-                  <Filter className="h-4 w-4 mr-2" />
-                  <SelectValue placeholder="All Types" />
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="pdf">PDF</SelectItem>
-                <SelectItem value="doc">Documents</SelectItem>
-                <SelectItem value="image">Images</SelectItem>
-                <SelectItem value="spreadsheet">Spreadsheets</SelectItem>
-                <SelectItem value="code">Code</SelectItem>
-                <SelectItem value="archive">Archives</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <p className="text-muted-foreground">View and download documents shared with you</p>
         </div>
       </div>
 
       {/* Document Stats Cards (simplified for client) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="bg-white rounded-lg border p-4">
           <div className="flex items-center text-sm text-muted-foreground mb-1">
-            Total Documents <FileText className="h-4 w-4 ml-1" />
+            Available Documents <FileText className="h-4 w-4 ml-1" />
           </div>
           <div className="text-2xl font-bold">{docStats?.total || 0}</div>
         </div>
         <div className="bg-white rounded-lg border p-4">
           <div className="flex items-center text-sm text-muted-foreground mb-1">
-            Recent Updates <Share className="h-4 w-4 ml-1" />
+            Recent (7 days) <Share className="h-4 w-4 ml-1" />
           </div>
           <div className="text-2xl font-bold">{docStats?.recent || 0}</div>
         </div>
-        <div className="bg-white rounded-lg border p-4">
-          <div className="flex items-center text-sm text-muted-foreground mb-1">
-            Active Projects <FolderOutline className="h-4 w-4 ml-1" />
-          </div>
-          <div className="text-2xl font-bold">{docStats?.projects || 0}</div>
-        </div>
       </div>
 
-      {/* Documents Table */}
-      <DocumentTable
-        projectsWithDocuments={filteredProjectsWithDocuments}
-        userRole="client"
-      />
+      {/* Client Documents V2 */}
+      <ClientDocumentsV2 />
     </div>
   );
 }
