@@ -47,9 +47,11 @@ export const getConversationsForUser = query({
 
         let potentialContacts: any[] = [];
 
-        // Only proceed if user has an agencyId
+        // For agency owners, we should also try to find clients invited by this user directly
+        // as well as clients invited by their agency
+
+        // Get agency members if user has agencyId
         if (user.agencyId) {
-          // Get agency members
           const agencyMembers = await ctx.db
             .query("users")
             .withIndex("by_agency", (q: any) => q.eq("agencyId", user.agencyId))
@@ -57,18 +59,40 @@ export const getConversationsForUser = query({
             .filter((q: any) => q.eq(q.field("businessRole"), "agency_member"))
             .collect();
 
-          // Get only clients invited by this agency
+          potentialContacts.push(...agencyMembers);
+        }
+
+        // Get clients invited by this agency (using agencyId)
+        if (user.agencyId) {
           const agencyClients = await ctx.db
             .query("users")
             .withIndex("by_agency", (q: any) => q.eq("invitedByAgencyId", user.agencyId))
             .filter((q: any) => q.eq(q.field("businessRole"), "client"))
             .collect();
 
-          // Combine agency members and agency clients only
-          potentialContacts = [...agencyMembers, ...agencyClients];
-        } else {
-          console.log("Agency owner has no agencyId:", user.clerkId);
+          potentialContacts.push(...agencyClients);
         }
+
+        // ALSO get clients invited directly by this user (as fallback)
+        // Since there's no index for invitedByUserId, we'll filter all clients
+        const allClients = await ctx.db
+          .query("users")
+          .filter((q: any) => q.eq(q.field("businessRole"), "client"))
+          .collect();
+
+        const directlyInvitedClients = allClients.filter(client =>
+          client.invitedByUserId === user.clerkId
+        );
+
+        potentialContacts.push(...directlyInvitedClients);
+
+        // Remove duplicates
+        const uniqueContacts = Array.from(
+          new Map(potentialContacts.map(contact => [contact.clerkId, contact])).values()
+        );
+        potentialContacts = uniqueContacts;
+
+        console.log(`Agency owner ${user.clerkId} found ${potentialContacts.length} potential contacts`);
         
         // Create virtual conversations for contacts without existing conversations
         const now = Date.now();
@@ -499,8 +523,40 @@ export const getAllUsers = query({
       email: u.email,
       businessRole: u.businessRole,
       agencyId: u.agencyId,
-      invitedByAgencyId: u.invitedByAgencyId
+      invitedByAgencyId: u.invitedByAgencyId,
+      invitedByUserId: u.invitedByUserId
     }));
+  },
+});
+
+// Debug query to analyze agency owner vs client relationships
+export const debugAgencyRelationships = query({
+  args: {},
+  handler: async (ctx) => {
+    const users = await ctx.db.query("users").collect();
+
+    const agencyOwners = users.filter(u => u.businessRole === "agency_owner");
+    const clients = users.filter(u => u.businessRole === "client");
+
+    console.log("Agency owners:", agencyOwners.map(u => ({
+      clerkId: u.clerkId,
+      name: u.name,
+      agencyId: u.agencyId
+    })));
+
+    console.log("Clients:", clients.map(u => ({
+      clerkId: u.clerkId,
+      name: u.name,
+      invitedByAgencyId: u.invitedByAgencyId,
+      invitedByUserId: u.invitedByUserId
+    })));
+
+    return {
+      agencyOwners: agencyOwners.length,
+      clients: clients.length,
+      ownersWithAgencyId: agencyOwners.filter(u => u.agencyId).length,
+      clientsWithInvitedByAgencyId: clients.filter(u => u.invitedByAgencyId).length
+    };
   },
 });
 

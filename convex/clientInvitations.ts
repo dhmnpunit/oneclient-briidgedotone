@@ -241,6 +241,41 @@ export const acceptInvitation = mutation({
       });
     }
 
+    // Migrate any projects and invoices assigned to the invitation ID to use the client's actual user ID
+    const invitationClientId = `invitation-${invitation._id}`;
+
+    // Migrate projects
+    const projectsToMigrate = await ctx.db
+      .query("projects")
+      .withIndex("by_client", (q) => q.eq("clientId", invitationClientId))
+      .collect();
+
+    console.log(`📦 Migrating ${projectsToMigrate.length} projects from invitation ID ${invitationClientId} to client ID ${args.clerkUserId}`);
+
+    for (const project of projectsToMigrate) {
+      await ctx.db.patch(project._id, {
+        clientId: args.clerkUserId, // Update to use actual Clerk user ID
+        updatedAt: Date.now(),
+      });
+      console.log(`✅ Migrated project "${project.title}" to client ${args.clerkUserId}`);
+    }
+
+    // Migrate invoices
+    const invoicesToMigrate = await ctx.db
+      .query("invoices")
+      .withIndex("by_client", (q) => q.eq("clientId", invitationClientId))
+      .collect();
+
+    console.log(`💰 Migrating ${invoicesToMigrate.length} invoices from invitation ID ${invitationClientId} to client ID ${args.clerkUserId}`);
+
+    for (const invoice of invoicesToMigrate) {
+      await ctx.db.patch(invoice._id, {
+        clientId: args.clerkUserId, // Update to use actual Clerk user ID
+        updatedAt: Date.now(),
+      });
+      console.log(`✅ Migrated invoice "${invoice.number}" to client ${args.clerkUserId}`);
+    }
+
     // Mark invitation as accepted only after everything else succeeds
     await ctx.db.patch(invitation._id, {
       status: "accepted",
@@ -272,6 +307,89 @@ export const getPendingInvitationsInternal = internalQuery({
       .withIndex("by_inviter", (q) => q.eq("inviterUserId", args.inviterUserId))
       .filter((q) => q.eq(q.field("status"), "pending"))
       .collect();
+  },
+});
+
+// Migration function to fix existing clients who accepted invitations before the project migration fix
+export const migrateExistingClientProjects = mutation({
+  args: {},
+  handler: async (ctx, args) => {
+    console.log("🔄 Starting migration of existing client projects...");
+
+    // Get all accepted invitations
+    const acceptedInvitations = await ctx.db
+      .query("clientInvitations")
+      .filter((q) => q.eq(q.field("status"), "accepted"))
+      .collect();
+
+    let totalMigrated = 0;
+
+    for (const invitation of acceptedInvitations) {
+      // Find the user associated with this invitation
+      const user = await ctx.db
+        .query("users")
+        .withIndex("by_clerk_id", (q) => q.eq("clerkId", invitation.inviterUserId))
+        .first();
+
+      if (!user) continue;
+
+      // Find the client who accepted this invitation
+      const client = await ctx.db
+        .query("users")
+        .filter((q) =>
+          q.and(
+            q.eq(q.field("businessRole"), "client"),
+            q.eq(q.field("invitedByUserId"), invitation.inviterUserId)
+          )
+        )
+        .first();
+
+      if (!client) continue;
+
+      // Look for projects and invoices assigned to the invitation ID
+      const invitationClientId = `invitation-${invitation._id}`;
+
+      // Migrate projects
+      const projectsToMigrate = await ctx.db
+        .query("projects")
+        .withIndex("by_client", (q) => q.eq("clientId", invitationClientId))
+        .collect();
+
+      if (projectsToMigrate.length > 0) {
+        console.log(`📦 Found ${projectsToMigrate.length} projects for invitation ${invitation._id} to migrate to client ${client.clerkId}`);
+
+        for (const project of projectsToMigrate) {
+          await ctx.db.patch(project._id, {
+            clientId: client.clerkId,
+            updatedAt: Date.now(),
+          });
+          console.log(`✅ Migrated project "${project.title}" from ${invitationClientId} to ${client.clerkId}`);
+          totalMigrated++;
+        }
+      }
+
+      // Migrate invoices
+      const invoicesToMigrate = await ctx.db
+        .query("invoices")
+        .withIndex("by_client", (q) => q.eq("clientId", invitationClientId))
+        .collect();
+
+      if (invoicesToMigrate.length > 0) {
+        console.log(`💰 Found ${invoicesToMigrate.length} invoices for invitation ${invitation._id} to migrate to client ${client.clerkId}`);
+
+        for (const invoice of invoicesToMigrate) {
+          await ctx.db.patch(invoice._id, {
+            clientId: client.clerkId,
+            updatedAt: Date.now(),
+          });
+          console.log(`✅ Migrated invoice "${invoice.number}" from ${invitationClientId} to ${client.clerkId}`);
+          totalMigrated++;
+        }
+      }
+    }
+
+    console.log(`🎉 Migration complete! Migrated ${totalMigrated} projects and invoices total.`);
+    return { success: true, migratedCount: totalMigrated };
   },
 });
 
