@@ -41,27 +41,34 @@ export const getConversationsForUser = query({
       case 'agency_owner':
         // Agency owners can see all team members and clients
         // First, get existing conversations
-        const existingConversations = allConversations.filter(conv => 
+        const existingConversations = allConversations.filter(conv =>
           conv.participants.includes(user.clerkId)
         );
-        
-        // Get agency members
-        const agencyMembers = await ctx.db
-          .query("users")
-          .withIndex("by_agency", (q: any) => q.eq("agencyId", user.agencyId))
-          .filter((q: any) => q.neq(q.field("clerkId"), user.clerkId))
-          .filter((q: any) => q.eq(q.field("businessRole"), "agency_member"))
-          .collect();
 
-        // Get only clients invited by this agency
-        const agencyClients = await ctx.db
-          .query("users")
-          .withIndex("by_agency", (q: any) => q.eq("invitedByAgencyId", user.agencyId))
-          .filter((q: any) => q.eq(q.field("businessRole"), "client"))
-          .collect();
+        let potentialContacts: any[] = [];
 
-        // Combine agency members and agency clients only
-        const potentialContacts = [...agencyMembers, ...agencyClients];
+        // Only proceed if user has an agencyId
+        if (user.agencyId) {
+          // Get agency members
+          const agencyMembers = await ctx.db
+            .query("users")
+            .withIndex("by_agency", (q: any) => q.eq("agencyId", user.agencyId))
+            .filter((q: any) => q.neq(q.field("clerkId"), user.clerkId))
+            .filter((q: any) => q.eq(q.field("businessRole"), "agency_member"))
+            .collect();
+
+          // Get only clients invited by this agency
+          const agencyClients = await ctx.db
+            .query("users")
+            .withIndex("by_agency", (q: any) => q.eq("invitedByAgencyId", user.agencyId))
+            .filter((q: any) => q.eq(q.field("businessRole"), "client"))
+            .collect();
+
+          // Combine agency members and agency clients only
+          potentialContacts = [...agencyMembers, ...agencyClients];
+        } else {
+          console.log("Agency owner has no agencyId:", user.clerkId);
+        }
         
         // Create virtual conversations for contacts without existing conversations
         const now = Date.now();
