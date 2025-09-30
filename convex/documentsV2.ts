@@ -99,8 +99,12 @@ async function validateProjectAccess(ctx: any, user: any, project: any): Promise
         break;
 
       case "client":
-        // Clients cannot upload documents (read-only access)
-        console.log("validateProjectAccess - Clients cannot upload documents");
+        // Clients can upload documents to projects they are assigned to
+        if (project.clientId === userId) {
+          console.log("validateProjectAccess - Client can upload to their own project");
+          return true;
+        }
+        console.log("validateProjectAccess - Client not assigned to this project");
         return false;
 
       default:
