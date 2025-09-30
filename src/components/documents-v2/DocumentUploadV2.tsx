@@ -39,6 +39,7 @@ export default function DocumentUploadV2({ onUploadComplete }: DocumentUploadV2P
   const [fileName, setFileName] = useState("");
   const [visibleToClient, setVisibleToClient] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(undefined);
+  const [projectDropdownOpen, setProjectDropdownOpen] = useState(false);
 
   // Query user's accessible projects
   const projectsFromDb = useQuery(
@@ -224,11 +225,12 @@ export default function DocumentUploadV2({ onUploadComplete }: DocumentUploadV2P
           {selectedFile && (
             <div>
               <Label htmlFor="projectSelection">Project <span className="text-red-500">*</span></Label>
-              <Popover>
+              <Popover open={projectDropdownOpen} onOpenChange={setProjectDropdownOpen}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
                     role="combobox"
+                    aria-expanded={projectDropdownOpen}
                     className="w-full justify-between font-normal mt-2"
                     disabled={isUploading}
                   >
@@ -247,8 +249,9 @@ export default function DocumentUploadV2({ onUploadComplete }: DocumentUploadV2P
                         <CommandItem
                           key={project._id}
                           value={project.title}
-                          onSelect={() => {
+                          onSelect={(currentValue) => {
                             setSelectedProjectId(project._id);
+                            setProjectDropdownOpen(false);
                           }}
                         >
                           <CheckIcon
