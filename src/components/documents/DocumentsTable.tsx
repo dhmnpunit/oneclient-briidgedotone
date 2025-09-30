@@ -567,6 +567,7 @@ export default function DocumentsTable({ userRole }: DocumentsTableProps) {
         isOpen={isAddDocumentPanelOpen}
         onClose={handleCloseAddDocumentPanel}
         onUploadComplete={handleUploadComplete}
+        userRole={userRole}
       />
 
       {/* Overlay for sliders */}
