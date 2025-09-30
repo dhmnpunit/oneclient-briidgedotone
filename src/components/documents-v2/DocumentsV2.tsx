@@ -80,15 +80,6 @@ export default function DocumentsV2({ className }: DocumentsV2Props) {
 
   return (
     <div className={`space-y-6 ${className || ''}`}>
-      {/* Header with Upload */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Documents V2</h1>
-          <p className="text-muted-foreground">Simple, reliable document management</p>
-        </div>
-
-        <DocumentUploadV2 onUploadComplete={handleUploadComplete} />
-      </div>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

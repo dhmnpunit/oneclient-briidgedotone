@@ -1,72 +1,36 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import {
-  Filter,
   Loader2,
   FileText,
   Upload,
   Share,
   Folder as FolderOutline
 } from "lucide-react";
-import {
-  FolderIcon
-} from "@heroicons/react/24/solid";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { useUser } from "@clerk/nextjs";
-import DocumentUpload from "@/components/documents/DocumentUpload";
-import DocumentTable from "@/components/documents/DocumentTable";
+import DocumentUploadV2 from "@/components/documents-v2/DocumentUploadV2";
+import DocumentsV2 from "@/components/documents-v2/DocumentsV2";
 
 export default function FreelancerDocumentsPage() {
   const { user } = useUser();
-  const [projectFilter, setProjectFilter] = useState('all');
-  const [typeFilter, setTypeFilter] = useState('all');
   const [refreshKey, setRefreshKey] = useState(0);
 
   // Enhanced authentication-aware queries with proper skip patterns
   const documentsData = useQuery(
-    api.documents.getDocumentsForUser,
+    api.documentsV2.getBasicDocuments,
     user?.id && user?.emailAddresses?.[0]?.emailAddress ? {} : "skip"
   );
 
   // Get document stats
   const docStats = useQuery(
-    api.documents.getDocumentStats,
+    api.documentsV2.getBasicDocumentStats,
     user?.id && user?.emailAddresses?.[0]?.emailAddress ? {} : "skip"
   );
 
-  // Get projects for upload dropdown
-  const allProjects = useQuery(
-    api.projects.getProjectsForUser,
-    user?.id && user?.emailAddresses?.[0]?.emailAddress ? { userId: user.id } : "skip"
-  );
-
-  const isLoading = documentsData === undefined || allProjects === undefined;
-
-  // Filter documents by project and type
-  const filteredProjectsWithDocuments = useMemo(() => {
-    if (!documentsData) return [];
-
-    return documentsData
-      .map(({ project, documents }) => ({
-        project,
-        documents: documents.filter(doc => {
-          const matchesProject = projectFilter === 'all' || project._id === projectFilter;
-          const matchesType = typeFilter === 'all' || doc.fileType === typeFilter;
-          return matchesProject && matchesType;
-        })
-      }))
-      .filter(item => item.documents.length > 0);
-  }, [documentsData, projectFilter, typeFilter]);
+  const isLoading = documentsData === undefined;
 
   const handleRefresh = () => {
     setRefreshKey(prev => prev + 1);
@@ -98,56 +62,9 @@ export default function FreelancerDocumentsPage() {
           <h1 className="text-2xl font-bold">Documents</h1>
           <p className="text-muted-foreground">Access and manage all your project documents in one place</p>
         </div>
-        <div className="flex items-center gap-3">
-          {/* Project Filter */}
-          <div className="w-40">
-            <Select value={projectFilter} onValueChange={setProjectFilter}>
-              <SelectTrigger>
-                <div className="flex items-center">
-                  <Filter className="h-4 w-4 mr-2" />
-                  <SelectValue placeholder="All Projects" />
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Projects</SelectItem>
-                {allProjects?.map(project => (
-                  <SelectItem key={project._id} value={project._id}>
-                    {project.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Type Filter */}
-          <div className="w-40">
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger>
-                <div className="flex items-center">
-                  <Filter className="h-4 w-4 mr-2" />
-                  <SelectValue placeholder="All Types" />
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="pdf">PDF</SelectItem>
-                <SelectItem value="doc">Documents</SelectItem>
-                <SelectItem value="image">Images</SelectItem>
-                <SelectItem value="spreadsheet">Spreadsheets</SelectItem>
-                <SelectItem value="code">Code</SelectItem>
-                <SelectItem value="archive">Archives</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Upload Button */}
-          <DocumentUpload
-            projects={allProjects || []}
-            onUploadComplete={handleRefresh}
-            userRole="freelancer"
-          />
-        </div>
+        <DocumentUploadV2
+          onUploadComplete={handleRefresh}
+        />
       </div>
 
       {/* Document Stats Cards */}
@@ -178,13 +95,8 @@ export default function FreelancerDocumentsPage() {
         </div>
       </div>
 
-      {/* Documents Table */}
-      <DocumentTable
-        key={refreshKey}
-        projectsWithDocuments={filteredProjectsWithDocuments}
-        userRole="freelancer"
-        onRefresh={handleRefresh}
-      />
+      {/* Documents V2 */}
+      <DocumentsV2 />
     </div>
   );
 }

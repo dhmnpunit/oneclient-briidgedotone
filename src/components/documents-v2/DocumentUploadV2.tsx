@@ -2,9 +2,9 @@
 
 import { useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
-import { Upload, X, FileText, Loader2 } from "lucide-react";
+import { Upload, X, FileText, Loader2, ChevronsUpDown, Check as CheckIcon } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +16,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
+import { useUser } from "@clerk/nextjs";
 // Note: Toast system to be implemented later
 
 interface DocumentUploadV2Props {
@@ -23,6 +26,8 @@ interface DocumentUploadV2Props {
 }
 
 export default function DocumentUploadV2({ onUploadComplete }: DocumentUploadV2Props) {
+  const { user } = useUser();
+
   // Simple notification system (console for now, toast system to be added later)
   const showNotification = (title: string, description: string, type: "success" | "error" = "success") => {
     console.log(`[${type.toUpperCase()}] ${title}: ${description}`);
@@ -33,6 +38,13 @@ export default function DocumentUploadV2({ onUploadComplete }: DocumentUploadV2P
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState("");
   const [visibleToClient, setVisibleToClient] = useState(false);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(undefined);
+
+  // Query user's accessible projects
+  const projectsFromDb = useQuery(
+    api.projects.getProjectsForUser,
+    user?.id ? { userId: user.id } : "skip"
+  );
 
   // Convex mutations
   const generateUploadUrl = useMutation(api.documentsV2.generateUploadUrlV2);
@@ -55,10 +67,15 @@ export default function DocumentUploadV2({ onUploadComplete }: DocumentUploadV2P
       return;
     }
 
+    if (!selectedProjectId) {
+      showNotification("Error", "Please select a project", "error");
+      return;
+    }
+
     setIsUploading(true);
 
     try {
-      console.log("Starting upload process for:", fileName);
+      console.log("Starting upload process for:", fileName, "to project:", selectedProjectId);
 
       // Step 1: Get upload URL
       const uploadUrl = await generateUploadUrl();
@@ -78,13 +95,14 @@ export default function DocumentUploadV2({ onUploadComplete }: DocumentUploadV2P
       const { storageId } = await result.json();
       console.log("File uploaded to storage:", storageId);
 
-      // Step 3: Create document record
+      // Step 3: Create document record with project association
       const documentId = await uploadDocument({
         name: fileName.trim(),
         fileId: storageId,
         fileSize: selectedFile.size,
         fileType: selectedFile.type,
         visibleToClient: visibleToClient,
+        projectId: selectedProjectId,
       });
 
       console.log("Document created:", documentId);
@@ -95,6 +113,7 @@ export default function DocumentUploadV2({ onUploadComplete }: DocumentUploadV2P
       setSelectedFile(null);
       setFileName("");
       setVisibleToClient(false);
+      setSelectedProjectId(undefined);
       setIsOpen(false);
 
       // Notify parent component
@@ -198,6 +217,50 @@ export default function DocumentUploadV2({ onUploadComplete }: DocumentUploadV2P
                   </Button>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* Project Selection - Required */}
+          {selectedFile && (
+            <div>
+              <Label htmlFor="projectSelection">Project <span className="text-red-500">*</span></Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full justify-between font-normal mt-2"
+                    disabled={isUploading}
+                  >
+                    {selectedProjectId
+                      ? projectsFromDb?.find((p) => p._id === selectedProjectId)?.title
+                      : "Select project..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-full min-w-[var(--radix-popover-trigger-width)] p-0">
+                  <Command>
+                    <CommandInput placeholder="Search project..." />
+                    <CommandEmpty>No project found.</CommandEmpty>
+                    <CommandGroup>
+                      {(projectsFromDb || []).map((project) => (
+                        <CommandItem
+                          key={project._id}
+                          value={project.title}
+                          onSelect={() => {
+                            setSelectedProjectId(project._id);
+                          }}
+                        >
+                          <CheckIcon
+                            className={`mr-2 h-4 w-4 ${selectedProjectId === project._id ? "opacity-100" : "opacity-0"}`}
+                          />
+                          {project.title}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
           )}
 

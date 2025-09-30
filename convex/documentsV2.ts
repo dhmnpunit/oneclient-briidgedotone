@@ -150,7 +150,7 @@ export const uploadDocumentV2 = mutation({
     fileId: v.string(), // Convex file storage ID
     fileSize: v.number(),
     fileType: v.string(),
-    projectId: v.optional(v.id("projects")),
+    projectId: v.id("projects"),
     visibleToClient: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
@@ -169,33 +169,31 @@ export const uploadDocumentV2 = mutation({
         throw new ConvexError("Authentication required");
       }
 
-      // Step 2: SECURITY FIX - Validate project access if projectId is provided
-      if (args.projectId) {
-        const project = await ctx.db.get(args.projectId);
-        if (!project) {
-          console.log("uploadDocumentV2 - Project not found:", args.projectId);
-          throw new ConvexError("Project not found");
-        }
-
-        // Check if user has permission to upload to this project
-        const hasAccess = await validateProjectAccess(ctx, user, project);
-        if (!hasAccess) {
-          console.log("uploadDocumentV2 - Access denied:", {
-            userId: user.clerkId,
-            userRole: user.businessRole,
-            projectId: args.projectId,
-            projectOwner: project.ownerId,
-            projectClient: project.clientId
-          });
-          throw new ConvexError("You don't have permission to upload documents to this project");
-        }
-
-        console.log("uploadDocumentV2 - Project access validated:", {
-          userId: user.clerkId,
-          projectId: args.projectId,
-          userRole: user.businessRole
-        });
+      // Step 2: SECURITY FIX - Validate project access (now required)
+      const project = await ctx.db.get(args.projectId);
+      if (!project) {
+        console.log("uploadDocumentV2 - Project not found:", args.projectId);
+        throw new ConvexError("Project not found");
       }
+
+      // Check if user has permission to upload to this project
+      const hasAccess = await validateProjectAccess(ctx, user, project);
+      if (!hasAccess) {
+        console.log("uploadDocumentV2 - Access denied:", {
+          userId: user.clerkId,
+          userRole: user.businessRole,
+          projectId: args.projectId,
+          projectOwner: project.ownerId,
+          projectClient: project.clientId
+        });
+        throw new ConvexError("You don't have permission to upload documents to this project");
+      }
+
+      console.log("uploadDocumentV2 - Project access validated:", {
+        userId: user.clerkId,
+        projectId: args.projectId,
+        userRole: user.businessRole
+      });
 
       // Step 3: Get file URL from storage
       let fileUrl: string | null = null;
@@ -389,18 +387,31 @@ export const getClientVisibleDocuments = query({
         filteredToUser: userProjectDocuments.length
       });
 
-      // Step 4: Return documents with basic info
-      const visibleDocuments = userProjectDocuments.map(doc => ({
-        _id: doc._id,
-        name: doc.name,
-        fileUrl: doc.fileUrl,
-        fileSize: doc.fileSize,
-        fileType: doc.fileType,
-        uploadedAt: doc.uploadedAt,
-        visibleToClient: doc.visibleToClient,
-        uploaderName: "Agency", // Simple label for client view
-        projectId: doc.projectId, // Include project reference for transparency
-      }));
+      // Step 4: Enrich documents with project information
+      const visibleDocuments = await Promise.all(
+        userProjectDocuments.map(async (doc) => {
+          let projectTitle = "Unknown Project";
+          if (doc.projectId) {
+            const project = await ctx.db.get(doc.projectId);
+            if (project) {
+              projectTitle = project.title;
+            }
+          }
+
+          return {
+            _id: doc._id,
+            name: doc.name,
+            fileUrl: doc.fileUrl,
+            fileSize: doc.fileSize,
+            fileType: doc.fileType,
+            uploadedAt: doc.uploadedAt,
+            visibleToClient: doc.visibleToClient,
+            uploaderName: "Agency", // Simple label for client view
+            projectId: doc.projectId, // Include project reference for transparency
+            projectTitle, // Add project title for better UX
+          };
+        })
+      );
 
       console.log("getClientVisibleDocuments - Success:", {
         userId: user.clerkId,
