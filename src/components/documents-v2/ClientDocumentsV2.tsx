@@ -104,7 +104,7 @@ export default function ClientDocumentsV2() {
                           {doc.name}
                         </div>
                         <div className="text-sm text-gray-500">
-                          Shared by {doc.uploaderName}
+                          Shared by {doc.uploaderName} • Project: {doc.projectTitle || 'Unknown'}
                         </div>
                       </div>
                     </div>
