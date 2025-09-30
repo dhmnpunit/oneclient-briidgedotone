@@ -45,19 +45,23 @@ export const getConversationsForUser = query({
           conv.participants.includes(user.clerkId)
         );
         
-        // Get ALL users to see what's available (simplified approach)
-        const allUsers = await ctx.db.query("users").collect();
-        
-        // Filter for potential contacts: agency members and clients
-        const potentialContacts = allUsers.filter(u => 
-          u.clerkId !== user.clerkId && // Not current user
-          (
-            // Agency members in same agency
-            (u.agencyId === user.agencyId && u.businessRole === 'agency_member') ||
-            // All clients (for now, to see if any show up)
-            u.businessRole === 'client'
-          )
-        );
+        // Get agency members
+        const agencyMembers = await ctx.db
+          .query("users")
+          .withIndex("by_agency", (q: any) => q.eq("agencyId", user.agencyId))
+          .filter((q: any) => q.neq(q.field("clerkId"), user.clerkId))
+          .filter((q: any) => q.eq(q.field("businessRole"), "agency_member"))
+          .collect();
+
+        // Get only clients invited by this agency
+        const agencyClients = await ctx.db
+          .query("users")
+          .withIndex("by_agency", (q: any) => q.eq("invitedByAgencyId", user.agencyId))
+          .filter((q: any) => q.eq(q.field("businessRole"), "client"))
+          .collect();
+
+        // Combine agency members and agency clients only
+        const potentialContacts = [...agencyMembers, ...agencyClients];
         
         // Create virtual conversations for contacts without existing conversations
         const now = Date.now();
@@ -482,6 +486,7 @@ export const getAllUsers = query({
   handler: async (ctx) => {
     const users = await ctx.db.query("users").collect();
     return users.map(u => ({
+      _id: u._id,
       clerkId: u.clerkId,
       name: u.name,
       email: u.email,
@@ -489,6 +494,106 @@ export const getAllUsers = query({
       agencyId: u.agencyId,
       invitedByAgencyId: u.invitedByAgencyId
     }));
+  },
+});
+
+// Clean up test users - remove users with generic names
+export const cleanupTestUsers = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const users = await ctx.db.query("users").collect();
+
+    // Pattern to identify test users
+    const testUserPatterns = [
+      /^(team\s+)?member\s+\d+$/i,
+      /^client\s+\d+$/i,
+      /^user\s+\d+$/i,
+      /^test\s/i,
+      /^demo\s/i
+    ];
+
+    const testUsers = users.filter(user => {
+      if (!user.name) return false;
+      return testUserPatterns.some(pattern => pattern.test(user.name!.trim()));
+    });
+
+    console.log(`Found ${testUsers.length} test users to remove:`, testUsers.map(u => u.name));
+
+    // Delete test users
+    for (const testUser of testUsers) {
+      await ctx.db.delete(testUser._id);
+    }
+
+    return {
+      removedCount: testUsers.length,
+      removedUsers: testUsers.map(u => ({ name: u.name, clerkId: u.clerkId }))
+    };
+  },
+});
+
+// Clean up test conversations and messages linked to test users
+export const cleanupTestConversations = mutation({
+  args: {},
+  handler: async (ctx) => {
+    // Get all conversations
+    const conversations = await ctx.db.query("conversations").collect();
+
+    // Get all users to identify test user IDs
+    const users = await ctx.db.query("users").collect();
+    const testUserPatterns = [
+      /^(team\s+)?member\s+\d+$/i,
+      /^client\s+\d+$/i,
+      /^user\s+\d+$/i,
+      /^test\s/i,
+      /^demo\s/i
+    ];
+
+    const testUserIds = users
+      .filter(user => user.name && testUserPatterns.some(pattern => pattern.test(user.name!.trim())))
+      .map(user => user.clerkId);
+
+    console.log(`Found ${testUserIds.length} test user IDs:`, testUserIds);
+
+    // Find conversations involving test users
+    const testConversations = conversations.filter(conv =>
+      conv.participants.some(participantId => testUserIds.includes(participantId))
+    );
+
+    console.log(`Found ${testConversations.length} test conversations to remove`);
+
+    let removedMessages = 0;
+    // Clean up messages in test conversations
+    for (const conv of testConversations) {
+      const messages = await ctx.db
+        .query("messages")
+        .withIndex("by_conversation", (q: any) => q.eq("conversationId", conv._id))
+        .collect();
+
+      for (const message of messages) {
+        // Delete message read records
+        const messageReads = await ctx.db
+          .query("messageReads")
+          .withIndex("by_message_user", (q: any) => q.eq("messageId", message._id))
+          .collect();
+
+        for (const read of messageReads) {
+          await ctx.db.delete(read._id);
+        }
+
+        // Delete message
+        await ctx.db.delete(message._id);
+        removedMessages++;
+      }
+
+      // Delete conversation
+      await ctx.db.delete(conv._id);
+    }
+
+    return {
+      removedConversations: testConversations.length,
+      removedMessages,
+      testUserIds
+    };
   },
 });
 
