@@ -16,12 +16,14 @@ interface DocumentUploadSliderProps {
   isOpen: boolean;
   onClose: () => void;
   onUploadComplete?: () => void;
+  userRole?: "agency_owner" | "agency_member" | "freelancer" | "client";
 }
 
 export default function DocumentUploadSlider({
   isOpen,
   onClose,
-  onUploadComplete
+  onUploadComplete,
+  userRole
 }: DocumentUploadSliderProps) {
   const { user } = useUser();
 
@@ -296,7 +298,9 @@ export default function DocumentUploadSlider({
               htmlFor="visibleToClient"
               className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
             >
-              Share with clients (make visible in client portal)
+              {userRole === "client"
+                ? "Share with agency (make visible to your team)"
+                : "Share with clients (make visible in client portal)"}
             </Label>
           </div>
         )}
