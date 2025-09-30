@@ -373,7 +373,7 @@ export const getClientVisibleDocuments = query({
       // Step 3: Get documents that are both visible to clients AND from client's projects
       const allClientVisibleDocs = await ctx.db
         .query("projectDocuments")
-        .withIndex("by_client_visible", (q: any) => q.eq("visibleToClient", true))
+        .filter((q: any) => q.eq(q.field("visibleToClient"), true))
         .collect();
 
       // Filter to only include documents from client's projects
@@ -459,7 +459,7 @@ export const getClientDocumentStats = query({
       // Step 3: Get client-visible documents from user's projects only
       const allClientVisibleDocs = await ctx.db
         .query("projectDocuments")
-        .withIndex("by_client_visible", (q: any) => q.eq("visibleToClient", true))
+        .filter((q: any) => q.eq(q.field("visibleToClient"), true))
         .collect();
 
       // Filter to only include documents from client's projects
