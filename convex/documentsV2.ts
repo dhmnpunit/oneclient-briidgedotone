@@ -265,17 +265,31 @@ export const getBasicDocuments = query({
         count: documents.length
       });
 
-      // Step 3: Return documents with basic info (no complex lookups)
-      const basicDocuments = documents.map(doc => ({
-        _id: doc._id,
-        name: doc.name,
-        fileUrl: doc.fileUrl,
-        fileSize: doc.fileSize,
-        fileType: doc.fileType,
-        uploadedAt: doc.uploadedAt,
-        visibleToClient: doc.visibleToClient,
-        uploaderName: user.name || "You",
-      }));
+      // Step 3: Enrich documents with project information
+      const basicDocuments = await Promise.all(
+        documents.map(async (doc) => {
+          let projectTitle = "Unknown Project";
+          if (doc.projectId) {
+            const project = await ctx.db.get(doc.projectId);
+            if (project) {
+              projectTitle = project.title;
+            }
+          }
+
+          return {
+            _id: doc._id,
+            name: doc.name,
+            fileUrl: doc.fileUrl,
+            fileSize: doc.fileSize,
+            fileType: doc.fileType,
+            uploadedAt: doc.uploadedAt,
+            visibleToClient: doc.visibleToClient,
+            uploaderName: user.name || "You",
+            projectId: doc.projectId, // Include project reference
+            projectTitle, // Add project title for better UX
+          };
+        })
+      );
 
       console.log("getBasicDocuments - Success:", {
         userId: user.clerkId,
