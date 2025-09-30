@@ -249,7 +249,12 @@ export default function DocumentUploadV2({ onUploadComplete }: DocumentUploadV2P
                         <CommandItem
                           key={project._id}
                           value={project.title}
+                          className="cursor-pointer"
                           onSelect={() => {
+                            setSelectedProjectId(project._id);
+                            setProjectDropdownOpen(false);
+                          }}
+                          onClick={() => {
                             setSelectedProjectId(project._id);
                             setProjectDropdownOpen(false);
                           }}
