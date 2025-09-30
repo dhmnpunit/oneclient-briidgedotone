@@ -43,6 +43,82 @@ async function getSimpleCurrentUser(ctx: any) {
   }
 }
 
+// Project access validation helper - SECURITY HELPER
+async function validateProjectAccess(ctx: any, user: any, project: any): Promise<boolean> {
+  try {
+    const userRole = user.businessRole;
+    const userId = user.clerkId;
+
+    console.log("validateProjectAccess - Checking access:", {
+      userId,
+      userRole,
+      projectId: project._id,
+      projectOwnerId: project.ownerId,
+      projectClientId: project.clientId
+    });
+
+    // Role-based access control
+    switch (userRole) {
+      case "agency_owner":
+        // Agency owners can upload to any project in their agency
+        // Check if they own the project or if it belongs to their agency
+        if (project.ownerId === userId) {
+          console.log("validateProjectAccess - Agency owner owns project");
+          return true;
+        }
+
+        // Check if project belongs to their agency (if agencyId matches)
+        if (user.customAgencyId && project.agencyId === user.customAgencyId) {
+          console.log("validateProjectAccess - Project belongs to agency");
+          return true;
+        }
+        break;
+
+      case "agency_member":
+        // Agency members can upload to projects they're assigned to
+        // Check if they're assigned to this project via projectAssignments
+        const assignment = await ctx.db
+          .query("projectAssignments")
+          .withIndex("by_user_project", (q: any) =>
+            q.eq("userId", userId).eq("projectId", project._id)
+          )
+          .first();
+
+        if (assignment) {
+          console.log("validateProjectAccess - Agency member assigned to project");
+          return true;
+        }
+        break;
+
+      case "freelancer":
+        // Freelancers can upload to projects they own
+        if (project.ownerId === userId) {
+          console.log("validateProjectAccess - Freelancer owns project");
+          return true;
+        }
+        break;
+
+      case "client":
+        // Clients cannot upload documents (read-only access)
+        console.log("validateProjectAccess - Clients cannot upload documents");
+        return false;
+
+      default:
+        console.log("validateProjectAccess - Unknown user role:", userRole);
+        return false;
+    }
+
+    console.log("validateProjectAccess - Access denied for user");
+    return false;
+
+  } catch (error) {
+    console.error("validateProjectAccess - Error:", {
+      error: error instanceof Error ? error.message : String(error)
+    });
+    return false; // Deny access on error for security
+  }
+}
+
 // Generate upload URL for file uploads
 export const generateUploadUrlV2 = mutation(async (ctx) => {
   try {
@@ -67,7 +143,7 @@ export const generateUploadUrlV2 = mutation(async (ctx) => {
   }
 });
 
-// Upload a document (basic version)
+// Upload a document with project access validation - SECURITY FIXED
 export const uploadDocumentV2 = mutation({
   args: {
     name: v.string(),
@@ -82,7 +158,8 @@ export const uploadDocumentV2 = mutation({
       console.log("uploadDocumentV2 - Starting upload:", {
         name: args.name,
         fileType: args.fileType,
-        fileSize: args.fileSize
+        fileSize: args.fileSize,
+        projectId: args.projectId
       });
 
       // Step 1: Authenticate user
@@ -92,7 +169,35 @@ export const uploadDocumentV2 = mutation({
         throw new ConvexError("Authentication required");
       }
 
-      // Step 2: Get file URL from storage
+      // Step 2: SECURITY FIX - Validate project access if projectId is provided
+      if (args.projectId) {
+        const project = await ctx.db.get(args.projectId);
+        if (!project) {
+          console.log("uploadDocumentV2 - Project not found:", args.projectId);
+          throw new ConvexError("Project not found");
+        }
+
+        // Check if user has permission to upload to this project
+        const hasAccess = await validateProjectAccess(ctx, user, project);
+        if (!hasAccess) {
+          console.log("uploadDocumentV2 - Access denied:", {
+            userId: user.clerkId,
+            userRole: user.businessRole,
+            projectId: args.projectId,
+            projectOwner: project.ownerId,
+            projectClient: project.clientId
+          });
+          throw new ConvexError("You don't have permission to upload documents to this project");
+        }
+
+        console.log("uploadDocumentV2 - Project access validated:", {
+          userId: user.clerkId,
+          projectId: args.projectId,
+          userRole: user.businessRole
+        });
+      }
+
+      // Step 3: Get file URL from storage
       let fileUrl: string | null = null;
       try {
         fileUrl = await ctx.storage.getUrl(args.fileId);
@@ -106,9 +211,9 @@ export const uploadDocumentV2 = mutation({
         throw new ConvexError("Failed to get file URL");
       }
 
-      // Step 3: Create document record
+      // Step 4: Create document record
       const documentId = await ctx.db.insert("projectDocuments", {
-        projectId: args.projectId, // Now properly optional in schema
+        projectId: args.projectId,
         name: args.name,
         fileUrl: fileUrl,
         fileSize: args.fileSize,
@@ -122,7 +227,8 @@ export const uploadDocumentV2 = mutation({
       console.log("uploadDocumentV2 - Success:", {
         documentId,
         userId: user.clerkId,
-        fileName: args.name
+        fileName: args.name,
+        projectId: args.projectId
       });
 
       return documentId;
@@ -236,7 +342,7 @@ export const getBasicDocumentStats = query({
   }
 });
 
-// Get documents visible to clients (for client portal)
+// Get documents visible to clients (for client portal) - SECURITY FIXED
 export const getClientVisibleDocuments = query({
   handler: async (ctx) => {
     try {
@@ -249,19 +355,42 @@ export const getClientVisibleDocuments = query({
         return [];
       }
 
-      // Step 2: Get documents marked as visible to clients
-      const documents = await ctx.db
+      // Step 2: Get client's projects (SECURITY FIX: Only show docs from client's projects)
+      const clientProjects = await ctx.db
+        .query("projects")
+        .withIndex("by_client", (q: any) => q.eq("clientId", user.clerkId))
+        .collect();
+
+      if (clientProjects.length === 0) {
+        console.log("getClientVisibleDocuments - No projects found for client");
+        return [];
+      }
+
+      const projectIds = clientProjects.map(project => project._id);
+      console.log("getClientVisibleDocuments - Client has access to projects:", {
+        userId: user.clerkId,
+        projectCount: projectIds.length
+      });
+
+      // Step 3: Get documents that are both visible to clients AND from client's projects
+      const allClientVisibleDocs = await ctx.db
         .query("projectDocuments")
         .withIndex("by_client_visible", (q: any) => q.eq("visibleToClient", true))
         .collect();
 
+      // Filter to only include documents from client's projects
+      const userProjectDocuments = allClientVisibleDocs.filter(doc =>
+        doc.projectId && projectIds.includes(doc.projectId)
+      );
+
       console.log("getClientVisibleDocuments - Found documents:", {
         userId: user.clerkId,
-        count: documents.length
+        totalVisible: allClientVisibleDocs.length,
+        filteredToUser: userProjectDocuments.length
       });
 
-      // Step 3: Return documents with basic info (no complex lookups)
-      const visibleDocuments = documents.map(doc => ({
+      // Step 4: Return documents with basic info
+      const visibleDocuments = userProjectDocuments.map(doc => ({
         _id: doc._id,
         name: doc.name,
         fileUrl: doc.fileUrl,
@@ -270,6 +399,7 @@ export const getClientVisibleDocuments = query({
         uploadedAt: doc.uploadedAt,
         visibleToClient: doc.visibleToClient,
         uploaderName: "Agency", // Simple label for client view
+        projectId: doc.projectId, // Include project reference for transparency
       }));
 
       console.log("getClientVisibleDocuments - Success:", {
@@ -289,7 +419,7 @@ export const getClientVisibleDocuments = query({
   }
 });
 
-// Get client document stats (ultra-simple version)
+// Get client document stats (project-filtered version) - SECURITY FIXED
 export const getClientDocumentStats = query({
   handler: async (ctx) => {
     try {
@@ -302,25 +432,45 @@ export const getClientDocumentStats = query({
         return { total: 0, recent: 0, projects: 0 };
       }
 
-      // Step 2: Get client-visible documents
-      const documents = await ctx.db
+      // Step 2: Get client's projects (SECURITY FIX: Same filtering as getClientVisibleDocuments)
+      const clientProjects = await ctx.db
+        .query("projects")
+        .withIndex("by_client", (q: any) => q.eq("clientId", user.clerkId))
+        .collect();
+
+      if (clientProjects.length === 0) {
+        console.log("getClientDocumentStats - No projects found for client");
+        return { total: 0, recent: 0, projects: 0 };
+      }
+
+      const projectIds = clientProjects.map(project => project._id);
+
+      // Step 3: Get client-visible documents from user's projects only
+      const allClientVisibleDocs = await ctx.db
         .query("projectDocuments")
         .withIndex("by_client_visible", (q: any) => q.eq("visibleToClient", true))
         .collect();
 
-      // Step 3: Calculate simple stats
+      // Filter to only include documents from client's projects
+      const userProjectDocuments = allClientVisibleDocs.filter(doc =>
+        doc.projectId && projectIds.includes(doc.projectId)
+      );
+
+      // Step 4: Calculate stats from filtered documents
       const now = Date.now();
       const oneWeekAgo = now - (7 * 24 * 60 * 60 * 1000);
 
       const stats = {
-        total: documents.length,
-        recent: documents.filter(doc => doc.uploadedAt > oneWeekAgo).length,
-        projects: 0, // Simplified for now since V2 doesn't track projects
+        total: userProjectDocuments.length,
+        recent: userProjectDocuments.filter(doc => doc.uploadedAt > oneWeekAgo).length,
+        projects: clientProjects.length, // Number of projects client has access to
       };
 
       console.log("getClientDocumentStats - Success:", {
         userId: user.clerkId,
-        stats
+        stats,
+        totalVisibleDocs: allClientVisibleDocs.length,
+        filteredToDocs: userProjectDocuments.length
       });
 
       return stats;
@@ -335,7 +485,7 @@ export const getClientDocumentStats = query({
   }
 });
 
-// Delete document (ultra-simple version)
+// Delete document with storage cleanup - SECURITY FIXED
 export const deleteDocumentV2 = mutation({
   args: {
     documentId: v.id("projectDocuments")
@@ -367,7 +517,26 @@ export const deleteDocumentV2 = mutation({
         throw new ConvexError("You can only delete documents you uploaded");
       }
 
-      // Step 4: Delete document
+      // Step 4: SECURITY FIX - Delete file from storage first
+      try {
+        // Extract file ID from the fileUrl or use stored fileId
+        const fileId = await getFileIdFromDocument(document);
+        if (fileId) {
+          await ctx.storage.delete(fileId);
+          console.log("deleteDocumentV2 - File deleted from storage:", fileId);
+        } else {
+          console.log("deleteDocumentV2 - No file ID found, skipping storage cleanup");
+        }
+      } catch (storageError) {
+        console.error("deleteDocumentV2 - Storage deletion failed:", {
+          error: storageError instanceof Error ? storageError.message : String(storageError),
+          documentId: args.documentId
+        });
+        // Continue with database deletion even if storage deletion fails
+        // to avoid orphaned database records
+      }
+
+      // Step 5: Delete document record from database
       await ctx.db.delete(args.documentId);
 
       console.log("deleteDocumentV2 - Success:", {
@@ -386,3 +555,30 @@ export const deleteDocumentV2 = mutation({
     }
   }
 });
+
+// Helper function to extract file ID for storage deletion
+async function getFileIdFromDocument(document: any): Promise<string | null> {
+  try {
+    // If document has a fileId field (new uploads), use it
+    if (document.fileId) {
+      return document.fileId;
+    }
+
+    // If no fileId, try to extract from fileUrl (legacy approach)
+    if (document.fileUrl) {
+      // Convex storage URLs typically contain the file ID
+      // Format: https://[deployment].convex.cloud/api/storage/[fileId]
+      const urlParts = document.fileUrl.split('/');
+      const lastPart = urlParts[urlParts.length - 1];
+      if (lastPart && lastPart.length > 10) { // Basic validation
+        return lastPart;
+      }
+    }
+
+    console.log("getFileIdFromDocument - Could not extract file ID from document");
+    return null;
+  } catch (error) {
+    console.error("getFileIdFromDocument - Error:", error);
+    return null;
+  }
+}
