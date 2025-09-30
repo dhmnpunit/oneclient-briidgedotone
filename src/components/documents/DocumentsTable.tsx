@@ -192,13 +192,17 @@ export default function DocumentsTable({ userRole }: DocumentsTableProps) {
 
   // Group documents by project
   const documentsByProject = useMemo(() => {
-    const groupedDocs: Record<string, Document[]> = {};
+    const groupedDocs: Record<string, { documents: Document[], projectTitle: string }> = {};
 
     filteredDocuments.forEach(doc => {
-      if (!groupedDocs[doc.projectId]) {
-        groupedDocs[doc.projectId] = [];
+      const projectKey = doc.projectId || 'unknown';
+      if (!groupedDocs[projectKey]) {
+        groupedDocs[projectKey] = {
+          documents: [],
+          projectTitle: (doc as any).projectTitle || 'Unknown Project'
+        };
       }
-      groupedDocs[doc.projectId].push(doc);
+      groupedDocs[projectKey].documents.push(doc);
     });
 
     return groupedDocs;
@@ -452,15 +456,15 @@ export default function DocumentsTable({ userRole }: DocumentsTableProps) {
         </div>
       ) : (
         <div className="space-y-8">
-          {Object.entries(documentsByProject).map(([projectId, projectDocuments]) => (
+          {Object.entries(documentsByProject).map(([projectId, projectData]) => (
             <div key={projectId} className="space-y-4">
               <div className="flex justify-between items-center">
                 <div className="flex items-center">
                   <FolderIcon className="h-5 w-5 text-gray-500 mr-2" />
-                  <h2 className="text-base font-medium">{getProject(projectId).title}</h2>
+                  <h2 className="text-base font-medium">{projectData.projectTitle}</h2>
                 </div>
                 <Badge variant="outline">
-                  {projectDocuments.length} {projectDocuments.length === 1 ? 'document' : 'documents'}
+                  {projectData.documents.length} {projectData.documents.length === 1 ? 'document' : 'documents'}
                 </Badge>
               </div>
 
@@ -481,7 +485,7 @@ export default function DocumentsTable({ userRole }: DocumentsTableProps) {
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
-                    {projectDocuments.map(doc => (
+                    {projectData.documents.map(doc => (
                       <tr key={doc._id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handleOpenDocumentDetail(doc)}>
                         <td className="px-6 py-3">
                           <div className="flex items-center">
