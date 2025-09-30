@@ -258,18 +258,53 @@ export const getBasicDocuments = query({
         return [];
       }
 
-      // Step 2: Get documents uploaded by this user (simple approach)
-      const documents = await ctx.db
-        .query("projectDocuments")
-        .withIndex("by_uploaded_by", (q: any) => q.eq("uploadedBy", user.clerkId))
-        .collect();
+      // Step 2: Get documents based on user role
+      let documents = [];
+
+      if (user.businessRole === "client") {
+        // Clients see documents from their projects where they are the client
+        const clientProjects = await ctx.db
+          .query("projects")
+          .withIndex("by_client", (q: any) => q.eq("clientId", user.clerkId))
+          .collect();
+
+        const projectIds = clientProjects.map(p => p._id);
+
+        // Get all documents from these projects
+        const allDocs = await ctx.db
+          .query("projectDocuments")
+          .collect();
+
+        documents = allDocs.filter(doc => doc.projectId && projectIds.includes(doc.projectId));
+      } else {
+        // Non-clients see documents from projects they own or are assigned to
+        const ownedProjects = await ctx.db
+          .query("projects")
+          .withIndex("by_owner", (q: any) => q.eq("ownerId", user.clerkId))
+          .collect();
+
+        const assignments = await ctx.db
+          .query("projectAssignments")
+          .withIndex("by_user", (q: any) => q.eq("userId", user.clerkId))
+          .collect();
+
+        const assignedProjectIds = assignments.map(a => a.projectId);
+        const allProjectIds = [...ownedProjects.map(p => p._id), ...assignedProjectIds];
+
+        // Get all documents from these projects
+        const allDocs = await ctx.db
+          .query("projectDocuments")
+          .collect();
+
+        documents = allDocs.filter(doc => doc.projectId && allProjectIds.includes(doc.projectId));
+      }
 
       console.log("getBasicDocuments - Found documents:", {
         userId: user.clerkId,
         count: documents.length
       });
 
-      // Step 3: Enrich documents with project information
+      // Step 3: Enrich documents with project information and uploader details
       const basicDocuments = await Promise.all(
         documents.map(async (doc) => {
           let projectTitle = "Unknown Project";
@@ -277,6 +312,22 @@ export const getBasicDocuments = query({
             const project = await ctx.db.get(doc.projectId);
             if (project) {
               projectTitle = project.title;
+            }
+          }
+
+          // Get uploader information
+          let uploaderName = "Unknown";
+          if (doc.uploadedBy) {
+            const uploader = await ctx.db
+              .query("users")
+              .filter((q: any) => q.eq(q.field("clerkId"), doc.uploadedBy))
+              .first();
+
+            if (uploader) {
+              // Show "You" if it's the current user, otherwise show their name
+              uploaderName = uploader.clerkId === user.clerkId
+                ? "You"
+                : uploader.name || uploader.email || "User";
             }
           }
 
@@ -288,7 +339,7 @@ export const getBasicDocuments = query({
             fileType: doc.fileType,
             uploadedAt: doc.uploadedAt,
             visibleToClient: doc.visibleToClient,
-            uploaderName: user.name || "You",
+            uploaderName,
             projectId: doc.projectId, // Include project reference
             projectTitle, // Add project title for better UX
           };
@@ -405,7 +456,7 @@ export const getClientVisibleDocuments = query({
         filteredToUser: userProjectDocuments.length
       });
 
-      // Step 4: Enrich documents with project information
+      // Step 4: Enrich documents with project information and uploader details
       const visibleDocuments = await Promise.all(
         userProjectDocuments.map(async (doc) => {
           let projectTitle = "Unknown Project";
@@ -413,6 +464,28 @@ export const getClientVisibleDocuments = query({
             const project = await ctx.db.get(doc.projectId);
             if (project) {
               projectTitle = project.title;
+            }
+          }
+
+          // Get uploader information
+          let uploaderName = "Unknown";
+          if (doc.uploadedBy) {
+            const uploader = await ctx.db
+              .query("users")
+              .filter((q: any) => q.eq(q.field("clerkId"), doc.uploadedBy))
+              .first();
+
+            if (uploader) {
+              // Show "You" if it's the current user, otherwise show their name or role
+              if (uploader.clerkId === user.clerkId) {
+                uploaderName = "You";
+              } else if (uploader.businessRole === "agency_owner" || uploader.businessRole === "agency_member") {
+                uploaderName = uploader.name || "Agency";
+              } else if (uploader.businessRole === "freelancer") {
+                uploaderName = uploader.name || "Freelancer";
+              } else {
+                uploaderName = uploader.name || uploader.email || "User";
+              }
             }
           }
 
@@ -424,7 +497,7 @@ export const getClientVisibleDocuments = query({
             fileType: doc.fileType,
             uploadedAt: doc.uploadedAt,
             visibleToClient: doc.visibleToClient,
-            uploaderName: "Agency", // Simple label for client view
+            uploaderName,
             projectId: doc.projectId, // Include project reference for transparency
             projectTitle, // Add project title for better UX
           };
