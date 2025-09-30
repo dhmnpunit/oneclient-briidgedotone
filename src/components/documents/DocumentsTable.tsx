@@ -430,13 +430,11 @@ export default function DocumentsTable({ userRole }: DocumentsTableProps) {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Add Document Button - Only for non-clients */}
-          {userRole !== 'client' && (
-            <Button size="sm" className="h-9" onClick={handleOpenAddDocumentPanel}>
-              <Plus className="h-4 w-4 mr-2" />
-              Upload Document
-            </Button>
-          )}
+          {/* Add Document Button */}
+          <Button size="sm" className="h-9" onClick={handleOpenAddDocumentPanel}>
+            <Plus className="h-4 w-4 mr-2" />
+            Upload Document
+          </Button>
         </div>
       </div>
 
@@ -564,14 +562,12 @@ export default function DocumentsTable({ userRole }: DocumentsTableProps) {
         userRole={userRole}
       />
 
-      {/* Add Document Slider - Only for non-clients */}
-      {userRole !== 'client' && (
-        <DocumentUploadSlider
-          isOpen={isAddDocumentPanelOpen}
-          onClose={handleCloseAddDocumentPanel}
-          onUploadComplete={handleUploadComplete}
-        />
-      )}
+      {/* Add Document Slider */}
+      <DocumentUploadSlider
+        isOpen={isAddDocumentPanelOpen}
+        onClose={handleCloseAddDocumentPanel}
+        onUploadComplete={handleUploadComplete}
+      />
 
       {/* Overlay for sliders */}
       {(documentDetailPanelOpen || isAddDocumentPanelOpen) && (
