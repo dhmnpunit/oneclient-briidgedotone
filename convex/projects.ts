@@ -448,7 +448,7 @@ export const getClientsForOwner = query({
 // Note: Agency members are now fetched via customAgencies.getCustomAgencyMembers
 // This ensures we use the proper custom agency system with agencyMemberships table
 
-// Get all projects accessible to a user (owned or assigned as team member)
+// Get all projects accessible to a user (owned, assigned as team member, or client)
 export const getProjectsForUser = query({
   args: { userId: v.string() },
   handler: async (ctx, args) => {
@@ -457,21 +457,31 @@ export const getProjectsForUser = query({
       .query("users")
       .filter((q) => q.eq(q.field("clerkId"), args.userId))
       .first();
-    
+
     if (!user) return [];
-    
+
+    // For clients, get projects where they are the client
+    if (user.businessRole === "client") {
+      const clientProjects = await ctx.db
+        .query("projects")
+        .withIndex("by_client", (q) => q.eq("clientId", args.userId))
+        .collect();
+      return clientProjects;
+    }
+
+    // For non-clients, get owned and assigned projects
     // Get owned projects
     const ownedProjects = await ctx.db
       .query("projects")
       .withIndex("by_owner", (q) => q.eq("ownerId", args.userId))
       .collect();
-    
+
     // Get assigned projects (where user is a team member)
     const assignments = await ctx.db
       .query("projectAssignments")
       .withIndex("by_user", (q) => q.eq("userId", args.userId))
       .collect();
-    
+
     const assignedProjects = [];
     for (const assignment of assignments) {
       const project = await ctx.db.get(assignment.projectId);
@@ -479,7 +489,7 @@ export const getProjectsForUser = query({
         assignedProjects.push(project);
       }
     }
-    
+
     // Combine and deduplicate projects
     const allProjects = [...ownedProjects];
     assignedProjects.forEach(assignedProject => {
@@ -487,7 +497,7 @@ export const getProjectsForUser = query({
         allProjects.push(assignedProject);
       }
     });
-    
+
     return allProjects;
   },
 });
