@@ -1,36 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# OneClient (Briidge)
 
-## Getting Started
+OneClient is a workspace for freelancers, agencies, and their clients. It brings projects, tasks, documents, messages, and invoices into one place so project updates don’t have to live across email threads and shared folders.
 
-First, run the development server:
+## What you can do
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Set up a workspace.** Create an agency, invite teammates or clients, and assign people to projects.
+- **Run a project.** Track tasks and subtasks, comment on work, share documents, and message the people involved.
+- **Handle billing.** Create client invoices and manage workspace subscriptions through the Dodo Payments integration.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## How it’s built
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Part | Where to look |
+| --- | --- |
+| Next.js and TypeScript app, including role-specific pages | `src/app/` |
+| Convex data model and backend functions | [`convex/schema.ts`](convex/schema.ts), `convex/` |
+| Clerk authentication and client/team invitations | [Auth notes](docs/auth-and-invitation), `src/app/api/invitations/` |
+| Dodo Payments checkout and webhooks | `src/app/api/checkout/dodo/`, `src/app/api/webhooks/dodo/` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**A good place to start:** [`convex/schema.ts`](convex/schema.ts) shows how agencies, memberships, clients, projects, and tasks fit together. Then follow the [client invitation code](src/app/api/invitations/client) to see how a client joins the workspace.
 
-## Learn More
+## Run locally
 
-To learn more about Next.js, take a look at the following resources:
+You’ll need Node.js, npm, and your own development projects in [Clerk](https://clerk.com/) and [Convex](https://www.convex.dev/).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Install dependencies with `npm ci`.
+2. Create an untracked `.env.local` with `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` from your Clerk development instance.
+3. Run `npx convex dev` to connect a Convex development deployment and set `NEXT_PUBLIC_CONVEX_URL`. Configure `CLERK_JWT_ISSUER_DOMAIN` in that Convex deployment; see [`convex/auth.config.ts`](convex/auth.config.ts) and the [Clerk setup notes](docs/auth-and-invitation/clerk-setup-guide.md).
+4. In a second terminal, run `npm run dev` and open [localhost:3000](http://localhost:3000).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+For the full sign-up flow, configure the [Clerk webhook](docs/auth-and-invitation/webhook-setup.md). To try billing, use a Dodo **test-mode** account and your own test product IDs. Keep API keys, webhook secrets, and real customer data out of Git; use sample data when trying the app.
